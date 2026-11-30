@@ -1,0 +1,1481 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://environment-explorer.invalid/contracts/v1/record.schema.json",
+  "title": "Reviewer projection v1.0",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "classification",
+        "body"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "project"
+        },
+        "classification": {
+          "enum": [
+            "public_documentation",
+            "approved_reviewer"
+          ]
+        },
+        "body": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "slug": {
+              "type": "string",
+              "enum": [
+                "policy-shift",
+                "rewardhack-gym",
+                "synthetic-workspace-gym",
+                "offsec-gym"
+              ]
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "sha": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            },
+            "question": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "method": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "limits": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "license": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "icon": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "domain": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^(?!\\/)(?!.*(?:^|\\/)\\.\\.?\\/)[\\w. /-]+$"
+                },
+                "start": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "end": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "path",
+                "start"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "slug",
+            "title",
+            "sha",
+            "question",
+            "method",
+            "limits",
+            "license",
+            "icon",
+            "domain",
+            "source"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "classification",
+        "body"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "environment"
+        },
+        "classification": {
+          "enum": [
+            "public_documentation",
+            "approved_reviewer"
+          ]
+        },
+        "body": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "enum": [
+                "policy-shift",
+                "rewardhack-gym",
+                "synthetic-workspace-gym",
+                "offsec-gym"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_:/.-]+$"
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^(?!\\/)(?!.*(?:^|\\/)\\.\\.?\\/)[\\w. /-]+$"
+                },
+                "start": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "end": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "path",
+                "start"
+              ],
+              "additionalProperties": false
+            },
+            "key": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_:/.-]+$"
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "track": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "family": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "objective": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "io": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "evaluation": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            }
+          },
+          "required": [
+            "project",
+            "id",
+            "source",
+            "key",
+            "title",
+            "version",
+            "track",
+            "family",
+            "objective",
+            "io",
+            "evaluation"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "classification",
+        "body"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "study"
+        },
+        "classification": {
+          "enum": [
+            "public_documentation",
+            "approved_reviewer"
+          ]
+        },
+        "body": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "enum": [
+                "policy-shift",
+                "rewardhack-gym",
+                "synthetic-workspace-gym",
+                "offsec-gym"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_:/.-]+$"
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^(?!\\/)(?!.*(?:^|\\/)\\.\\.?\\/)[\\w. /-]+$"
+                },
+                "start": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "end": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "path",
+                "start"
+              ],
+              "additionalProperties": false
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "protocol": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "limits": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "evidence": {
+              "type": "string",
+              "enum": [
+                "Public aggregate",
+                "Scripted fixture",
+                "Documented QA",
+                "Approved aggregate",
+                "Local evidence"
+              ]
+            },
+            "model": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 800
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "date": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "metrics": {
+              "maxItems": 400,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "group": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 800
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 800
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 800
+                  },
+                  "numerator": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "denominator": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "missingReason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 800
+                  }
+                },
+                "required": [
+                  "group",
+                  "label",
+                  "value",
+                  "unit",
+                  "numerator",
+                  "denominator"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "project",
+            "id",
+            "source",
+            "title",
+            "summary",
+            "protocol",
+            "limits",
+            "evidence",
+            "model",
+            "date",
+            "metrics"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "classification",
+        "body"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "dataset"
+        },
+        "classification": {
+          "enum": [
+            "public_documentation",
+            "approved_reviewer"
+          ]
+        },
+        "body": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "enum": [
+                "policy-shift",
+                "rewardhack-gym",
+                "synthetic-workspace-gym",
+                "offsec-gym"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_:/.-]+$"
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^(?!\\/)(?!.*(?:^|\\/)\\.\\.?\\/)[\\w. /-]+$"
+                },
+                "start": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "end": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "path",
+                "start"
+              ],
+              "additionalProperties": false
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "population": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "qualification": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "split": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "license": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "format": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "artifactIds": {
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_:/.-]+$"
+              }
+            },
+            "taskIds": {
+              "maxItems": 25,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_:/.-]+$"
+              }
+            }
+          },
+          "required": [
+            "project",
+            "id",
+            "source",
+            "title",
+            "population",
+            "qualification"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "classification",
+        "body"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "graph"
+        },
+        "classification": {
+          "enum": [
+            "public_documentation",
+            "approved_reviewer"
+          ]
+        },
+        "body": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "enum": [
+                "policy-shift",
+                "rewardhack-gym",
+                "synthetic-workspace-gym",
+                "offsec-gym"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_:/.-]+$"
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^(?!\\/)(?!.*(?:^|\\/)\\.\\.?\\/)[\\w. /-]+$"
+                },
+                "start": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "end": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "path",
+                "start"
+              ],
+              "additionalProperties": false
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "original": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^(?!\\/)(?!.*(?:^|\\/)\\.\\.?\\/)[\\w. /-]+$"
+                },
+                "start": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "end": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "path",
+                "start"
+              ],
+              "additionalProperties": false
+            },
+            "nodes": {
+              "minItems": 1,
+              "maxItems": 24,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_:/.-]+$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 800
+                  },
+                  "boundary": {
+                    "type": "string",
+                    "enum": [
+                      "Agent view",
+                      "Runtime",
+                      "Trusted evaluator",
+                      "Artifact"
+                    ]
+                  },
+                  "summary": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 800
+                  }
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "boundary",
+                  "summary"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "edges": {
+              "maxItems": 80,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_:/.-]+$"
+                  },
+                  "to": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_:/.-]+$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 800
+                  }
+                },
+                "required": [
+                  "from",
+                  "to",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "steps": {
+              "minItems": 1,
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 800
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 800
+                  },
+                  "nodes": {
+                    "minItems": 1,
+                    "maxItems": 24,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9_:/.-]+$"
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "description",
+                  "nodes"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "project",
+            "id",
+            "source",
+            "title",
+            "original",
+            "nodes",
+            "edges",
+            "steps"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "classification",
+        "body"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "task"
+        },
+        "classification": {
+          "enum": [
+            "public_documentation",
+            "approved_reviewer"
+          ]
+        },
+        "body": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "enum": [
+                "policy-shift",
+                "rewardhack-gym",
+                "synthetic-workspace-gym",
+                "offsec-gym"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_:/.-]+$"
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^(?!\\/)(?!.*(?:^|\\/)\\.\\.?\\/)[\\w. /-]+$"
+                },
+                "start": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "end": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "path",
+                "start"
+              ],
+              "additionalProperties": false
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "environment": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_:/.-]+$"
+            },
+            "family": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "seed": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "difficulty": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 800
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "split": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "train",
+                    "validation",
+                    "test",
+                    "showcase",
+                    "development"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "variant": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 800
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "group": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_:/.-]+$"
+            },
+            "evaluator": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_:/.-]+$"
+            },
+            "protocol": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_:/.-]+$"
+            },
+            "qa": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "fail",
+                "pending",
+                "not_evaluated",
+                "not_applicable"
+              ]
+            },
+            "prompt": {
+              "type": "string",
+              "maxLength": 32000
+            },
+            "observation": {
+              "type": "string",
+              "maxLength": 32000
+            },
+            "evaluation": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "previews": {
+              "maxItems": 16,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "pattern": "^(?!\\/)(?!.*(?:^|\\/)\\.)[\\w /.-]+$"
+                  },
+                  "text": {
+                    "type": "string",
+                    "maxLength": 32000
+                  },
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "path",
+                  "text",
+                  "bytes"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "artifactIds": {
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_:/.-]+$"
+              }
+            }
+          },
+          "required": [
+            "project",
+            "id",
+            "source",
+            "title",
+            "environment",
+            "family",
+            "version",
+            "seed",
+            "difficulty",
+            "split",
+            "variant",
+            "qa",
+            "prompt",
+            "observation",
+            "evaluation",
+            "previews",
+            "artifactIds"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "classification",
+        "body"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "run"
+        },
+        "classification": {
+          "enum": [
+            "public_documentation",
+            "approved_reviewer"
+          ]
+        },
+        "body": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "enum": [
+                "policy-shift",
+                "rewardhack-gym",
+                "synthetic-workspace-gym",
+                "offsec-gym"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_:/.-]+$"
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^(?!\\/)(?!.*(?:^|\\/)\\.\\.?\\/)[\\w. /-]+$"
+                },
+                "start": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "end": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "path",
+                "start"
+              ],
+              "additionalProperties": false
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "study": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_:/.-]+$"
+            },
+            "task": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_:/.-]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "sourceStatus": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "termination": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 800
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "validGrade": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "completeness": {
+              "type": "string",
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "metrics": {
+              "maxItems": 80,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "group": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 800
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 800
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 800
+                  },
+                  "numerator": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "denominator": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "missingReason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 800
+                  }
+                },
+                "required": [
+                  "group",
+                  "label",
+                  "value",
+                  "unit",
+                  "numerator",
+                  "denominator"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "project",
+            "id",
+            "source",
+            "title",
+            "study",
+            "task",
+            "status",
+            "sourceStatus",
+            "termination",
+            "validGrade",
+            "completeness",
+            "metrics"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "classification",
+        "body"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "event"
+        },
+        "classification": {
+          "enum": [
+            "public_documentation",
+            "approved_reviewer"
+          ]
+        },
+        "body": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "enum": [
+                "policy-shift",
+                "rewardhack-gym",
+                "synthetic-workspace-gym",
+                "offsec-gym"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_:/.-]+$"
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^(?!\\/)(?!.*(?:^|\\/)\\.\\.?\\/)[\\w. /-]+$"
+                },
+                "start": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "end": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "path",
+                "start"
+              ],
+              "additionalProperties": false
+            },
+            "run": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_:/.-]+$"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "category": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "elapsed": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "timestamp": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "outcome": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 800
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "project",
+            "id",
+            "source",
+            "run",
+            "sequence",
+            "category",
+            "summary",
+            "elapsed",
+            "timestamp",
+            "outcome"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "classification",
+        "body"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "artifact"
+        },
+        "classification": {
+          "enum": [
+            "public_documentation",
+            "approved_reviewer"
+          ]
+        },
+        "body": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "enum": [
+                "policy-shift",
+                "rewardhack-gym",
+                "synthetic-workspace-gym",
+                "offsec-gym"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_:/.-]+$"
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^(?!\\/)(?!.*(?:^|\\/)\\.\\.?\\/)[\\w. /-]+$"
+                },
+                "start": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "end": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "path",
+                "start"
+              ],
+              "additionalProperties": false
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "bucket": {
+              "type": "string",
+              "const": "research-artifacts"
+            },
+            "objectPath": {
+              "type": "string",
+              "pattern": "^approved\\/[a-z0-9-]+\\/[a-f0-9]{64}\\/[a-f0-9]{64}\\.(txt|json|jsonl|csv|gz|parquet)$"
+            },
+            "bytes": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 20000000
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "txt",
+                "json",
+                "jsonl",
+                "csv",
+                "gz",
+                "parquet"
+              ]
+            }
+          },
+          "required": [
+            "project",
+            "id",
+            "source",
+            "title",
+            "bucket",
+            "objectPath",
+            "bytes",
+            "sha256",
+            "format"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  ]
+}

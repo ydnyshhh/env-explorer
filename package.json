@@ -1,0 +1,5 @@
+{
+  "name":"environment-explorer","private":true,"packageManager":"pnpm@10.30.3",
+  "engines":{"node":">=22.13 <25"},
+  "scripts":{"dev":"pnpm --filter explorer-web dev","build":"pnpm --filter explorer-web build","build:local":"pnpm --filter explorer-web build:local","preview":"node scripts/preview.mjs","preview:research":"node scripts/preview.mjs --research","research:refresh":"python scripts/local-research.py --config .local/research-sources.toml","lint":"pnpm --filter explorer-web lint","typecheck":"pnpm --filter explorer-web typecheck","test":"pnpm --filter explorer-web test","test:browser":"pnpm --filter explorer-web test:browser","audit:static":"node scripts/audit-static.mjs"}
+}

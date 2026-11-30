@@ -1,0 +1,73 @@
+"use client";
+import {createClient,type Session,type SupabaseClient} from "@supabase/supabase-js";
+import {createContext,useContext,useEffect,useMemo,useState,type ReactNode} from "react";
+import {hosted,LocalDataSource,SupabaseResearchDataSource,type ResearchDataSource} from "./data";
+
+let client:SupabaseClient|undefined;
+export function getClient(){
+ if(!hosted)return undefined;
+ return client??=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,{auth:{flowType:"pkce",detectSessionInUrl:false}});
+}
+type Access="loading"|"local"|"anonymous"|"denied"|"authorized"|"error";
+const Context=createContext<{access:Access;session:Session|null;source:ResearchDataSource|null;offline:boolean;localResearch:boolean;localError:boolean;loadOffline:(file:File)=>Promise<void>;clearOffline:()=>void}>({access:"loading",session:null,source:null,offline:false,localResearch:false,localError:false,loadOffline:async()=>{},clearOffline:()=>{}});
+export const useResearch=()=>useContext(Context);
+export function ResearchProvider({children}:{children:ReactNode}){
+ const [session,setSession]=useState<Session|null>(null);
+ const [access,setAccess]=useState<Access>("loading");
+ const [collection,setCollection]=useState<string|null>(null);
+ const [local,setLocal]=useState<LocalDataSource|null>(null);
+ const [offline,setOffline]=useState<LocalDataSource|null>(null);
+ const [localResearch,setLocalResearch]=useState(false);
+ const [localError,setLocalError]=useState(false);
+ useEffect(()=>{
+  let current=true;
+  let sequence=0;
+  const db=getClient();
+  if(!db){
+   if(process.env.NEXT_PUBLIC_EXPLORER_MODE!=="hosted"){
+    const abort=new AbortController();
+    import("./public-catalog.json").then(async({default:data})=>{
+     const base=LocalDataSource.fromCatalog(data);
+     let selected=base;
+     try{
+      const response=await fetch("/__local/evidence",{signal:abort.signal,cache:"no-store"});
+      if(response.ok){selected=LocalDataSource.fromResearch(await response.json(),base);if(current)setLocalResearch(true);}
+      else if(response.status!==404){if(current)setLocalError(true);}
+     }catch{if(current)setLocalError(true);}
+     if(current){setLocal(selected);setAccess("local");}
+    }).catch(()=>{if(current)setAccess("error");});
+    return ()=>{current=false;abort.abort();};
+   }else setAccess("error");
+   return ()=>{current=false;};
+  }
+  let userId:string|undefined;
+  const refresh=async (next:Session|null,force=false)=>{
+   if(!current)return;
+   const changed=userId!==next?.user.id;
+   if(!force&&!changed&&next)return;
+   userId=next?.user.id;
+   const request=++sequence;
+   setSession(next);
+   if(changed||!next)setCollection(null);
+   if(!next){setAccess("anonymous");return;}
+   if(changed)setAccess("loading");
+   const {data,error}=await db.from("collections").select("id").eq("slug","arim-labs").maybeSingle();
+   if(!current||request!==sequence)return;
+   setCollection(data?.id??null);
+   setAccess(error?"error":data?"authorized":"denied");
+  };
+  const {data:{subscription}}=db.auth.onAuthStateChange((_event,next)=>{setTimeout(()=>void refresh(next),0);});
+  const check=()=>{if(document.visibilityState==="visible")void db.auth.getSession().then(({data})=>refresh(data.session,true));};
+  const interval=window.setInterval(check,30000);
+  window.addEventListener("focus",check);
+  document.addEventListener("visibilitychange",check);
+  return ()=>{current=false;subscription.unsubscribe();window.clearInterval(interval);window.removeEventListener("focus",check);document.removeEventListener("visibilitychange",check);};
+ },[]);
+ const source=useMemo(()=>collection&&getClient()?new SupabaseResearchDataSource(getClient()!,collection):offline??local,[collection,offline,local]);
+ const value={access,session,source,localResearch,localError,offline:!!offline,clearOffline:()=>setOffline(null),loadOffline:async(file:File)=>{
+  if(hosted||!local)throw new Error("Offline loading is available only in the local build.");
+  if(file.size>10_000_000)throw new Error("Offline metadata exceeds the 10 MB browser limit.");
+  setOffline(LocalDataSource.fromFile(JSON.parse(await file.text()),local));
+ }};
+ return <Context.Provider value={value}>{children}</Context.Provider>;
+}

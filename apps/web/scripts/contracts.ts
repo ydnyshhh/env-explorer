@@ -1,0 +1,8 @@
+import {writeFileSync} from "node:fs";
+import {z} from "zod";
+import {schemas} from "../lib/contracts";
+const variants=Object.entries(schemas).map(([kind,schema])=>({
+ type:"object",required:["kind","classification","body"],additionalProperties:false,
+ properties:{kind:{const:kind},classification:{enum:["public_documentation","approved_reviewer"]},body:z.toJSONSchema(schema,{unrepresentable:"any"})},
+}));
+writeFileSync(new URL("../../../packages/contracts/v1/record.schema.json",import.meta.url),JSON.stringify({"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://environment-explorer.invalid/contracts/v1/record.schema.json",title:"Reviewer projection v1.0",oneOf:variants},null,2)+"\n");

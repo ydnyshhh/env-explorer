@@ -1,0 +1,17 @@
+.local/
+sources.toml
+.env*
+!.env.example
+node_modules/
+.next/
+next-env.d.ts
+out/
+.integration-out/
+*.tsbuildinfo
+.venv/
+__pycache__/
+.pytest_cache/
+playwright-report/
+test-results/
+supabase/.temp/
+supabase/.branches/

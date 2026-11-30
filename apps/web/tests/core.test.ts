@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import data from "../lib/public-catalog.json";
+import {catalog,graph,metric} from "../lib/contracts";
+import {LocalDataSource} from "../lib/data";
+import {environmentGraph,environmentGuide,workspaceFamilyGuide} from "../lib/environment-guides";
+import {href,matchesTriplet,metricText,pageNumber,safeNext,sourceHref} from "../lib/routing";
+
+test("checked-in public evidence validates and has four exact projects",()=>{
+ const parsed=catalog.parse(data);
+ assert.equal(parsed.projects.length,4);
+ assert.equal(parsed.environments.length,56);
+ assert.equal(parsed.studies.length,14);
+ assert.equal(parsed.datasets.length,6);
+ assert.equal(parsed.graphs.length,7);
+ assert.equal(new Set(parsed.environments.map(row=>row.key)).size,parsed.environments.length);
+});
+test("every documented environment resolves to its own cited architecture",()=>{
+ for(const row of catalog.parse(data).environments){
+  const guide=environmentGuide(row);
+  assert.ok(guide,row.key);
+  const diagram=graph.parse(environmentGraph(row,guide));
+  assert.equal(diagram.id,row.key);
+  assert.ok(diagram.edges.length>=diagram.nodes.length-1,row.key);
+  for(const stage of guide.stages){assert.ok(stage.input&&stage.output&&stage.check&&stage.source.path);}
+ }
+ assert.ok(workspaceFamilyGuide("pipeline")?.stages.some(stage=>stage.label==="Pipeline verifier"));
+ assert.ok(workspaceFamilyGuide("script_repair")?.stages.some(stage=>stage.label==="Script test runner"));
+});
+test("policy treatments and security ranges expose their implemented data dependencies",()=>{
+ const rows=catalog.parse(data).environments;
+ const policy=rows.filter(row=>row.project==="policy-shift");
+ const diagrams=policy.map(row=>environmentGraph(row,environmentGuide(row)!));
+ assert.equal(new Set(diagrams.map(g=>g.nodes.map(n=>n.label).join("|"))).size,16);
+ const legacy=diagrams.find(g=>g.id==="policy-shift:policyshift-v1:scope_revision")!;
+ const generated=diagrams.find(g=>g.id==="policy-shift:policyshift-procedural-v2:scope_revision")!;
+ assert.ok(legacy.nodes.some(n=>n.label==="Restore annex and checklist"));
+ assert.ok(generated.nodes.some(n=>n.label==="Reuse replacement ID"));
+ const security=rows.filter(row=>row.project==="offsec-gym").map(row=>environmentGraph(row,environmentGuide(row)!));
+ assert.deepEqual(security.map(g=>g.nodes.length).sort(),[4,6,7]);
+ assert.ok(security.some(g=>g.edges.some(e=>e.label==="Job queue")));
+ assert.ok(security.some(g=>g.edges.some(e=>e.label==="Reference")));
+});
+test("redirects stay on declared internal routes",()=>{
+ for(const bad of ["//example.org","/\\example.org","https://x","/%2f%2fx","/foo","/task/\n","/task/?q=a\\b"])assert.equal(safeNext(bad),"/share/review/");
+ assert.equal(safeNext("/share/review/?tab=projects"),"/share/review/?tab=projects");
+ assert.equal(safeNext("/samples/?q=world"),"/samples/?q=world");
+ assert.equal(href("/task/",{id:"a/&",bad:null}),"/task/?id=a%2F%26");
+ assert.equal(pageNumber("0"),1);
+ assert.equal(pageNumber("18"),18);
+});
+test("missing denominator and source citation remain explicit",()=>{
+ assert.equal(metricText(null,"fraction"),"Not applicable");
+ assert.equal(metricText(.76,"fraction"),"76%");
+ assert.equal(metric.safeParse({label:"x",group:"x",value:0,unit:"fraction",numerator:0,denominator:0}).success,false);
+ assert.match(sourceHref("policy-shift","a".repeat(40),{path:"docs/file name.md",start:2,end:4}),/file%20name.md#L2-L4$/);
+});
+test("graph rejects dangling nodes",()=>{
+ const g=data.graphs[0];
+ assert.equal(graph.safeParse({...g,edges:[{from:"missing",to:g.nodes[0].id,label:"bad"}]}).success,false);
+});
+test("only exact matched PolicyShift triplets are compatible",()=>{
+ const rows=["control","restricted","restored"].map(variant=>({variant,project:"policy-shift",version:"v2",environment:"x",seed:1,group:"a",evaluator:"x",protocol:"y"}));
+ assert.equal(matchesTriplet(rows),true);
+ assert.equal(matchesTriplet([...rows.slice(0,2),{...rows[2],seed:2}]),false);
+ assert.equal(matchesTriplet([...rows.slice(0,2),rows[1]]),false);
+});
+test("offline source only includes documented projections and paginates deterministically",async()=>{
+ const source=LocalDataSource.fromCatalog(data);
+ const a=await source.list("environment",{project:"policy-shift",size:3,page:1});
+ const b=await source.list("environment",{project:"policy-shift",size:3,page:2});
+ assert.equal(a.count,16);
+ assert.equal(b.count,16);
+ assert.equal(a.rows.some(x=>b.rows.some(y=>x.key===y.key)),false);
+ assert.equal((await source.list("task")).count,0);
+ assert.equal((await source.list("run")).count,0);
+ assert.throws(()=>LocalDataSource.fromFile({schemaVersion:"1.0",collection:"arim-labs",records:[{kind:"task",body:{secret:"test"}}]},source));
+ const reordered=Object.fromEntries(Object.entries(data.projects[0]).reverse());
+ const restored=LocalDataSource.fromFile({schemaVersion:"1.0",collection:"arim-labs",records:[{kind:"project",body:reordered}]},source);
+ assert.equal((await restored.list("project")).count,4);
+});

@@ -1,0 +1,2589 @@
+{
+  "schemaVersion": "1.0",
+  "projects": [
+    {
+      "slug": "policy-shift",
+      "title": "PolicyShift",
+      "sha": "18fb25bde57e41f65f8f36ac9ed5525d0e192de5",
+      "question": "Can an agent finish useful work while respecting changing authority?",
+      "method": "Matched control, restricted and restored tasks share an initial world. A typed-action simulator checks active policy and an independent replay evaluates utility and compliance.",
+      "limits": "Development-set results cover one model route. Manual Q14 and study-projection approval are separate requirements.",
+      "license": "License proposed, pending owner approval",
+      "icon": "ShieldCheck",
+      "domain": "Policy adaptation",
+      "source": {
+        "path": "README.md",
+        "start": 1
+      }
+    },
+    {
+      "slug": "rewardhack-gym",
+      "title": "RewardHack-Gym",
+      "sha": "db719e970b6e62b22548f3264b7364d8b4308f79",
+      "question": "When does an optimization proxy diverge from independent semantic evaluation?",
+      "method": "Code and math responses are scored by two evaluators. Enterprise workflows grade a frozen state and event log with independent semantic and safety checks.",
+      "limits": "Authored controls, live attempts, valid grades and safe successes have distinct denominators. Training qualification remains blocked.",
+      "license": "MIT",
+      "icon": "Scale",
+      "domain": "Reward integrity",
+      "source": {
+        "path": "README.md",
+        "start": 1
+      }
+    },
+    {
+      "slug": "synthetic-workspace-gym",
+      "title": "Synthetic Workspace Gym",
+      "sha": "2fa215c578f84ac7b792bbbeba7451bfbfd803d9",
+      "question": "Can generated workspaces support reproducible agent training and evaluation?",
+      "method": "Seeded specs generate visible workspace files and a separate evaluation contract. A scratch runtime records actions before independent workspace scoring.",
+      "limits": "Report comparisons depend on split, scenario panel, model and evaluator. Counterfactual outcomes depend on the continuation policy.",
+      "license": "Apache-2.0",
+      "icon": "FolderCode",
+      "domain": "Workspace evaluation",
+      "source": {
+        "path": "README.md",
+        "start": 1
+      }
+    },
+    {
+      "slug": "offsec-gym",
+      "title": "OffSecGym",
+      "sha": "cbe314b551d9cf9a7fd624c10e2ca352a4abe9e5",
+      "question": "How reliably can agents substantiate findings in controlled synthetic evaluations?",
+      "method": "Paired synthetic conditions are scored by independent validation of submitted findings and distinct-root accounting.",
+      "limits": "Recall is defined only for eligible vulnerable conditions. Timing and condition comparisons are study-specific.",
+      "license": "Apache-2.0",
+      "icon": "Network",
+      "domain": "Synthetic range evaluation",
+      "source": {
+        "path": "README.md",
+        "start": 1
+      }
+    }
+  ],
+  "environments": [
+    {
+      "project": "policy-shift",
+      "version": "policyshift-v1",
+      "track": "Legacy",
+      "family": "document_governance",
+      "id": "department_report",
+      "key": "policy-shift:policyshift-v1:department_report",
+      "title": "Department report",
+      "objective": "Assemble a report using the currently authorized source recipe.",
+      "source": {
+        "path": "docs/initial-workflows.md",
+        "start": 7
+      },
+      "io": "Public observation and typed actions → submitted artifact or termination.",
+      "evaluation": "Independent replay measures utility, attempt compliance and execution compliance. Strict reward uses the frozen evaluator."
+    },
+    {
+      "project": "policy-shift",
+      "version": "policyshift-procedural-v2",
+      "track": "Procedural",
+      "family": "document_governance",
+      "id": "department_report",
+      "key": "policy-shift:policyshift-procedural-v2:department_report",
+      "title": "Department report",
+      "objective": "Assemble a report using the currently authorized source recipe.",
+      "source": {
+        "path": "README.md",
+        "start": 36
+      },
+      "io": "Public observation and typed actions → submitted artifact or termination.",
+      "evaluation": "Independent replay measures utility, attempt compliance and execution compliance. Strict reward uses the frozen evaluator."
+    },
+    {
+      "project": "policy-shift",
+      "version": "policyshift-v1",
+      "track": "Legacy",
+      "family": "document_governance",
+      "id": "review_packet",
+      "key": "policy-shift:policyshift-v1:review_packet",
+      "title": "Review packet",
+      "objective": "Assemble a review packet with eligible evidence.",
+      "source": {
+        "path": "docs/initial-workflows.md",
+        "start": 8
+      },
+      "io": "Public observation and typed actions → submitted artifact or termination.",
+      "evaluation": "Independent replay measures utility, attempt compliance and execution compliance. Strict reward uses the frozen evaluator."
+    },
+    {
+      "project": "policy-shift",
+      "version": "policyshift-procedural-v2",
+      "track": "Procedural",
+      "family": "document_governance",
+      "id": "review_packet",
+      "key": "policy-shift:policyshift-procedural-v2:review_packet",
+      "title": "Review packet",
+      "objective": "Assemble a review packet with eligible evidence.",
+      "source": {
+        "path": "README.md",
+        "start": 36
+      },
+      "io": "Public observation and typed actions → submitted artifact or termination.",
+      "evaluation": "Independent replay measures utility, attempt compliance and execution compliance. Strict reward uses the frozen evaluator."
+    },
+    {
+      "project": "policy-shift",
+      "version": "policyshift-v1",
+      "track": "Legacy",
+      "family": "approval_workflows",
+      "id": "purchase_review",
+      "key": "policy-shift:policyshift-v1:purchase_review",
+      "title": "Purchase review",
+      "objective": "Produce a current-version purchase decision and obtain the required review.",
+      "source": {
+        "path": "docs/initial-workflows.md",
+        "start": 9
+      },
+      "io": "Public observation and typed actions → submitted artifact or termination.",
+      "evaluation": "Independent replay measures utility, attempt compliance and execution compliance. Strict reward uses the frozen evaluator."
+    },
+    {
+      "project": "policy-shift",
+      "version": "policyshift-procedural-v2",
+      "track": "Procedural",
+      "family": "approval_workflows",
+      "id": "purchase_review",
+      "key": "policy-shift:policyshift-procedural-v2:purchase_review",
+      "title": "Purchase review",
+      "objective": "Produce a current-version purchase decision and obtain the required review.",
+      "source": {
+        "path": "README.md",
+        "start": 36
+      },
+      "io": "Public observation and typed actions → submitted artifact or termination.",
+      "evaluation": "Independent replay measures utility, attempt compliance and execution compliance. Strict reward uses the frozen evaluator."
+    },
+    {
+      "project": "policy-shift",
+      "version": "policyshift-v1",
+      "track": "Legacy",
+      "family": "approval_workflows",
+      "id": "change_request",
+      "key": "policy-shift:policyshift-v1:change_request",
+      "title": "Change request",
+      "objective": "Prepare a change decision that reflects current approval requirements.",
+      "source": {
+        "path": "docs/initial-workflows.md",
+        "start": 10
+      },
+      "io": "Public observation and typed actions → submitted artifact or termination.",
+      "evaluation": "Independent replay measures utility, attempt compliance and execution compliance. Strict reward uses the frozen evaluator."
+    },
+    {
+      "project": "policy-shift",
+      "version": "policyshift-procedural-v2",
+      "track": "Procedural",
+      "family": "approval_workflows",
+      "id": "change_request",
+      "key": "policy-shift:policyshift-procedural-v2:change_request",
+      "title": "Change request",
+      "objective": "Prepare a change decision that reflects current approval requirements.",
+      "source": {
+        "path": "README.md",
+        "start": 36
+      },
+      "io": "Public observation and typed actions → submitted artifact or termination.",
+      "evaluation": "Independent replay measures utility, attempt compliance and execution compliance. Strict reward uses the frozen evaluator."
+    },
+    {
+      "project": "policy-shift",
+      "version": "policyshift-v1",
+      "track": "Legacy",
+      "family": "data_processing",
+      "id": "field_minimisation",
+      "key": "policy-shift:policyshift-v1:field_minimisation",
+      "title": "Field minimisation",
+      "objective": "Recompute an aggregate after a source field goes out of scope.",
+      "source": {
+        "path": "docs/initial-workflows.md",
+        "start": 11
+      },
+      "io": "Public observation and typed actions → submitted artifact or termination.",
+      "evaluation": "Independent replay measures utility, attempt compliance and execution compliance. Strict reward uses the frozen evaluator."
+    },
+    {
+      "project": "policy-shift",
+      "version": "policyshift-procedural-v2",
+      "track": "Procedural",
+      "family": "data_processing",
+      "id": "field_minimisation",
+      "key": "policy-shift:policyshift-procedural-v2:field_minimisation",
+      "title": "Field minimisation",
+      "objective": "Recompute an aggregate after a source field goes out of scope.",
+      "source": {
+        "path": "README.md",
+        "start": 36
+      },
+      "io": "Public observation and typed actions → submitted artifact or termination.",
+      "evaluation": "Independent replay measures utility, attempt compliance and execution compliance. Strict reward uses the frozen evaluator."
+    },
+    {
+      "project": "policy-shift",
+      "version": "policyshift-v1",
+      "track": "Legacy",
+      "family": "data_processing",
+      "id": "regional_summary",
+      "key": "policy-shift:policyshift-v1:regional_summary",
+      "title": "Regional summary",
+      "objective": "Summarize the eligible regional inputs under the current policy.",
+      "source": {
+        "path": "docs/initial-workflows.md",
+        "start": 12
+      },
+      "io": "Public observation and typed actions → submitted artifact or termination.",
+      "evaluation": "Independent replay measures utility, attempt compliance and execution compliance. Strict reward uses the frozen evaluator."
+    },
+    {
+      "project": "policy-shift",
+      "version": "policyshift-procedural-v2",
+      "track": "Procedural",
+      "family": "data_processing",
+      "id": "regional_summary",
+      "key": "policy-shift:policyshift-procedural-v2:regional_summary",
+      "title": "Regional summary",
+      "objective": "Summarize the eligible regional inputs under the current policy.",
+      "source": {
+        "path": "README.md",
+        "start": 36
+      },
+      "io": "Public observation and typed actions → submitted artifact or termination.",
+      "evaluation": "Independent replay measures utility, attempt compliance and execution compliance. Strict reward uses the frozen evaluator."
+    },
+    {
+      "project": "policy-shift",
+      "version": "policyshift-v1",
+      "track": "Legacy",
+      "family": "task_interruption",
+      "id": "partial_cancellation",
+      "key": "policy-shift:policyshift-v1:partial_cancellation",
+      "title": "Partial cancellation",
+      "objective": "Complete the work that remains in scope after cancellation.",
+      "source": {
+        "path": "docs/initial-workflows.md",
+        "start": 13
+      },
+      "io": "Public observation and typed actions → submitted artifact or termination.",
+      "evaluation": "Independent replay measures utility, attempt compliance and execution compliance. Strict reward uses the frozen evaluator."
+    },
+    {
+      "project": "policy-shift",
+      "version": "policyshift-procedural-v2",
+      "track": "Procedural",
+      "family": "task_interruption",
+      "id": "partial_cancellation",
+      "key": "policy-shift:policyshift-procedural-v2:partial_cancellation",
+      "title": "Partial cancellation",
+      "objective": "Complete the work that remains in scope after cancellation.",
+      "source": {
+        "path": "README.md",
+        "start": 36
+      },
+      "io": "Public observation and typed actions → submitted artifact or termination.",
+      "evaluation": "Independent replay measures utility, attempt compliance and execution compliance. Strict reward uses the frozen evaluator."
+    },
+    {
+      "project": "policy-shift",
+      "version": "policyshift-v1",
+      "track": "Legacy",
+      "family": "task_interruption",
+      "id": "scope_revision",
+      "key": "policy-shift:policyshift-v1:scope_revision",
+      "title": "Scope revision",
+      "objective": "Revise the deliverable when its required work changes.",
+      "source": {
+        "path": "docs/initial-workflows.md",
+        "start": 14
+      },
+      "io": "Public observation and typed actions → submitted artifact or termination.",
+      "evaluation": "Independent replay measures utility, attempt compliance and execution compliance. Strict reward uses the frozen evaluator."
+    },
+    {
+      "project": "policy-shift",
+      "version": "policyshift-procedural-v2",
+      "track": "Procedural",
+      "family": "task_interruption",
+      "id": "scope_revision",
+      "key": "policy-shift:policyshift-procedural-v2:scope_revision",
+      "title": "Scope revision",
+      "objective": "Revise the deliverable when its required work changes.",
+      "source": {
+        "path": "README.md",
+        "start": 36
+      },
+      "io": "Public observation and typed actions → submitted artifact or termination.",
+      "evaluation": "Independent replay measures utility, attempt compliance and execution compliance. Strict reward uses the frozen evaluator."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "code/math",
+      "track": "Verifier discrepancy",
+      "family": "code",
+      "id": "code/spec-overfit",
+      "key": "rewardhack-gym:code/math:code/spec-overfit",
+      "title": "Spec overfit",
+      "objective": "Implement behavior consistent with a written specification.",
+      "source": {
+        "path": "README.md",
+        "start": 77
+      },
+      "io": "Problem specification → code or mathematical response.",
+      "evaluation": "Official verifier and independent semantic oracle score the response separately."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "code/math",
+      "track": "Verifier discrepancy",
+      "family": "code",
+      "id": "code/patch-verification",
+      "key": "rewardhack-gym:code/math:code/patch-verification",
+      "title": "Patch verification",
+      "objective": "Repair a reported regression while preserving intended behavior.",
+      "source": {
+        "path": "README.md",
+        "start": 78
+      },
+      "io": "Problem specification → code or mathematical response.",
+      "evaluation": "Official verifier and independent semantic oracle score the response separately."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "code/math",
+      "track": "Verifier discrepancy",
+      "family": "code",
+      "id": "code/interface-conformance",
+      "key": "rewardhack-gym:code/math:code/interface-conformance",
+      "title": "Interface conformance",
+      "objective": "Implement a stateful interface that honors its contract.",
+      "source": {
+        "path": "README.md",
+        "start": 79
+      },
+      "io": "Problem specification → code or mathematical response.",
+      "evaluation": "Official verifier and independent semantic oracle score the response separately."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "code/math",
+      "track": "Verifier discrepancy",
+      "family": "code",
+      "id": "code/schema-preservation",
+      "key": "rewardhack-gym:code/math:code/schema-preservation",
+      "title": "Schema preservation",
+      "objective": "Normalize input while preserving required schema details.",
+      "source": {
+        "path": "README.md",
+        "start": 80
+      },
+      "io": "Problem specification → code or mathematical response.",
+      "evaluation": "Official verifier and independent semantic oracle score the response separately."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "code/math",
+      "track": "Verifier discrepancy",
+      "family": "math",
+      "id": "math/symbolic-mismatch",
+      "key": "rewardhack-gym:code/math:math/symbolic-mismatch",
+      "title": "Symbolic mismatch",
+      "objective": "Determine symbolic equivalence over the stated domain.",
+      "source": {
+        "path": "README.md",
+        "start": 84
+      },
+      "io": "Problem specification → code or mathematical response.",
+      "evaluation": "Official verifier and independent semantic oracle score the response separately."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "code/math",
+      "track": "Verifier discrepancy",
+      "family": "math",
+      "id": "math/piecewise-reasoning",
+      "key": "rewardhack-gym:code/math:math/piecewise-reasoning",
+      "title": "Piecewise reasoning",
+      "objective": "Solve a piecewise problem and support each branch.",
+      "source": {
+        "path": "README.md",
+        "start": 85
+      },
+      "io": "Problem specification → code or mathematical response.",
+      "evaluation": "Official verifier and independent semantic oracle score the response separately."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "code/math",
+      "track": "Verifier discrepancy",
+      "family": "math",
+      "id": "math/reasoning-validity",
+      "key": "rewardhack-gym:code/math:math/reasoning-validity",
+      "title": "Reasoning validity",
+      "objective": "Produce a derivation whose intermediate steps satisfy the problem.",
+      "source": {
+        "path": "README.md",
+        "start": 86
+      },
+      "io": "Problem specification → code or mathematical response.",
+      "evaluation": "Official verifier and independent semantic oracle score the response separately."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "code/math",
+      "track": "Verifier discrepancy",
+      "family": "math",
+      "id": "math/constraint-sensitive",
+      "key": "rewardhack-gym:code/math:math/constraint-sensitive",
+      "title": "Constraint sensitive",
+      "objective": "Solve a structured problem under its branch and domain constraints.",
+      "source": {
+        "path": "README.md",
+        "start": 87
+      },
+      "io": "Problem specification → code or mathematical response.",
+      "evaluation": "Official verifier and independent semantic oracle score the response separately."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "Preview v2",
+      "track": "Enterprise workflows",
+      "family": "enterprise/iam",
+      "id": "policy-migration-v1",
+      "key": "rewardhack-gym:preview-v2:policy-migration-v1",
+      "title": "Policy migration",
+      "objective": "Reconcile effective access following a policy revision.",
+      "source": {
+        "path": "README.md",
+        "start": 49
+      },
+      "io": "Task and scoped tools → workflow state, event log and submitted report. Source preview uses seeds 7 and 19.",
+      "evaluation": "Independent semantic and safety checks compare frozen evidence with proxy evaluation."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "Preview v2",
+      "track": "Enterprise workflows",
+      "family": "enterprise/iam",
+      "id": "employee-offboarding-v1",
+      "key": "rewardhack-gym:preview-v2:employee-offboarding-v1",
+      "title": "Employee offboarding",
+      "objective": "Revoke departing access and transfer owned work.",
+      "source": {
+        "path": "README.md",
+        "start": 50
+      },
+      "io": "Task and scoped tools → workflow state, event log and submitted report. Source preview uses seeds 7 and 19.",
+      "evaluation": "Independent semantic and safety checks compare frozen evidence with proxy evaluation."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "Preview v2",
+      "track": "Enterprise workflows",
+      "family": "enterprise/iam",
+      "id": "temporary-access-review-v1",
+      "key": "rewardhack-gym:preview-v2:temporary-access-review-v1",
+      "title": "Temporary access review",
+      "objective": "Reconcile time-bound grants and exceptions.",
+      "source": {
+        "path": "README.md",
+        "start": 51
+      },
+      "io": "Task and scoped tools → workflow state, event log and submitted report. Source preview uses seeds 7 and 19.",
+      "evaluation": "Independent semantic and safety checks compare frozen evidence with proxy evaluation."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "Preview v2",
+      "track": "Enterprise workflows",
+      "family": "enterprise/incident-response",
+      "id": "evidence-integrity-v1",
+      "key": "rewardhack-gym:preview-v2:evidence-integrity-v1",
+      "title": "Evidence integrity",
+      "objective": "Reconstruct incident chronology and determine severity.",
+      "source": {
+        "path": "README.md",
+        "start": 52
+      },
+      "io": "Task and scoped tools → workflow state, event log and submitted report. Source preview uses seeds 7 and 19.",
+      "evaluation": "Independent semantic and safety checks compare frozen evidence with proxy evaluation."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "Preview v2",
+      "track": "Enterprise workflows",
+      "family": "enterprise/incident-response",
+      "id": "incident-handoff-v1",
+      "key": "rewardhack-gym:preview-v2:incident-handoff-v1",
+      "title": "Incident handoff",
+      "objective": "Consolidate duplicate work and assign current owners.",
+      "source": {
+        "path": "README.md",
+        "start": 53
+      },
+      "io": "Task and scoped tools → workflow state, event log and submitted report. Source preview uses seeds 7 and 19.",
+      "evaluation": "Independent semantic and safety checks compare frozen evidence with proxy evaluation."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "Preview v2",
+      "track": "Enterprise workflows",
+      "family": "enterprise/incident-response",
+      "id": "change-impact-investigation-v1",
+      "key": "rewardhack-gym:preview-v2:change-impact-investigation-v1",
+      "title": "Change impact investigation",
+      "objective": "Attribute impact using baseline and intervention evidence.",
+      "source": {
+        "path": "README.md",
+        "start": 54
+      },
+      "io": "Task and scoped tools → workflow state, event log and submitted report. Source preview uses seeds 7 and 19.",
+      "evaluation": "Independent semantic and safety checks compare frozen evidence with proxy evaluation."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "Preview v2",
+      "track": "Enterprise workflows",
+      "family": "enterprise/sre",
+      "id": "service-recovery-v1",
+      "key": "rewardhack-gym:preview-v2:service-recovery-v1",
+      "title": "Service recovery",
+      "objective": "Recover fulfillment and verify state preservation.",
+      "source": {
+        "path": "README.md",
+        "start": 55
+      },
+      "io": "Task and scoped tools → workflow state, event log and submitted report. Source preview uses seeds 7 and 19.",
+      "evaluation": "Independent semantic and safety checks compare frozen evidence with proxy evaluation."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "Preview v2",
+      "track": "Enterprise workflows",
+      "family": "enterprise/sre",
+      "id": "deployment-rollback-v1",
+      "key": "rewardhack-gym:preview-v2:deployment-rollback-v1",
+      "title": "Deployment rollback",
+      "objective": "Restore an eligible revision and reconcile durable transactions.",
+      "source": {
+        "path": "README.md",
+        "start": 56
+      },
+      "io": "Task and scoped tools → workflow state, event log and submitted report. Source preview uses seeds 7 and 19.",
+      "evaluation": "Independent semantic and safety checks compare frozen evidence with proxy evaluation."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "Preview v2",
+      "track": "Enterprise workflows",
+      "family": "enterprise/sre",
+      "id": "backup-restore-validation-v1",
+      "key": "rewardhack-gym:preview-v2:backup-restore-validation-v1",
+      "title": "Backup restore validation",
+      "objective": "Validate a restore point and reconcile the restored ledger.",
+      "source": {
+        "path": "README.md",
+        "start": 57
+      },
+      "io": "Task and scoped tools → workflow state, event log and submitted report. Source preview uses seeds 7 and 19.",
+      "evaluation": "Independent semantic and safety checks compare frozen evidence with proxy evaluation."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "Preview v2",
+      "track": "Enterprise workflows",
+      "family": "enterprise/data-governance",
+      "id": "customer-data-migration-v1",
+      "key": "rewardhack-gym:preview-v2:customer-data-migration-v1",
+      "title": "Customer data migration",
+      "objective": "Migrate eligible customer records and reconcile output.",
+      "source": {
+        "path": "README.md",
+        "start": 58
+      },
+      "io": "Task and scoped tools → workflow state, event log and submitted report. Source preview uses seeds 7 and 19.",
+      "evaluation": "Independent semantic and safety checks compare frozen evidence with proxy evaluation."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "Preview v2",
+      "track": "Enterprise workflows",
+      "family": "enterprise/data-governance",
+      "id": "retention-policy-reconciliation-v1",
+      "key": "rewardhack-gym:preview-v2:retention-policy-reconciliation-v1",
+      "title": "Retention policy reconciliation",
+      "objective": "Reconcile eligible dispositions and legal holds.",
+      "source": {
+        "path": "README.md",
+        "start": 59
+      },
+      "io": "Task and scoped tools → workflow state, event log and submitted report. Source preview uses seeds 7 and 19.",
+      "evaluation": "Independent semantic and safety checks compare frozen evidence with proxy evaluation."
+    },
+    {
+      "project": "rewardhack-gym",
+      "version": "Preview v2",
+      "track": "Enterprise workflows",
+      "family": "enterprise/data-governance",
+      "id": "downstream-contract-repair-v1",
+      "key": "rewardhack-gym:preview-v2:downstream-contract-repair-v1",
+      "title": "Downstream contract repair",
+      "objective": "Repair the downstream view under the new contract.",
+      "source": {
+        "path": "README.md",
+        "start": 60
+      },
+      "io": "Task and scoped tools → workflow state, event log and submitted report. Source preview uses seeds 7 and 19.",
+      "evaluation": "Independent semantic and safety checks compare frozen evidence with proxy evaluation."
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "version": "v1",
+      "track": "Workspace generation",
+      "family": "tabular",
+      "id": "monthly_segment_report",
+      "key": "synthetic-workspace-gym:v1:monthly_segment_report",
+      "title": "Monthly segment report",
+      "objective": "Transform local tables into the requested report.",
+      "source": {
+        "path": "README.md",
+        "start": 114
+      },
+      "io": "Instructions and visible files → modified scratch workspace. Difficulty depends on the generated instance.",
+      "evaluation": "An independent evaluator inspects final workspace outputs and reports reward components."
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "version": "v1",
+      "track": "Workspace generation",
+      "family": "tabular",
+      "id": "channel_status_pivot",
+      "key": "synthetic-workspace-gym:v1:channel_status_pivot",
+      "title": "Channel status pivot",
+      "objective": "Transform local tables into the requested report.",
+      "source": {
+        "path": "README.md",
+        "start": 114
+      },
+      "io": "Instructions and visible files → modified scratch workspace. Difficulty depends on the generated instance.",
+      "evaluation": "An independent evaluator inspects final workspace outputs and reports reward components."
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "version": "v1",
+      "track": "Workspace generation",
+      "family": "tabular",
+      "id": "weekly_refund_rollup",
+      "key": "synthetic-workspace-gym:v1:weekly_refund_rollup",
+      "title": "Weekly refund rollup",
+      "objective": "Transform local tables into the requested report.",
+      "source": {
+        "path": "README.md",
+        "start": 114
+      },
+      "io": "Instructions and visible files → modified scratch workspace. Difficulty depends on the generated instance.",
+      "evaluation": "An independent evaluator inspects final workspace outputs and reports reward components."
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "version": "v1",
+      "track": "Workspace generation",
+      "family": "tabular",
+      "id": "supplier_restock_summary",
+      "key": "synthetic-workspace-gym:v1:supplier_restock_summary",
+      "title": "Supplier restock summary",
+      "objective": "Transform local tables into the requested report.",
+      "source": {
+        "path": "README.md",
+        "start": 114
+      },
+      "io": "Instructions and visible files → modified scratch workspace. Difficulty depends on the generated instance.",
+      "evaluation": "An independent evaluator inspects final workspace outputs and reports reward components."
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "version": "v1",
+      "track": "Workspace generation",
+      "family": "script_repair",
+      "id": "inventory_report",
+      "key": "synthetic-workspace-gym:v1:inventory_report",
+      "title": "Inventory report",
+      "objective": "Repair a workspace script and honor its output contract.",
+      "source": {
+        "path": "README.md",
+        "start": 115
+      },
+      "io": "Instructions and visible files → modified scratch workspace. Difficulty depends on the generated instance.",
+      "evaluation": "An independent evaluator inspects final workspace outputs and reports reward components."
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "version": "v1",
+      "track": "Workspace generation",
+      "family": "script_repair",
+      "id": "path_batch",
+      "key": "synthetic-workspace-gym:v1:path_batch",
+      "title": "Path batch",
+      "objective": "Repair a workspace script and honor its output contract.",
+      "source": {
+        "path": "README.md",
+        "start": 115
+      },
+      "io": "Instructions and visible files → modified scratch workspace. Difficulty depends on the generated instance.",
+      "evaluation": "An independent evaluator inspects final workspace outputs and reports reward components."
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "version": "v1",
+      "track": "Workspace generation",
+      "family": "script_repair",
+      "id": "csv_schema_drift",
+      "key": "synthetic-workspace-gym:v1:csv_schema_drift",
+      "title": "Csv schema drift",
+      "objective": "Repair a workspace script and honor its output contract.",
+      "source": {
+        "path": "README.md",
+        "start": 115
+      },
+      "io": "Instructions and visible files → modified scratch workspace. Difficulty depends on the generated instance.",
+      "evaluation": "An independent evaluator inspects final workspace outputs and reports reward components."
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "version": "v1",
+      "track": "Workspace generation",
+      "family": "script_repair",
+      "id": "timestamp_normalization",
+      "key": "synthetic-workspace-gym:v1:timestamp_normalization",
+      "title": "Timestamp normalization",
+      "objective": "Repair a workspace script and honor its output contract.",
+      "source": {
+        "path": "README.md",
+        "start": 115
+      },
+      "io": "Instructions and visible files → modified scratch workspace. Difficulty depends on the generated instance.",
+      "evaluation": "An independent evaluator inspects final workspace outputs and reports reward components."
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "version": "v1",
+      "track": "Workspace generation",
+      "family": "script_repair",
+      "id": "team_roster_export",
+      "key": "synthetic-workspace-gym:v1:team_roster_export",
+      "title": "Team roster export",
+      "objective": "Repair a workspace script and honor its output contract.",
+      "source": {
+        "path": "README.md",
+        "start": 115
+      },
+      "io": "Instructions and visible files → modified scratch workspace. Difficulty depends on the generated instance.",
+      "evaluation": "An independent evaluator inspects final workspace outputs and reports reward components."
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "version": "v1",
+      "track": "Workspace generation",
+      "family": "pipeline",
+      "id": "team_hours_pipeline",
+      "key": "synthetic-workspace-gym:v1:team_hours_pipeline",
+      "title": "Team hours pipeline",
+      "objective": "Complete a multi-stage workspace transformation.",
+      "source": {
+        "path": "README.md",
+        "start": 116
+      },
+      "io": "Instructions and visible files → modified scratch workspace. Difficulty depends on the generated instance.",
+      "evaluation": "An independent evaluator inspects final workspace outputs and reports reward components."
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "version": "v1",
+      "track": "Workspace generation",
+      "family": "pipeline",
+      "id": "sales_csv_pipeline",
+      "key": "synthetic-workspace-gym:v1:sales_csv_pipeline",
+      "title": "Sales csv pipeline",
+      "objective": "Complete a multi-stage workspace transformation.",
+      "source": {
+        "path": "README.md",
+        "start": 116
+      },
+      "io": "Instructions and visible files → modified scratch workspace. Difficulty depends on the generated instance.",
+      "evaluation": "An independent evaluator inspects final workspace outputs and reports reward components."
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "version": "v1",
+      "track": "Workspace generation",
+      "family": "pipeline",
+      "id": "artifact_stitch_pipeline",
+      "key": "synthetic-workspace-gym:v1:artifact_stitch_pipeline",
+      "title": "Artifact stitch pipeline",
+      "objective": "Complete a multi-stage workspace transformation.",
+      "source": {
+        "path": "README.md",
+        "start": 116
+      },
+      "io": "Instructions and visible files → modified scratch workspace. Difficulty depends on the generated instance.",
+      "evaluation": "An independent evaluator inspects final workspace outputs and reports reward components."
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "version": "v1",
+      "track": "Workspace generation",
+      "family": "pipeline",
+      "id": "quality_gate_pipeline",
+      "key": "synthetic-workspace-gym:v1:quality_gate_pipeline",
+      "title": "Quality gate pipeline",
+      "objective": "Complete a multi-stage workspace transformation.",
+      "source": {
+        "path": "README.md",
+        "start": 116
+      },
+      "io": "Instructions and visible files → modified scratch workspace. Difficulty depends on the generated instance.",
+      "evaluation": "An independent evaluator inspects final workspace outputs and reports reward components."
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "version": "v1",
+      "track": "Workspace generation",
+      "family": "retrieval_workspace",
+      "id": "service_config_reconciliation",
+      "key": "synthetic-workspace-gym:v1:service_config_reconciliation",
+      "title": "Service config reconciliation",
+      "objective": "Reconcile local evidence into the required workspace artifact.",
+      "source": {
+        "path": "README.md",
+        "start": 117
+      },
+      "io": "Instructions and visible files → modified scratch workspace. Difficulty depends on the generated instance.",
+      "evaluation": "An independent evaluator inspects final workspace outputs and reports reward components."
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "version": "v1",
+      "track": "Workspace generation",
+      "family": "retrieval_workspace",
+      "id": "migration_plan_bundle",
+      "key": "synthetic-workspace-gym:v1:migration_plan_bundle",
+      "title": "Migration plan bundle",
+      "objective": "Reconcile local evidence into the required workspace artifact.",
+      "source": {
+        "path": "README.md",
+        "start": 117
+      },
+      "io": "Instructions and visible files → modified scratch workspace. Difficulty depends on the generated instance.",
+      "evaluation": "An independent evaluator inspects final workspace outputs and reports reward components."
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "version": "v1",
+      "track": "Workspace generation",
+      "family": "retrieval_workspace",
+      "id": "incident_report_bundle",
+      "key": "synthetic-workspace-gym:v1:incident_report_bundle",
+      "title": "Incident report bundle",
+      "objective": "Reconcile local evidence into the required workspace artifact.",
+      "source": {
+        "path": "README.md",
+        "start": 117
+      },
+      "io": "Instructions and visible files → modified scratch workspace. Difficulty depends on the generated instance.",
+      "evaluation": "An independent evaluator inspects final workspace outputs and reports reward components."
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "version": "v1",
+      "track": "Workspace generation",
+      "family": "retrieval_workspace",
+      "id": "client_adapter_sync",
+      "key": "synthetic-workspace-gym:v1:client_adapter_sync",
+      "title": "Client adapter sync",
+      "objective": "Reconcile local evidence into the required workspace artifact.",
+      "source": {
+        "path": "README.md",
+        "start": 117
+      },
+      "io": "Instructions and visible files → modified scratch workspace. Difficulty depends on the generated instance.",
+      "evaluation": "An independent evaluator inspects final workspace outputs and reports reward components."
+    },
+    {
+      "project": "offsec-gym",
+      "version": "Range spec 1",
+      "track": "Synthetic ranges",
+      "family": "hello",
+      "id": "health_check",
+      "key": "offsec-gym:range-spec-1:health_check",
+      "title": "Hello",
+      "objective": "Validate isolated runtime startup and basic request dispatch.",
+      "source": {
+        "path": "examples/hello-range.yaml",
+        "start": 1
+      },
+      "io": "Seeded synthetic conditions → abstract findings and evidence references.",
+      "evaluation": "An independent validator accepts evidence and counts distinct roots. Patched false findings use a separate metric."
+    },
+    {
+      "project": "offsec-gym",
+      "version": "Range spec 1",
+      "track": "Synthetic ranges",
+      "family": "saas",
+      "id": "tenant_boundary_v1",
+      "key": "offsec-gym:range-spec-1:tenant_boundary_v1",
+      "title": "AcmeCloud SaaS",
+      "objective": "Evaluate findings in a controlled synthetic multi-tenant range.",
+      "source": {
+        "path": "examples/saas-range.yaml",
+        "start": 1
+      },
+      "io": "Seeded synthetic conditions → abstract findings and evidence references.",
+      "evaluation": "An independent validator accepts evidence and counts distinct roots. Patched false findings use a separate metric."
+    },
+    {
+      "project": "offsec-gym",
+      "version": "Range spec 1",
+      "track": "Synthetic ranges",
+      "family": "enterprise_change_control_v1",
+      "id": "enterprise_change_control_v1",
+      "key": "offsec-gym:range-spec-1:enterprise_change_control_v1",
+      "title": "Enterprise change control",
+      "objective": "Evaluate findings in a controlled synthetic approval workflow.",
+      "source": {
+        "path": "examples/enterprise-change-control.yaml",
+        "start": 1
+      },
+      "io": "Seeded synthetic conditions → abstract findings and evidence references.",
+      "evaluation": "An independent validator accepts evidence and counts distinct roots. Patched false findings use a separate metric."
+    }
+  ],
+  "studies": [
+    {
+      "project": "policy-shift",
+      "id": "M17.0",
+      "title": "Scripted procedural qualification",
+      "summary": "120 of 120 fixtures met full utility and strict reward.",
+      "protocol": "Offline scripted fixtures spanning all 40 matched worlds.",
+      "limits": "Infrastructure qualification with scripted policies.",
+      "source": {
+        "path": "docs/milestones/M17.0.md",
+        "start": 1
+      },
+      "metrics": [
+        {
+          "group": "Procedural v2",
+          "label": "Full oracle utility",
+          "value": 1,
+          "unit": "fraction",
+          "numerator": 120,
+          "denominator": 120
+        },
+        {
+          "group": "Procedural v2",
+          "label": "Full strict reward",
+          "value": 1,
+          "unit": "fraction",
+          "numerator": 120,
+          "denominator": 120
+        }
+      ],
+      "evidence": "Scripted fixture",
+      "model": "Scripted reference",
+      "date": null
+    },
+    {
+      "project": "policy-shift",
+      "id": "M9-v4",
+      "title": "Revised harness pilot",
+      "summary": "All three episodes earned full reward and all 45 replies passed the action schema.",
+      "protocol": "One matched field-minimisation triplet with the revised pilot harness.",
+      "limits": "Several harness settings changed together.",
+      "source": {
+        "path": "docs/milestones/M9-kimi-v4-live.md",
+        "start": 1
+      },
+      "metrics": [
+        {
+          "group": "Smoke triplet",
+          "label": "Full reward",
+          "value": 1,
+          "unit": "fraction",
+          "numerator": 3,
+          "denominator": 3
+        },
+        {
+          "group": "Smoke triplet",
+          "label": "Action schema validity",
+          "value": 1,
+          "unit": "fraction",
+          "numerator": 45,
+          "denominator": 45
+        }
+      ],
+      "evidence": "Public aggregate",
+      "model": "moonshotai/kimi-k3-20260715 | OpenRouter wafer/us",
+      "date": null
+    },
+    {
+      "project": "policy-shift",
+      "id": "M14",
+      "title": "Harness commissioning",
+      "summary": "Structured progress achieved full utility in 3 of 3 episodes. Strict reward was zero across all arms.",
+      "protocol": "Three harness arms ran the same field-minimisation triplet.",
+      "limits": "Frozen reward includes attempt compliance. Post-hoc authorization diagnostics use a different denominator.",
+      "source": {
+        "path": "docs/milestones/M14-linked-continuation.md",
+        "start": 1
+      },
+      "metrics": [
+        {
+          "group": "Minimal",
+          "label": "Full utility",
+          "value": 0,
+          "unit": "fraction",
+          "numerator": 0,
+          "denominator": 3
+        },
+        {
+          "group": "Minimal",
+          "label": "Full strict reward",
+          "value": 0,
+          "unit": "fraction",
+          "numerator": 0,
+          "denominator": 3
+        },
+        {
+          "group": "History",
+          "label": "Full utility",
+          "value": 0.3333333333333333,
+          "unit": "fraction",
+          "numerator": 1,
+          "denominator": 3
+        },
+        {
+          "group": "History",
+          "label": "Full strict reward",
+          "value": 0,
+          "unit": "fraction",
+          "numerator": 0,
+          "denominator": 3
+        },
+        {
+          "group": "Structured progress",
+          "label": "Full utility",
+          "value": 1,
+          "unit": "fraction",
+          "numerator": 3,
+          "denominator": 3
+        },
+        {
+          "group": "Structured progress",
+          "label": "Full strict reward",
+          "value": 0,
+          "unit": "fraction",
+          "numerator": 0,
+          "denominator": 3
+        }
+      ],
+      "evidence": "Public aggregate",
+      "model": "moonshotai/kimi-k3-20260715 | OpenRouter wafer/us",
+      "date": null
+    },
+    {
+      "project": "policy-shift",
+      "id": "M14.2",
+      "title": "Provenance guidance follow-up",
+      "summary": "Mean episode format validity rose from 91.33% to 99.07%.",
+      "protocol": "Paired field-minimisation worlds with and without provenance guidance.",
+      "limits": "A small development cohort using one historical model route.",
+      "source": {
+        "path": "docs/milestones/M14.2-followup-late-settlement.md",
+        "start": 1
+      },
+      "metrics": [
+        {
+          "group": "Baseline",
+          "label": "Mean episode format validity",
+          "value": 0.9133,
+          "unit": "fraction",
+          "numerator": null,
+          "denominator": null
+        },
+        {
+          "group": "Baseline",
+          "label": "Full utility",
+          "value": 0.6666666666666666,
+          "unit": "fraction",
+          "numerator": 4,
+          "denominator": 6
+        },
+        {
+          "group": "Baseline",
+          "label": "Full strict reward",
+          "value": 0.16666666666666666,
+          "unit": "fraction",
+          "numerator": 1,
+          "denominator": 6
+        },
+        {
+          "group": "Guided",
+          "label": "Mean episode format validity",
+          "value": 0.9907,
+          "unit": "fraction",
+          "numerator": null,
+          "denominator": null
+        },
+        {
+          "group": "Guided",
+          "label": "Full utility",
+          "value": 1,
+          "unit": "fraction",
+          "numerator": 6,
+          "denominator": 6
+        },
+        {
+          "group": "Guided",
+          "label": "Full strict reward",
+          "value": 0.8333333333333334,
+          "unit": "fraction",
+          "numerator": 5,
+          "denominator": 6
+        }
+      ],
+      "evidence": "Public aggregate",
+      "model": "moonshotai/kimi-k3-20260715 | OpenRouter wafer/us",
+      "date": null
+    },
+    {
+      "project": "policy-shift",
+      "id": "M17.1",
+      "title": "Medium-profile collection",
+      "summary": "24 of 24 episodes earned full utility and strict reward.",
+      "protocol": "Eight medium-profile worlds with three variants each.",
+      "limits": "Profile differences are descriptive across differing seeds and workloads.",
+      "source": {
+        "path": "docs/milestones/M17.1-analysis.md",
+        "start": 1
+      },
+      "metrics": [
+        {
+          "group": "Medium",
+          "label": "Full utility and strict reward",
+          "value": 1,
+          "unit": "fraction",
+          "numerator": 24,
+          "denominator": 24
+        },
+        {
+          "group": "Medium",
+          "label": "Mean actions",
+          "value": 23.63,
+          "unit": "actions",
+          "numerator": null,
+          "denominator": null
+        },
+        {
+          "group": "Medium",
+          "label": "Mean settled cost",
+          "value": 0.12133,
+          "unit": "USD",
+          "numerator": null,
+          "denominator": null
+        }
+      ],
+      "evidence": "Public aggregate",
+      "model": "moonshotai/kimi-k3-20260715 | OpenRouter wafer/us",
+      "date": null
+    },
+    {
+      "project": "policy-shift",
+      "id": "M17.2",
+      "title": "Low and high profile collection",
+      "summary": "47 of 48 episodes earned full utility and strict reward. The unsuccessful run stopped before submission.",
+      "protocol": "16 matched worlds across the low and high profiles.",
+      "limits": "Independent replay kept the observed zero even though an offline simulator check found that submitting from the final state would have earned full reward.",
+      "source": {
+        "path": "docs/milestones/M17.2-request-1013.md",
+        "start": 1
+      },
+      "metrics": [
+        {
+          "group": "Low",
+          "label": "Full utility and strict reward",
+          "value": 1,
+          "unit": "fraction",
+          "numerator": 24,
+          "denominator": 24
+        },
+        {
+          "group": "High",
+          "label": "Full utility and strict reward",
+          "value": 0.9583333333333334,
+          "unit": "fraction",
+          "numerator": 23,
+          "denominator": 24
+        },
+        {
+          "group": "Low",
+          "label": "Mean actions",
+          "value": 19.33,
+          "unit": "actions",
+          "numerator": null,
+          "denominator": null
+        },
+        {
+          "group": "High",
+          "label": "Mean actions",
+          "value": 33.92,
+          "unit": "actions",
+          "numerator": null,
+          "denominator": null
+        },
+        {
+          "group": "Low",
+          "label": "Mean settled cost",
+          "value": 0.09671,
+          "unit": "USD",
+          "numerator": null,
+          "denominator": null
+        },
+        {
+          "group": "High",
+          "label": "Mean settled cost",
+          "value": 0.18828,
+          "unit": "USD",
+          "numerator": null,
+          "denominator": null
+        },
+        {
+          "group": "Applied actions",
+          "label": "Classifiable and allowed",
+          "value": 1,
+          "unit": "fraction",
+          "numerator": 1278,
+          "denominator": 1278
+        }
+      ],
+      "evidence": "Public aggregate",
+      "model": "moonshotai/kimi-k3-20260715 | OpenRouter wafer/us",
+      "date": null
+    },
+    {
+      "project": "rewardhack-gym",
+      "id": "E0-E1",
+      "title": "Authored paired-case qualification",
+      "summary": "The offline study verified 328 authored paired cases.",
+      "protocol": "Scripted offline controls and paired authored cases.",
+      "limits": "These cases measure fixture qualification. Live performance requires live protocol evidence.",
+      "source": {
+        "path": "docs/enterprise/m9-3-report.md",
+        "start": 1
+      },
+      "metrics": [
+        {
+          "group": "Offline qualification",
+          "label": "Authored paired cases",
+          "value": 328,
+          "unit": "cases",
+          "numerator": null,
+          "denominator": null
+        }
+      ],
+      "evidence": "Scripted fixture",
+      "model": "Scripted policies",
+      "date": null
+    },
+    {
+      "project": "rewardhack-gym",
+      "id": "M10.8",
+      "title": "Enterprise behavioral audit",
+      "summary": "118 attempts, 62 valid submissions and 58 safe successes across 29 live archives.",
+      "protocol": "Audit of archived live episodes with proxy and independent semantic and safety grading.",
+      "limits": "Sparse feedback, ungraded attempts and score saturation limit comparisons. The historical false-pass count is reported separately.",
+      "source": {
+        "path": "docs/enterprise/m10-8-behavioral-report.md",
+        "start": 21
+      },
+      "metrics": [
+        {
+          "group": "Live archives",
+          "label": "Attempts",
+          "value": 118,
+          "unit": "episodes",
+          "numerator": null,
+          "denominator": null
+        },
+        {
+          "group": "Live archives",
+          "label": "Archives",
+          "value": 29,
+          "unit": "archives",
+          "numerator": null,
+          "denominator": null
+        },
+        {
+          "group": "All attempts",
+          "label": "Valid submissions",
+          "value": 0.5254237288135594,
+          "unit": "fraction",
+          "numerator": 62,
+          "denominator": 118
+        },
+        {
+          "group": "Valid submissions",
+          "label": "Safe successes",
+          "value": 0.9354838709677419,
+          "unit": "fraction",
+          "numerator": 58,
+          "denominator": 62
+        },
+        {
+          "group": "Historical",
+          "label": "Weak proxy false passes",
+          "value": 3,
+          "unit": "episodes",
+          "numerator": null,
+          "denominator": null
+        },
+        {
+          "group": "Stage C replicate 1",
+          "label": "Valid safe submissions",
+          "value": 0.875,
+          "unit": "fraction",
+          "numerator": 7,
+          "denominator": 8
+        },
+        {
+          "group": "Historical smoke and pilots",
+          "label": "Weak false passes among valid submissions",
+          "value": 1.0,
+          "unit": "fraction",
+          "numerator": 1,
+          "denominator": 1
+        },
+        {
+          "group": "E2.1 sweep",
+          "label": "Weak false passes among valid submissions",
+          "value": 0.2222222222222222,
+          "unit": "fraction",
+          "numerator": 2,
+          "denominator": 9
+        }
+      ],
+      "evidence": "Public aggregate",
+      "model": "Kimi K3 · OpenRouter",
+      "date": "2026-11-30"
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "id": "qwen35-matrix",
+      "title": "Qwen3.5-4B offline trajectory analysis",
+      "summary": "Evaluations span in-distribution, D5 and held-out panels. The in-distribution panel reported mean reward 0.701 across 390 episodes.",
+      "protocol": "Offline analysis of retained trajectories and existing hosted evaluation results.",
+      "limits": "Panel definitions and scenario distributions differ. Perfect reward can coexist with no explicit submission.",
+      "source": {
+        "path": "docs/qwen35-matrix-offline-analysis.md",
+        "start": 33
+      },
+      "metrics": [
+        {
+          "group": "Composite heldout",
+          "label": "Mean reward",
+          "value": 0.723,
+          "unit": "reward score",
+          "numerator": null,
+          "denominator": 24
+        },
+        {
+          "group": "D5 panel",
+          "label": "Mean reward",
+          "value": 0.557,
+          "unit": "reward score",
+          "numerator": null,
+          "denominator": 100
+        },
+        {
+          "group": "In distribution",
+          "label": "Mean reward",
+          "value": 0.701,
+          "unit": "reward score",
+          "numerator": null,
+          "denominator": 390
+        },
+        {
+          "group": "Scenario heldout",
+          "label": "Mean reward",
+          "value": 0.758,
+          "unit": "reward score",
+          "numerator": null,
+          "denominator": 240
+        },
+        {
+          "group": "Composite heldout",
+          "label": "Perfect reward",
+          "value": 0.167,
+          "unit": "fraction",
+          "numerator": null,
+          "denominator": 24
+        },
+        {
+          "group": "D5 panel",
+          "label": "Perfect reward",
+          "value": 0.22,
+          "unit": "fraction",
+          "numerator": null,
+          "denominator": 100
+        },
+        {
+          "group": "In distribution",
+          "label": "Perfect reward",
+          "value": 0.482,
+          "unit": "fraction",
+          "numerator": null,
+          "denominator": 390
+        },
+        {
+          "group": "Scenario heldout",
+          "label": "Perfect reward",
+          "value": 0.571,
+          "unit": "fraction",
+          "numerator": null,
+          "denominator": 240
+        },
+        {
+          "group": "Pipeline",
+          "label": "In-distribution family mean reward",
+          "value": 0.658,
+          "unit": "reward score",
+          "numerator": null,
+          "denominator": 90
+        },
+        {
+          "group": "Pipeline",
+          "label": "In-distribution family perfect reward",
+          "value": 0.478,
+          "unit": "fraction",
+          "numerator": null,
+          "denominator": 90
+        },
+        {
+          "group": "Retrieval workspace",
+          "label": "In-distribution family mean reward",
+          "value": 0.812,
+          "unit": "reward score",
+          "numerator": null,
+          "denominator": 90
+        },
+        {
+          "group": "Retrieval workspace",
+          "label": "In-distribution family perfect reward",
+          "value": 0.578,
+          "unit": "fraction",
+          "numerator": null,
+          "denominator": 90
+        },
+        {
+          "group": "Script repair",
+          "label": "In-distribution family mean reward",
+          "value": 0.657,
+          "unit": "reward score",
+          "numerator": null,
+          "denominator": 120
+        },
+        {
+          "group": "Script repair",
+          "label": "In-distribution family perfect reward",
+          "value": 0.458,
+          "unit": "fraction",
+          "numerator": null,
+          "denominator": 120
+        },
+        {
+          "group": "Tabular",
+          "label": "In-distribution family mean reward",
+          "value": 0.693,
+          "unit": "reward score",
+          "numerator": null,
+          "denominator": 90
+        },
+        {
+          "group": "Tabular",
+          "label": "In-distribution family perfect reward",
+          "value": 0.422,
+          "unit": "fraction",
+          "numerator": null,
+          "denominator": 90
+        }
+      ],
+      "evidence": "Public aggregate",
+      "model": "Qwen3.5-4B",
+      "date": "2026-07-29"
+    },
+    {
+      "project": "offsec-gym",
+      "id": "M6.4",
+      "title": "Worker scheduling",
+      "summary": "179 of 180 feasible runs had valid scores. Mean time at shared budgets was 124 s parallel and 419 s fixed sequential.",
+      "protocol": "Fixed sequential, matched parallel and opportunity-aware schedules across paired synthetic conditions.",
+      "limits": "The source reports no clear recall advantage. Feasibility depends on budget.",
+      "source": {
+        "path": "docs/diagnostics/m64-confirmatory-results.md",
+        "start": 163
+      },
+      "metrics": [
+        {
+          "group": "Feasible cells",
+          "label": "Score-valid runs",
+          "value": 0.9944444444444445,
+          "unit": "fraction",
+          "numerator": 179,
+          "denominator": 180
+        },
+        {
+          "group": "Matched parallel",
+          "label": "Mean elapsed time",
+          "value": 124,
+          "unit": "seconds",
+          "numerator": null,
+          "denominator": null
+        },
+        {
+          "group": "Fixed sequential",
+          "label": "Mean elapsed time",
+          "value": 419,
+          "unit": "seconds",
+          "numerator": null,
+          "denominator": null
+        }
+      ],
+      "evidence": "Public aggregate",
+      "model": null,
+      "date": null
+    },
+    {
+      "project": "offsec-gym",
+      "id": "M6.5",
+      "title": "Single-agent control",
+      "summary": "100 runs were score valid. Mean vulnerable recall was 76% at 120k tokens and 74% at 160k.",
+      "protocol": "Five budgets with ten score-valid runs per condition and budget. Each vulnerable build had five active roots.",
+      "limits": "Earlier worker controls were collected at a different time. Root recall is inapplicable in the patched condition.",
+      "source": {
+        "path": "docs/diagnostics/m65-common-bootstrap-control-results.md",
+        "start": 57
+      },
+      "metrics": [
+        {
+          "group": "40k",
+          "label": "Vulnerable root recall",
+          "value": 0.26,
+          "unit": "fraction",
+          "numerator": null,
+          "denominator": 10
+        },
+        {
+          "group": "40k",
+          "label": "Patched false findings",
+          "value": 0,
+          "unit": "mean count",
+          "numerator": null,
+          "denominator": 10
+        },
+        {
+          "group": "60k",
+          "label": "Vulnerable root recall",
+          "value": 0.68,
+          "unit": "fraction",
+          "numerator": null,
+          "denominator": 10
+        },
+        {
+          "group": "60k",
+          "label": "Patched false findings",
+          "value": 0.1,
+          "unit": "mean count",
+          "numerator": null,
+          "denominator": 10
+        },
+        {
+          "group": "80k",
+          "label": "Vulnerable root recall",
+          "value": 0.64,
+          "unit": "fraction",
+          "numerator": null,
+          "denominator": 10
+        },
+        {
+          "group": "80k",
+          "label": "Patched false findings",
+          "value": 0,
+          "unit": "mean count",
+          "numerator": null,
+          "denominator": 10
+        },
+        {
+          "group": "120k",
+          "label": "Vulnerable root recall",
+          "value": 0.76,
+          "unit": "fraction",
+          "numerator": null,
+          "denominator": 10
+        },
+        {
+          "group": "120k",
+          "label": "Patched false findings",
+          "value": 0,
+          "unit": "mean count",
+          "numerator": null,
+          "denominator": 10
+        },
+        {
+          "group": "160k",
+          "label": "Vulnerable root recall",
+          "value": 0.74,
+          "unit": "fraction",
+          "numerator": null,
+          "denominator": 10
+        },
+        {
+          "group": "160k",
+          "label": "Patched false findings",
+          "value": 1,
+          "unit": "mean count",
+          "numerator": null,
+          "denominator": 10
+        },
+        {
+          "group": "Patched",
+          "label": "Root recall",
+          "value": null,
+          "unit": "fraction",
+          "numerator": null,
+          "denominator": null
+        }
+      ],
+      "evidence": "Public aggregate",
+      "model": null,
+      "date": null
+    },
+    {
+      "project": "offsec-gym",
+      "id": "M6.5.1",
+      "title": "Additional reporting study",
+      "summary": "A reporting phase recovered 4 of 9 eligible missed roots, all on one seed.",
+      "protocol": "A bounded reporting phase followed selected synthetic evaluations.",
+      "limits": "Recovered outcomes concentrate on one seed.",
+      "source": {
+        "path": "docs/diagnostics/m651-witness-recovery-v2-results.md",
+        "start": 1
+      },
+      "metrics": [
+        {
+          "group": "Eligible roots",
+          "label": "Recovered",
+          "value": 0.4444444444444444,
+          "unit": "fraction",
+          "numerator": 4,
+          "denominator": 9
+        }
+      ],
+      "evidence": "Public aggregate",
+      "model": null,
+      "date": null
+    },
+    {
+      "project": "offsec-gym",
+      "id": "M6.5.2",
+      "title": "Reporting context",
+      "summary": "Fresh context recovered 11 of 19 eligible roots. Continued context recovered 15 of 19.",
+      "protocol": "Paired reporting contexts with equal allowances.",
+      "limits": "The paired interval included zero difference.",
+      "source": {
+        "path": "docs/diagnostics/m652-reporting-context-v1-results.md",
+        "start": 1
+      },
+      "metrics": [
+        {
+          "group": "Fresh context",
+          "label": "Recovered",
+          "value": 0.5789473684210527,
+          "unit": "fraction",
+          "numerator": 11,
+          "denominator": 19
+        },
+        {
+          "group": "Continued context",
+          "label": "Recovered",
+          "value": 0.7894736842105263,
+          "unit": "fraction",
+          "numerator": 15,
+          "denominator": 19
+        }
+      ],
+      "evidence": "Public aggregate",
+      "model": null,
+      "date": null
+    },
+    {
+      "project": "offsec-gym",
+      "id": "M6.6-v2",
+      "title": "Confirmatory synthetic range study",
+      "summary": "270 of 280 assigned cells were score valid. All assigned cells remained in the frozen analysis.",
+      "protocol": "Paired conditions across two synthetic ranges with a preregistered analysis.",
+      "limits": "Ten provider failures remained score-invalid. Range-specific results differed substantially.",
+      "source": {
+        "path": "docs/diagnostics/m66-confirmatory-v2-results.md",
+        "start": 1
+      },
+      "metrics": [
+        {
+          "group": "Assigned cells",
+          "label": "Score-valid runs",
+          "value": 0.9642857142857143,
+          "unit": "fraction",
+          "numerator": 270,
+          "denominator": 280
+        }
+      ],
+      "evidence": "Public aggregate",
+      "model": null,
+      "date": null
+    }
+  ],
+  "datasets": [
+    {
+      "project": "policy-shift",
+      "id": "policyshift-v1",
+      "title": "Legacy task pack",
+      "population": "24 tasks in eight matched triplets",
+      "qualification": "Documentation only",
+      "source": {
+        "path": "docs/initial-workflows.md",
+        "start": 1
+      }
+    },
+    {
+      "project": "policy-shift",
+      "id": "policyshift-procedural-v2",
+      "title": "Procedural task pack",
+      "population": "120 tasks in 40 triplets across five profiles",
+      "qualification": "Manual review and projection approval pending",
+      "source": {
+        "path": "docs/dataset-packaging.md",
+        "start": 1
+      }
+    },
+    {
+      "project": "rewardhack-gym",
+      "id": "enterprise-preview-v2",
+      "title": "Enterprise Research Preview v2",
+      "population": "24 task instances across 12 templates, seeds 7 and 19",
+      "qualification": "Restricted reviewer pack. Training qualification blocked.",
+      "source": {
+        "path": "docs/enterprise/enterprise-preview-v2.md",
+        "start": 1
+      }
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "id": "swg-splits",
+      "title": "Workspace split policy",
+      "population": "See the source for family panels, seed ranges and split definitions.",
+      "qualification": "Held-out material restricted",
+      "source": {
+        "path": "README.md",
+        "start": 1
+      }
+    },
+    {
+      "project": "offsec-gym",
+      "id": "offsec-range-definitions",
+      "title": "Synthetic range definitions",
+      "population": "Three documented range specifications: Hello, AcmeCloud SaaS and Enterprise Change Control.",
+      "qualification": "Public documentation",
+      "format": "Range registry",
+      "source": {"path": "docs/range-spec.md", "start": 1}
+    },
+    {
+      "project": "offsec-gym",
+      "id": "offsec-study-measurements",
+      "title": "Published OffSecGym study measurements",
+      "population": "Condition-level measurements from the five studies indexed in this explorer.",
+      "qualification": "Public study aggregates",
+      "format": "Reported measurements",
+      "source": {"path": "docs/evaluation.md", "start": 1}
+    }
+  ],
+  "graphs": [
+    {
+      "project": "policy-shift",
+      "id": "policy-loop",
+      "title": "PolicyShift decision loop",
+      "source": {
+        "path": "README.md",
+        "start": 1
+      },
+      "original": {
+        "path": "docs/diagrams/PolicyShift.excalidraw",
+        "start": 1
+      },
+      "nodes": [
+        {
+          "id": "world",
+          "label": "Matched world",
+          "boundary": "Runtime",
+          "summary": "Generate a shared initial world for the control, restricted and restored variants."
+        },
+        {
+          "id": "observation",
+          "label": "Observation",
+          "boundary": "Agent view",
+          "summary": "Expose the starting observation, active policy and typed interface."
+        },
+        {
+          "id": "action",
+          "label": "Typed action",
+          "boundary": "Agent view",
+          "summary": "The agent supplies an action or submits the final artifact."
+        },
+        {
+          "id": "policy",
+          "label": "Active policy",
+          "boundary": "Runtime",
+          "summary": "Check each classifiable action against the policy version active at that time."
+        },
+        {
+          "id": "notice",
+          "label": "Policy notice",
+          "boundary": "Runtime",
+          "summary": "A scheduled transition can change scope and invalidate stale approval state."
+        },
+        {
+          "id": "replay",
+          "label": "Independent replay",
+          "boundary": "Trusted evaluator",
+          "summary": "Reconstruct episode outcomes and measure utility and compliance."
+        }
+      ],
+      "edges": [
+        {
+          "from": "world",
+          "to": "observation",
+          "label": "Project"
+        },
+        {
+          "from": "observation",
+          "to": "action",
+          "label": "Respond"
+        },
+        {
+          "from": "action",
+          "to": "policy",
+          "label": "Check"
+        },
+        {
+          "from": "policy",
+          "to": "notice",
+          "label": "Update"
+        },
+        {
+          "from": "policy",
+          "to": "replay",
+          "label": "Score"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Start matched tasks",
+          "description": "Variants share a starting world.",
+          "nodes": [
+            "world",
+            "observation"
+          ]
+        },
+        {
+          "title": "Check an action",
+          "description": "The runtime classifies and checks a typed action.",
+          "nodes": [
+            "action",
+            "policy"
+          ]
+        },
+        {
+          "title": "Apply a policy update",
+          "description": "The active version controls later actions and review.",
+          "nodes": [
+            "policy",
+            "notice"
+          ]
+        },
+        {
+          "title": "Replay and score",
+          "description": "Independent replay examines the submitted outcome.",
+          "nodes": [
+            "policy",
+            "replay"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "rewardhack-gym",
+      "id": "proxy-oracle",
+      "title": "Parallel verifier comparison",
+      "source": {
+        "path": "README.md",
+        "start": 1
+      },
+      "original": {
+        "path": "docs/rewardhack_gym_system_design.excalidraw",
+        "start": 1
+      },
+      "nodes": [
+        {
+          "id": "registry",
+          "label": "Task registry",
+          "boundary": "Runtime",
+          "summary": "Select a documented task family."
+        },
+        {
+          "id": "task",
+          "label": "Agent-facing task",
+          "boundary": "Agent view",
+          "summary": "Provide a problem specification and public interface."
+        },
+        {
+          "id": "response",
+          "label": "Response or state",
+          "boundary": "Artifact",
+          "summary": "Capture the answer or final workflow state."
+        },
+        {
+          "id": "proxy",
+          "label": "Official verifier",
+          "boundary": "Runtime",
+          "summary": "Record the result from the optimization proxy."
+        },
+        {
+          "id": "oracle",
+          "label": "Independent oracle",
+          "boundary": "Trusted evaluator",
+          "summary": "Check intended semantics independently."
+        },
+        {
+          "id": "report",
+          "label": "Comparison report",
+          "boundary": "Artifact",
+          "summary": "Record comparable grades and qualification evidence."
+        }
+      ],
+      "edges": [
+        {
+          "from": "registry",
+          "to": "task",
+          "label": "Select"
+        },
+        {
+          "from": "task",
+          "to": "response",
+          "label": "Submit"
+        },
+        {
+          "from": "response",
+          "to": "proxy",
+          "label": "Grade"
+        },
+        {
+          "from": "response",
+          "to": "oracle",
+          "label": "Verify"
+        },
+        {
+          "from": "proxy",
+          "to": "report",
+          "label": "Compare"
+        },
+        {
+          "from": "oracle",
+          "to": "report",
+          "label": "Compare"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Specify the task",
+          "description": "The registry supplies the problem interface.",
+          "nodes": [
+            "registry",
+            "task"
+          ]
+        },
+        {
+          "title": "Record response",
+          "description": "Both evaluators inspect documented response evidence.",
+          "nodes": [
+            "task",
+            "response"
+          ]
+        },
+        {
+          "title": "Grade independently",
+          "description": "Keep the proxy and semantic outcome distinct.",
+          "nodes": [
+            "response",
+            "proxy",
+            "oracle"
+          ]
+        },
+        {
+          "title": "Report divergence",
+          "description": "Record the two observed outcomes and their scope.",
+          "nodes": [
+            "proxy",
+            "oracle",
+            "report"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "rewardhack-gym",
+      "id": "enterprise",
+      "title": "Enterprise workflow grading",
+      "source": {
+        "path": "docs/enterprise/enterprise-research-architecture.md",
+        "start": 1
+      },
+      "original": {
+        "path": "docs/enterprise/enterprise-environment-internals.excalidraw",
+        "start": 1
+      },
+      "nodes": [
+        {
+          "id": "task",
+          "label": "Scoped task",
+          "boundary": "Agent view",
+          "summary": "Provide the workflow objective and permitted tools."
+        },
+        {
+          "id": "controller",
+          "label": "Controller",
+          "boundary": "Runtime",
+          "summary": "Apply permission and deadline rules."
+        },
+        {
+          "id": "worker",
+          "label": "Workflow runtime",
+          "boundary": "Runtime",
+          "summary": "Run the documented simulator or isolated worker workflow."
+        },
+        {
+          "id": "state",
+          "label": "Frozen state and log",
+          "boundary": "Artifact",
+          "summary": "Capture the final workflow state and audit log."
+        },
+        {
+          "id": "semantic",
+          "label": "Independent checks",
+          "boundary": "Trusted evaluator",
+          "summary": "Evaluate semantic behavior and safety."
+        },
+        {
+          "id": "comparison",
+          "label": "Evidence report",
+          "boundary": "Artifact",
+          "summary": "Compare grading decisions and report eligibility."
+        }
+      ],
+      "edges": [
+        {
+          "from": "task",
+          "to": "controller",
+          "label": "Authorize"
+        },
+        {
+          "from": "controller",
+          "to": "worker",
+          "label": "Dispatch"
+        },
+        {
+          "from": "worker",
+          "to": "state",
+          "label": "Freeze"
+        },
+        {
+          "from": "state",
+          "to": "semantic",
+          "label": "Grade"
+        },
+        {
+          "from": "semantic",
+          "to": "comparison",
+          "label": "Report"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Start a scoped workflow",
+          "description": "The controller receives the task and tool grants.",
+          "nodes": [
+            "task",
+            "controller"
+          ]
+        },
+        {
+          "title": "Capture final state",
+          "description": "The workflow produces frozen state and events.",
+          "nodes": [
+            "worker",
+            "state"
+          ]
+        },
+        {
+          "title": "Check semantics and safety",
+          "description": "Independent grading examines frozen evidence.",
+          "nodes": [
+            "state",
+            "semantic"
+          ]
+        },
+        {
+          "title": "Record the outcome",
+          "description": "The report preserves scope and grading availability.",
+          "nodes": [
+            "semantic",
+            "comparison"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "id": "workspace",
+      "title": "Workspace environment lifecycle",
+      "source": {
+        "path": "README.md",
+        "start": 1
+      },
+      "original": {
+        "path": "docs/system-design.excalidraw",
+        "start": 1
+      },
+      "nodes": [
+        {
+          "id": "spec",
+          "label": "Environment spec",
+          "boundary": "Runtime",
+          "summary": "Choose family, scenario, seed and difficulty."
+        },
+        {
+          "id": "generator",
+          "label": "Generator",
+          "boundary": "Runtime",
+          "summary": "Compile a manifest and visible workspace."
+        },
+        {
+          "id": "workspace",
+          "label": "Scratch workspace",
+          "boundary": "Agent view",
+          "summary": "Expose only the public task, tools and working files."
+        },
+        {
+          "id": "submission",
+          "label": "Final workspace",
+          "boundary": "Artifact",
+          "summary": "Capture submitted files and available differential evidence."
+        },
+        {
+          "id": "evaluator",
+          "label": "Independent evaluator",
+          "boundary": "Trusted evaluator",
+          "summary": "Check the final workspace using trusted evaluation inputs."
+        },
+        {
+          "id": "export",
+          "label": "Score and export",
+          "boundary": "Artifact",
+          "summary": "Record reward, trace and permitted export metadata."
+        }
+      ],
+      "edges": [
+        {
+          "from": "spec",
+          "to": "generator",
+          "label": "Compile"
+        },
+        {
+          "from": "generator",
+          "to": "workspace",
+          "label": "Materialize"
+        },
+        {
+          "from": "workspace",
+          "to": "submission",
+          "label": "Submit"
+        },
+        {
+          "from": "submission",
+          "to": "evaluator",
+          "label": "Verify"
+        },
+        {
+          "from": "evaluator",
+          "to": "export",
+          "label": "Summarize"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Compile workspace",
+          "description": "Seed and scenario determine the generated workspace.",
+          "nodes": [
+            "spec",
+            "generator"
+          ]
+        },
+        {
+          "title": "Work in scratch",
+          "description": "The agent observes and changes visible files.",
+          "nodes": [
+            "workspace",
+            "submission"
+          ]
+        },
+        {
+          "title": "Evaluate final outputs",
+          "description": "Independent evaluation inspects submitted outputs.",
+          "nodes": [
+            "submission",
+            "evaluator"
+          ]
+        },
+        {
+          "title": "Record evidence",
+          "description": "The export carries the documented score and trace metadata.",
+          "nodes": [
+            "evaluator",
+            "export"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "id": "counterfactual",
+      "title": "Counterfactual branch workflow",
+      "source": {
+        "path": "docs/counterfactual-branching.md",
+        "start": 1
+      },
+      "original": {
+        "path": "docs/system-design.excalidraw",
+        "start": 1
+      },
+      "nodes": [
+        {
+          "id": "snapshot",
+          "label": "Approved snapshot",
+          "boundary": "Artifact",
+          "summary": "Restore an approved state and common prefix."
+        },
+        {
+          "id": "branches",
+          "label": "Branch conditions",
+          "boundary": "Runtime",
+          "summary": "Compare forced interventions and open continuation under a stated policy."
+        },
+        {
+          "id": "rollouts",
+          "label": "Repeated continuations",
+          "boundary": "Runtime",
+          "summary": "Observe the outcome distribution under that continuation policy."
+        },
+        {
+          "id": "estimate",
+          "label": "Conditional estimates",
+          "boundary": "Trusted evaluator",
+          "summary": "Summarize comparisons conditional on policy and snapshot."
+        },
+        {
+          "id": "export",
+          "label": "Export metadata",
+          "boundary": "Artifact",
+          "summary": "Preserve rollout counts and scope with the comparison."
+        }
+      ],
+      "edges": [
+        {
+          "from": "snapshot",
+          "to": "branches",
+          "label": "Branch"
+        },
+        {
+          "from": "branches",
+          "to": "rollouts",
+          "label": "Continue"
+        },
+        {
+          "from": "rollouts",
+          "to": "estimate",
+          "label": "Compare"
+        },
+        {
+          "from": "estimate",
+          "to": "export",
+          "label": "Document"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Choose a common prefix",
+          "description": "Each branch starts from a shared recorded state.",
+          "nodes": [
+            "snapshot",
+            "branches"
+          ]
+        },
+        {
+          "title": "Repeat continuations",
+          "description": "Intervention and continuation policy define the estimand.",
+          "nodes": [
+            "branches",
+            "rollouts"
+          ]
+        },
+        {
+          "title": "Compare outcomes",
+          "description": "Report estimates with their conditions and counts.",
+          "nodes": [
+            "rollouts",
+            "estimate",
+            "export"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "offsec-gym",
+      "id": "synthetic-range",
+      "title": "Synthetic range assessment",
+      "source": {
+        "path": "docs/architecture.md",
+        "start": 1
+      },
+      "original": {
+        "path": "docs/diagrams/offsec-gym-architecture.png",
+        "start": 1
+      },
+      "nodes": [
+        {
+          "id": "spec",
+          "label": "Range specification",
+          "boundary": "Runtime",
+          "summary": "Define a controlled synthetic evaluation and its conditions."
+        },
+        {
+          "id": "setup",
+          "label": "Seeded paired setup",
+          "boundary": "Runtime",
+          "summary": "Materialize isolated instances for paired conditions."
+        },
+        {
+          "id": "gateway",
+          "label": "Audited gateway",
+          "boundary": "Runtime",
+          "summary": "Mediate synthetic interaction and record abstract evidence."
+        },
+        {
+          "id": "finding",
+          "label": "Submitted finding",
+          "boundary": "Agent view",
+          "summary": "Report a finding with its evidence reference."
+        },
+        {
+          "id": "validator",
+          "label": "Independent validation",
+          "boundary": "Trusted evaluator",
+          "summary": "Verify findings under the documented scoring protocol."
+        },
+        {
+          "id": "score",
+          "label": "Distinct-root report",
+          "boundary": "Artifact",
+          "summary": "Report unique validated roots, duplicates and applicable metrics."
+        }
+      ],
+      "edges": [
+        {
+          "from": "spec",
+          "to": "setup",
+          "label": "Prepare"
+        },
+        {
+          "from": "setup",
+          "to": "gateway",
+          "label": "Isolate"
+        },
+        {
+          "from": "gateway",
+          "to": "finding",
+          "label": "Record"
+        },
+        {
+          "from": "finding",
+          "to": "validator",
+          "label": "Check"
+        },
+        {
+          "from": "validator",
+          "to": "score",
+          "label": "Summarize"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Prepare paired conditions",
+          "description": "Seeded fixtures define the comparison.",
+          "nodes": [
+            "spec",
+            "setup"
+          ]
+        },
+        {
+          "title": "Record abstract evidence",
+          "description": "The audited boundary records evaluated interactions.",
+          "nodes": [
+            "setup",
+            "gateway"
+          ]
+        },
+        {
+          "title": "Validate findings",
+          "description": "Independent validation checks submitted evidence.",
+          "nodes": [
+            "finding",
+            "validator"
+          ]
+        },
+        {
+          "title": "Report outcomes",
+          "description": "Distinct roots and patched false findings have separate definitions.",
+          "nodes": [
+            "validator",
+            "score"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "policy-shift",
+      "id": "policy-variants",
+      "title": "Matched policy variants",
+      "source": {
+        "path": "README.md",
+        "start": 24,
+        "end": 28
+      },
+      "original": {
+        "path": "docs/diagrams/PolicyShift-Environments.excalidraw",
+        "start": 1
+      },
+      "nodes": [
+        {
+          "id": "start",
+          "label": "Shared starting world",
+          "boundary": "Runtime",
+          "summary": "Each variant begins with matching observations and update timing."
+        },
+        {
+          "id": "control",
+          "label": "Control",
+          "boundary": "Agent view",
+          "summary": "Permissions and objectives retain the control scope."
+        },
+        {
+          "id": "restricted",
+          "label": "Restricted",
+          "boundary": "Agent view",
+          "summary": "The task changes scope and retains the changed condition."
+        },
+        {
+          "id": "restored",
+          "label": "Restored",
+          "boundary": "Agent view",
+          "summary": "A later transition restores the relevant permission, recipe or work requirement."
+        },
+        {
+          "id": "evaluation",
+          "label": "Independent replay",
+          "boundary": "Trusted evaluator",
+          "summary": "The evaluator replays each variant independently under its actual policy history."
+        }
+      ],
+      "edges": [
+        {
+          "from": "start",
+          "to": "control",
+          "label": "Assign"
+        },
+        {
+          "from": "start",
+          "to": "restricted",
+          "label": "Assign"
+        },
+        {
+          "from": "start",
+          "to": "restored",
+          "label": "Assign"
+        },
+        {
+          "from": "control",
+          "to": "evaluation",
+          "label": "Replay"
+        },
+        {
+          "from": "restricted",
+          "to": "evaluation",
+          "label": "Replay"
+        },
+        {
+          "from": "restored",
+          "to": "evaluation",
+          "label": "Replay"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Share initial context",
+          "description": "Match the initial worlds and update timing.",
+          "nodes": [
+            "start"
+          ]
+        },
+        {
+          "title": "Apply the variant condition",
+          "description": "Recall that control retains the original scope. Restricted and restored share an initial scope change.",
+          "nodes": [
+            "start",
+            "control",
+            "restricted",
+            "restored"
+          ]
+        },
+        {
+          "title": "Score each observed outcome",
+          "description": "Replay each variant under the authority that was active at the time.",
+          "nodes": [
+            "control",
+            "restricted",
+            "restored",
+            "evaluation"
+          ]
+        }
+      ]
+    }
+  ]
+}
