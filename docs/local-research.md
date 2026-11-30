@@ -1,0 +1,32 @@
+# Local research workspace
+
+The local preview reads an opt-in, bounded snapshot at `.local/research-evidence.json`. Use `pnpm research:refresh` to rebuild it from the paths in `.local/research-sources.toml`, then run `pnpm build:local` and `pnpm preview:research`. The workspace-specific config and snapshot are ignored by Git. The preview listens on loopback and serves the snapshot only to same-origin browser requests. Normal preview and hosted build operate without the snapshot.
+
+[Example config](../sources.local.example.toml) gives the required fields. Set each path to the source checkout and record its full checkout SHA. SHA-256 receipts identify the exact local artifact bytes read. A checkout SHA identifies the repository and is independent of artifact creation or approval.
+
+| Project | Task samples | Recorded runs | Projected events |
+| --- | ---: | ---: | ---: |
+| PolicyShift | 24 | 144 | 979 |
+| RewardHack-Gym | 24 | 118 | 571 |
+| Synthetic Workspace Gym | 391 | 391 | 5,194 |
+
+- **PolicyShift** reads the legacy and procedural dashboard projections and the M17 assignment analysis ledger. The snapshot includes 24 scripted reference replays and 120 analysis assignments. The manual review status remains pending. Twelve M17 assignments match a displayed task by exact ID. M17 event projections show measured policy windows, not every executed step.
+- **RewardHack-Gym** verifies agent-facing tasks against the enterprise preview manifest and reads the M10.8 audit for all 118 attempts. The 58 submitted, task-successful and safety-passing attempts have SHA-linked runtime event records with status and state-change receipts.
+- **Synthetic Workspace Gym** uses the 390-rollout Prime validation evaluation and a recorded local smoke workspace. The trace viewer shows 183 successful Prime runs with a final environment response and no truncation or error. It preserves the original completion message numbers and joins tool calls to results using their recorded call ID. The smoke example includes three visible input files and its recorded tool events. The balanced selection covers 13 of the 17 documented scenarios. Supplier restock summary, team roster export, quality gate pipeline and client adapter sync have architecture and task contracts in the catalog.
+- **OffSecGym** uses three pinned range definitions and 40 reported study measurements. Each measurement links to its public report. Individual run traces are outside the reviewed evidence selection.
+
+Local task previews, run records and source receipts require owner approval for reviewer release. Hosted publication uses exact-digest approval and per-collection authorization. Local trace files contain bounded agent-visible workspace excerpts and structured runtime fields. They are fetched on demand by digest from the same-origin loopback preview. Credential material, hidden evaluator files and model reasoning are outside the trace projection.
+
+The local snapshot has 439 tasks, 653 run summaries and 6,744 events across 386 successful runs. The browser checks dataset membership before opening a task and supports searching and paging the full selection.
+
+## Refresh the completed Prime evaluation
+
+With the Prime CLI signed in, set the completed validation evaluation ID from your local configuration and run the read-only export from the explorer root.
+
+```powershell
+$evaluationId = "your-completed-prime-evaluation-id"
+python scripts/refresh-prime-export.py $evaluationId
+pnpm research:refresh
+```
+
+The refresh writes the export to the ignored `.local/prime-exports` cache and reads it before falling back to the checkout's prior export. A full score of 1.0 and a recorded final environment response are both required for replay. Seven full-score rollouts ended at the turn limit and remain summary records.

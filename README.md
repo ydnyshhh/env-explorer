@@ -1,0 +1,51 @@
+# Environment Explorer
+
+A read-only research workbench for PolicyShift, RewardHack-Gym, Synthetic Workspace Gym and OffSecGym. Browse 56 versioned environment definitions with scenario walkthroughs, 14 documented studies and six dataset profiles from pinned public revisions. OffSecGym includes three documented range examples and 40 published study measurements.
+
+![Environment Explorer research index](docs/screenshots/research-index-desktop.png)
+
+[Mobile index](docs/screenshots/research-index-mobile.png) · [Internals walkthrough](docs/screenshots/internals-desktop.png)
+
+## Run locally
+
+Use Node 22.23.5, pnpm 10.30.3 and Python 3.12–3.14 with uv. Install from the lockfiles.
+
+```bash
+corepack enable
+pnpm install --frozen-lockfile
+pnpm build:local
+pnpm preview
+```
+
+Open [the local preview](http://127.0.0.1:4173/). For iterative frontend work use `pnpm dev`. To review approved metadata offline, run the export command in the operator runbook and open its `metadata.json` on the Methodology page of the local build.
+
+## Review local research data
+
+Use `pnpm preview:research` to open the explorer with the ignored local snapshot. The selected sources provide 439 tasks, 653 run summaries and 6,744 events across successful run traces. The dataset viewer pages through all 390 task records in the selected workspace validation export. [Local research setup and source coverage](docs/local-research.md)
+
+## Verify
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm audit:static
+pnpm --filter explorer-web exec playwright install chromium
+pnpm test:browser
+uv sync --project ingest --locked
+uv run --project ingest --locked pytest -q
+```
+
+The Playwright configuration serves the static export if the preview is not running. You can set `EXPLORER_CHROME` to an existing compatible Chrome executable and `EXPLORER_PREVIEW_URL` when using a different loopback port.
+
+## Architecture and evidence
+
+Next.js App Router exports a static site. React, strict TypeScript, Tailwind, Lucide, TanStack Table, Recharts, a small SVG architecture renderer and lazy read-only Monaco power the interface. Hosted mode reads authenticated Supabase projections behind collection RLS. The local Python pipeline validates exact bytes and records against shared Zod, JSON Schema and Pydantic contracts. Cloudflare Pages Free is the planned host. No source services, source executables or model providers run as part of the explorer.
+
+- [Source inventory](docs/source-inventory.md) and [import coverage](docs/import-coverage.md)
+- [Architecture](docs/architecture.md), [data model](docs/data-model.md) and [access model](docs/access-model.md)
+- [Geist design foundations and interaction patterns](DESIGN.md)
+- [Deployment](docs/deployment.md), [operator runbook](docs/operator-runbook.md) and [reviewer guide](docs/reviewer-guide.md)
+- [Acceptance checks](docs/acceptance.md) and [milestone reports](docs/milestone-reports.md)
+
+Hosted deployment, production OAuth, owner approvals, real reviewer grants and restricted source artifacts require owner action. Pricing and free-tier limits should be checked before deploying. [Supabase pricing](https://supabase.com/pricing) · [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/)
