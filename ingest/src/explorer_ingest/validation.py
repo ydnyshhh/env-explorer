@@ -1,0 +1,281 @@
+from collections import Counter
+from datetime import datetime
+from functools import lru_cache
+from hashlib import sha256
+from pathlib import Path, PurePosixPath
+from typing import Literal
+import gzip
+import json
+import re
+
+from jsonschema import Draft202012Validator, FormatChecker
+from pydantic import BaseModel, ConfigDict, Field
+
+from .adapters import ROOT, identity
+
+MAX_OBJECT = 20_000_000
+MAX_METADATA = 10_000_000
+DB_CEILING = 350_000_000
+STORAGE_CEILING = 700_000_000
+ALLOWED = {"txt","csv","json","jsonl","gz","parquet"}
+SECRET = re.compile(r"sb_secret_[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9_]{16,}|AKIA[A-Z0-9]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|authorization\s*:\s*bearer\s+\S+|(?:^|[/'\\])(?:trusted|reviewer_only|hidden_evaluator|split_secret)(?:[/\\]|$)",re.I)
+VERSION = "1.0"
+HEX = r"^[a-f0-9]{64}$"
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid",strict=True,allow_inf_nan=False)
+
+
+class Record(Strict):
+    kind: Literal["project","environment","study","dataset","graph","task","run","event","artifact"]
+    classification: Literal["public_documentation","approved_reviewer"]
+    body: dict
+
+
+class FileDigest(Strict):
+    path: str
+    bytes: int = Field(gt=0,le=MAX_OBJECT)
+    sha256: str = Field(pattern=HEX)
+
+
+class Manifest(Strict):
+    schemaVersion: Literal["1.0"]
+    adapterVersion: Literal["1.0.0"]
+    collection: str = Field(pattern=r"^[a-z0-9-]{1,64}$")
+    counts: dict[str,int]
+    revisions: dict[str,str]
+    files: list[FileDigest] = Field(min_length=1,max_length=5001)
+    supersedes: dict[str,str] = Field(default_factory=dict)
+
+
+class Approval(Strict):
+    schemaVersion: Literal["1.0"]
+    manifestSha256: str = Field(pattern=HEX)
+    collection: str = Field(pattern=r"^[a-z0-9-]{1,64}$")
+    decision: Literal["approved"]
+    approvedAt: str
+
+
+def canonical(value:object) -> bytes:
+    return (json.dumps(value,sort_keys=True,ensure_ascii=False,separators=(",",":"),allow_nan=False)+"\n").encode()
+
+
+def strict_json(data:bytes):
+    def pairs(items):
+        out={}
+        for key,value in items:
+            if key in out:
+                raise ValueError("Duplicate JSON key")
+            out[key]=value
+        return out
+    def reject(_):
+        raise ValueError("Non-finite JSON value")
+    return json.loads(data,object_pairs_hook=pairs,parse_constant=reject)
+
+
+def confined(root:Path, name:str) -> Path:
+    logical=PurePosixPath(name)
+    if not name or "\\" in name or "\0" in name or logical.is_absolute() or logical.as_posix()!=name or any(
+        not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*",p) or p.endswith(".") or
+        re.fullmatch(r"(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?",p,re.I)
+        for p in logical.parts
+    ):
+        raise ValueError("Unsafe export path")
+    path=root
+    for part in logical.parts:
+        path=path/part
+        if path.is_symlink() or path.is_junction():
+            raise ValueError("Symlinks and junctions are unavailable in exports")
+    if not path.resolve().is_relative_to(root.resolve()):
+        raise ValueError("Path escapes export root")
+    return path
+
+
+def bounded(path:Path, limit:int=MAX_OBJECT) -> bytes:
+    if path.is_symlink() or path.is_junction() or not path.is_file() or path.stat().st_size>limit:
+        raise ValueError(f"Unavailable or oversized file: {path.name}")
+    with path.open("rb") as fp:
+        data=fp.read(limit+1)
+    if len(data)>limit:
+        raise ValueError("File exceeds allowed size")
+    return data
+
+
+@lru_cache
+def record_validators() -> dict:
+    schema=strict_json((ROOT/"packages/contracts/v1/record.schema.json").read_bytes())
+    return {item["properties"]["kind"]["const"]:Draft202012Validator(item,format_checker=FormatChecker())
+            for item in schema["oneOf"]}
+
+
+def scan(value) -> None:
+    if isinstance(value,str) and SECRET.search(value):
+        raise ValueError("Projection contains sensitive-looking content")
+    if isinstance(value,dict):
+        for k,v in value.items():
+            scan(k)
+            scan(v)
+    if isinstance(value,list):
+        for v in value:
+            scan(v)
+
+
+def parse_record(value) -> Record:
+    row=Record.model_validate(value)
+    if row.kind == "study" and row.body.get("evidence") == "Local evidence":
+        raise ValueError("Local research snapshots are ineligible for publication")
+    error=next(record_validators()[row.kind].iter_errors(value),None)
+    if error is not None:
+        field=".".join(map(str,error.absolute_path))
+        raise ValueError(f"Invalid {row.kind} record field: {field or '<root>'}")
+    body=row.body
+    if row.kind in {"task","run","event","artifact"} and row.classification!="approved_reviewer":
+        raise ValueError("Task, run, event and artifact records require reviewer approval")
+    if body.get("project")=="offsec-gym":
+        if row.kind in {"task","artifact"}:
+            raise ValueError("OffSecGym supports descriptive projections only")
+        if row.kind=="event" and (body["category"],body["summary"]) not in {
+            ("setup","Synthetic evaluation initialized."),("assessment","Assessment phase recorded."),
+            ("validation","Independent validation completed."),("termination","Evaluation ended."),
+        }:
+            raise ValueError("OffSecGym events require allowlisted abstract milestones")
+    if row.classification=="approved_reviewer":
+        scan(body)
+    refs=[body["source"]]+([body["original"]] if row.kind=="graph" else [])
+    for ref in refs:
+        if ref.get("end",ref["start"])<ref["start"]:
+            raise ValueError("Invalid source line range")
+        if any(part in {".",".."} for part in PurePosixPath(ref["path"]).parts) or ref["path"].endswith("/"):
+            raise ValueError("Invalid source path")
+    if row.kind=="graph":
+        nodes={n["id"] for n in body["nodes"]}
+        edges={(e["from"],e["to"]) for e in body["edges"]}
+        if len(nodes)!=len(body["nodes"]) or len(edges)!=len(body["edges"]) or any(
+            a not in nodes or b not in nodes for a,b in edges
+        ) or any(not set(step["nodes"])<=nodes for step in body["steps"]):
+            raise ValueError("Invalid graph references")
+    for m in body.get("metrics",[]):
+        v,n,d=m["value"],m["numerator"],m["denominator"]
+        if (m["unit"]=="fraction" and v is not None and not 0<=v<=1) or (d==0 and v is not None) or (n is not None and (d is None or n>d)):
+            raise ValueError("Invalid metric denominator or value")
+    for preview in body.get("previews",[]):
+        confined(Path.cwd(),preview["path"])
+        if len(preview["text"].encode())>preview["bytes"]:
+            raise ValueError("Preview exceeds its declared bytes")
+    return row
+
+
+def assert_closure(records:list[Record], collection:str) -> dict[str,str]:
+    refs={identity(r.kind,r.body):r for r in records}
+    if len(refs)!=len(records):
+        raise ValueError("Duplicate source identity")
+    revisions={r.body["slug"]:r.body["sha"] for r in records if r.kind=="project"}
+    positions=set()
+    for r in records:
+        kind,slug,_=identity(r.kind,r.body)
+        b=r.body
+        if slug not in revisions:
+            raise ValueError(f"Missing project parent for {kind}")
+        links=[]
+        if kind=="task":
+            links.append(("environment",b["environment"]))
+        elif kind=="run":
+            links.append(("study",b["study"]))
+            if b["task"] is not None:
+                links.append(("task",b["task"]))
+        elif kind=="event":
+            links.append(("run",b["run"]))
+            pos=(slug,b["run"],b["sequence"])
+            if pos in positions:
+                raise ValueError("Duplicate event sequence")
+            positions.add(pos)
+        links.extend(("artifact",a) for a in b.get("artifactIds",[]))
+        links.extend(("task",a) for a in b.get("taskIds",[]))
+        if any((k,slug,i) not in refs for k,i in links):
+            raise ValueError(f"Missing typed reference for {kind}")
+        if kind=="artifact":
+            if slug=="offsec-gym":
+                raise ValueError("OffSecGym file projections are excluded")
+            scope=sha256((slug+"/"+revisions[slug]).encode()).hexdigest()
+            expected=f"approved/{collection}/{scope}/{b['sha256']}.{b['format']}"
+            if b["objectPath"]!=expected:
+                raise ValueError("Object key lacks the expected collection, revision or digest scope")
+            if not any(b["id"] in row.body.get("artifactIds",[]) for row in records if row.body.get("project")==slug):
+                raise ValueError("Artifact has no owning record")
+    return revisions
+
+
+def check_blob(data:bytes, fmt:str):
+    if fmt not in ALLOWED:
+        raise ValueError("Unsupported blob format")
+    if fmt=="parquet":
+        if data[:4]!=b"PAR1" or data[-4:]!=b"PAR1":
+            raise ValueError("Invalid Parquet file markers")
+        return
+    if fmt=="gz":
+        from io import BytesIO
+        with gzip.GzipFile(fileobj=BytesIO(data)) as file:
+            data=file.read(MAX_OBJECT+1)
+        if len(data)>MAX_OBJECT:
+            raise ValueError("Compressed payload exceeds the decompression limit")
+    decoded=data.decode("utf-8")
+    if "\x00" in decoded or re.search(r"<(?:!doctype|html|svg|script)\b",decoded,re.I):
+        raise ValueError("Executable or active document format unavailable")
+    scan(decoded)
+
+
+def validate(folder:Path):
+    manifest_bytes=bounded(confined(folder,"manifest.json"),MAX_METADATA)
+    manifest=Manifest.model_validate(strict_json(manifest_bytes))
+    if len({f.path for f in manifest.files})!=len(manifest.files):
+        raise ValueError("Manifest lists duplicate files")
+    metadata=next((f for f in manifest.files if f.path=="records.jsonl"),None)
+    if metadata is None or metadata.bytes>MAX_METADATA:
+        raise ValueError("Records file missing or oversized")
+    files={f.path:f for f in manifest.files}
+    records=[]
+    for f in manifest.files:
+        data=bounded(confined(folder,f.path))
+        if len(data)!=f.bytes or sha256(data).hexdigest()!=f.sha256:
+            raise ValueError(f"File digest or length changed: {f.path}")
+        if f.path=="records.jsonl":
+            records=[parse_record(strict_json(line)) for line in data.splitlines()]
+        else:
+            if not re.fullmatch(r"blobs/[a-f0-9]{64}\.(txt|csv|json|jsonl|gz|parquet)",f.path) or f.path.split("/")[1].split(".")[0]!=f.sha256:
+                raise ValueError("Unexpected or incorrectly addressed blob path")
+            check_blob(data,f.path.rsplit(".",1)[1])
+    if not records or len(records)>5000 or Counter(r.kind for r in records)!=manifest.counts:
+        raise ValueError("Manifest record counts differ from exact records")
+    if assert_closure(records,manifest.collection)!=manifest.revisions:
+        raise ValueError("Manifest source revisions differ from exact records")
+    for project,old in manifest.supersedes.items():
+        if not re.fullmatch(r"[a-f0-9]{40}",old) or project not in manifest.revisions or old==manifest.revisions[project]:
+            raise ValueError("Supersession requires a distinct prior source revision for a manifest project")
+    wanted={"records.jsonl",*(f"blobs/{r.body['sha256']}.{r.body['format']}" for r in records if r.kind=="artifact")}
+    if set(files)!=wanted:
+        raise ValueError("Blob set differs from declared artifact references")
+    for r in records:
+        if r.kind=="artifact" and files[f"blobs/{r.body['sha256']}.{r.body['format']}"].bytes!=r.body["bytes"]:
+            raise ValueError("Artifact byte count differs from blob")
+    return manifest,records,sha256(manifest_bytes).hexdigest()
+
+
+def require_approval(folder:Path,digest:str,collection:str):
+    approval=Approval.model_validate(strict_json(bounded(confined(folder,"approval.json"),10_000)))
+    when=datetime.fromisoformat(approval.approvedAt)
+    if approval.manifestSha256!=digest or approval.collection!=collection or when.tzinfo is None:
+        raise ValueError("Approval digest, collection or timestamp is invalid")
+    return approval
+
+
+def quota(manifest:Manifest,records:list[Record],db_used:int,storage_used:int):
+    if min(db_used,storage_used)<0:
+        raise ValueError("Existing usage cannot be negative")
+    db_est=next(f.bytes for f in manifest.files if f.path=="records.jsonl")*3+len(records)*1024
+    objects={r.body["objectPath"]:r.body["bytes"] for r in records if r.kind=="artifact"}
+    storage=sum(objects.values())
+    if db_used+db_est>DB_CEILING or storage_used+storage>STORAGE_CEILING:
+        raise ValueError("Publication would exceed an initial hard ceiling")
+    return {"recordCount":len(records),"objectCount":len(objects),"incrementalDatabaseEstimateBytes":db_est,
+            "incrementalStorageUpperBoundBytes":storage,"existingDatabaseBytes":db_used,"existingStorageBytes":storage_used}

@@ -1,0 +1,13 @@
+prime_export = "your-completed-prime-evaluation-id"
+
+[sources.policy-shift]
+path = 'C:/path/to/policy-shift'
+revision = 'your-full-policy-shift-checkout-sha'
+
+[sources.rewardhack-gym]
+path = 'D:/path/to/rewardhack-gym'
+revision = 'your-full-rewardhack-gym-checkout-sha'
+
+[sources.synthetic-workspace-gym]
+path = 'D:/path/to/synthetic-workspace-gym'
+revision = 'your-full-synthetic-workspace-gym-checkout-sha'

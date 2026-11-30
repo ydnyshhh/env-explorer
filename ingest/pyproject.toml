@@ -1,0 +1,18 @@
+[project]
+name = "explorer-ingest"
+version = "1.0.0"
+requires-python = ">=3.12,<3.15"
+dependencies = ["pydantic==2.12.5", "jsonschema==4.26.0"]
+
+[project.scripts]
+explorer-ingest = "explorer_ingest.cli:main"
+
+[build-system]
+requires = ["hatchling==1.29.0"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = ["pytest==9.0.2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

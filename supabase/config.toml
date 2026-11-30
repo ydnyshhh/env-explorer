@@ -1,0 +1,25 @@
+project_id = "environment-explorer-local"
+[api]
+enabled = true
+port = 54381
+schemas = ["public", "graphql_public"]
+[db]
+port = 54382
+shadow_port = 54380
+major_version = 17
+[db.seed]
+enabled = false
+[studio]
+enabled = false
+[analytics]
+enabled = false
+[realtime]
+enabled = false
+[storage]
+enabled = true
+file_size_limit = "20MB"
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:4173"
+additional_redirect_urls = ["http://127.0.0.1:4173/auth/callback/"]
+enable_signup = false

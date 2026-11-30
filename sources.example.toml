@@ -1,0 +1,5 @@
+[sources]
+policy-shift = ".local/sources/policy-shift"
+rewardhack-gym = ".local/sources/rewardhack-gym"
+synthetic-workspace-gym = ".local/sources/synthetic-workspace-gym"
+offsec-gym = ".local/sources/offsec-gym"
