@@ -1,0 +1,61 @@
+"use client";
+import Link from "next/link";
+import {ArrowRight} from "lucide-react";
+import type {Slug} from "@/lib/contracts";
+import {LocalDataSource} from "@/lib/data";
+import {href,labels,pageNumber} from "@/lib/routing";
+import {useResearch} from "@/lib/session";
+import {useRecords} from "@/lib/use-records";
+import {usePageRecovery} from "@/lib/use-page-recovery";
+import {useUrl} from "@/lib/use-url";
+import {Empty,Facts,Heading,Loading,LocalReceipt,Pager,Panel,Problem,Provenance,ReviewReceipt} from "./common";
+import {ProjectNav} from "./project-nav";
+import {ArtifactList} from "./evidence-artifacts";
+import {DatasetRows,DocumentedDatasetScope} from "./dataset-rows";
+import {PublishedRangeMeasurements,RangeSamples,rangeDefinitionsId,rangeMeasurementsId} from "./range-evidence";
+import {SubmitFilters} from "./record-filters";
+
+export function Datasets({project}:{project?:Slug}){
+ const {source}=useResearch();
+ const {params,change}=useUrl(),page=pageNumber(params.get("page"));
+ const data=useRecords("dataset",{project,q:params.get("q")??undefined,page,size:25});
+ usePageRecovery(data.value?.count,page,25,"page");
+ return <><Heading title="Datasets" description="Browse documented collections, available task rows and published measurements."/>{project&&<ProjectNav project={project} selected="datasets"/>}
+ <Panel title="Dataset profiles"><SubmitFilters path="/datasets/" project={project}/>
+ {data.error?<Problem text={data.error}/>:!data.value?<Loading/>:data.value.rows.length?<div className="table-wrap" tabIndex={0}><table aria-label="Dataset catalog"><thead><tr><th scope="col">Dataset</th><th scope="col">Project</th><th scope="col">Documented population</th><th scope="col">Viewer records</th><th scope="col">Qualification</th></tr></thead><tbody>{data.value.rows.map(d=>{
+  const count=source instanceof LocalDataSource?source.datasetTaskIds(d).length:d.taskIds?.length??0;
+  return <tr key={d.project+"/"+d.id}><td><Link className="table-title" href={href("/dataset/",{project:d.project,id:d.id})}>{d.title}</Link><code className="table-id">{d.id}</code></td><td>{labels[d.project]}</td><td>{d.population}</td><td>{count?count.toLocaleString()+" task rows":d.format??"Source documentation"}</td><td>{d.qualification}</td></tr>;
+ })}</tbody></table></div>:<Empty title="No dataset profiles"/>}
+ {data.value&&<Pager page={page} count={data.value.count} size={25} onPage={p=>change({page:p})}/>}</Panel></>;
+}
+export function DatasetDetail({project,id}:{project?:Slug;id:string|null}){
+ const {params,change}=useUrl();
+ const data=useRecords("dataset",{project,id:id??undefined,size:2},!!id);
+ const relatedId=project&&id?localDatasetFor[project+"/"+id]:undefined;
+ const related=useRecords("dataset",{project,id:relatedId,size:1},!!relatedId);
+ if(!id)return <Empty title="Dataset unavailable" back="/datasets/"/>;
+ if(data.error)return <Problem text={data.error}/>;
+ if(!data.value)return <Loading/>;
+ const d=data.value.rows[0];
+ if(!d||data.value.count!==1)return <Empty title="Dataset unavailable" back="/datasets/"/>;
+ return <><Heading title={d.title} description={d.id} eyebrow={labels[d.project]}/><ProjectNav project={d.project} selected="datasets"/>
+ <Panel title="Dataset scope"><Facts items={[["Documented population",d.population],["Qualification",d.qualification],["Split policy",d.split],["License",d.license],["Format",d.format],["Source",<Provenance key="source" project={d.project} reference={d.source}/>]]}/></Panel>
+ {d.project==="offsec-gym"&&d.id===rangeDefinitionsId?<RangeSamples/>:d.project==="offsec-gym"&&d.id===rangeMeasurementsId?<>
+  <form className="filters" key={params.get("q")??""} onSubmit={e=>{e.preventDefault();change({q:String(new FormData(e.currentTarget).get("q")??"").trim()});}}>
+   <label>Search measurements<input type="search" name="q" defaultValue={params.get("q")??""} placeholder="Study, condition or measurement" maxLength={80}/></label><button className="button">Search rows</button>
+   {params.has("study")&&<button className="button" type="button" onClick={()=>change({study:null})}>Show all studies</button>}
+  </form>
+  <PublishedRangeMeasurements study={params.get("study")??undefined} query={params.get("q")??""} view="dataset"/>
+ </>:<DatasetRows dataset={d} fallback={related.value?.rows[0]}/>}
+ <DocumentedDatasetScope dataset={d}/>
+ {!!d.artifactIds?.length&&<ArtifactList project={d.project} ids={d.artifactIds}/>}
+ <LocalReceipt kind="dataset" project={d.project} id={d.id}/>
+ <ReviewReceipt lineage={d.lineage}/>
+ <div><Link className="button" href={href("/samples/",{project:d.project})}>Explore project samples <ArrowRight size={14}/></Link></div></>;
+}
+const localDatasetFor:Record<string,string>={
+ "policy-shift/policyshift-v1":"local-policy-v1",
+ "policy-shift/policyshift-procedural-v2":"local-policy-v2",
+ "rewardhack-gym/enterprise-preview-v2":"local-reward-enterprise",
+ "synthetic-workspace-gym/swg-splits":"local-swg-prime",
+};

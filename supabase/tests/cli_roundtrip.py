@@ -10,7 +10,8 @@ import re
 from explorer_ingest.cli import main, make_export
 
 api=os.environ.get("EXPLORER_SUPABASE_URL","")
-if not re.fullmatch(r"http://127\.0\.0\.1:54381",api):
+pg_container=os.environ.get("EXPLORER_TEST_PG_CONTAINER","supabase_db_environment-explorer-local")
+if not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{2,5}",api):
     raise SystemExit("This test uses only the explorer's disposable local API.")
 
 project="synthetic-workspace-gym"
@@ -34,7 +35,7 @@ rows=[
       "objectPath":f"approved/{collection}/{scope}/{fingerprint}.txt","bytes":len(data),
       "sha256":fingerprint,"format":"txt","source":source}},
 ]
-run(["docker","exec","-i","supabase_db_environment-explorer-local","psql","-U","postgres","-d",
+run(["docker","exec","-i",pg_container,"psql","-U","postgres","-d",
      "postgres","-q","-v","ON_ERROR_STOP=1"],input=(
     f"insert into public.collections(slug,name,enabled) values ('{collection}','Synthetic publication fixture',true);"
 ),text=True,check=True)

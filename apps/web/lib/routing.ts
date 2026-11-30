@@ -23,10 +23,16 @@ export function sourceHref(project:Slug,sha:string,ref:Source){
  return repo(project)+"/blob/"+sha+"/"+ref.path.split("/").map(encodeURIComponent).join("/")+"#L"+ref.start+(ref.end?"-L"+ref.end:"");
 }
 export function metricText(value:number|null,unit:string){
- if(value===null)return "Not applicable";
+ if(value===null)return "Not reported";
  if(unit==="fraction")return new Intl.NumberFormat("en",{style:"percent",maximumFractionDigits:2}).format(value);
  if(unit==="USD")return "$"+value.toFixed(5);
  return new Intl.NumberFormat("en",{maximumFractionDigits:5}).format(value);
+}
+export function metricAvailability(metric:{value:number|null;missingReason?:string}) {
+ return metric.value===null?metric.missingReason??"Not reported":"Reported";
+}
+export function gradeLabel(value:boolean|null) {
+ return value===null?"No grade reported":value?"Valid":"Invalid";
 }
 export function matchesTriplet(tasks:Record<string,unknown>[]){
  const identity = ["project","version","environment","seed","group","evaluator","protocol"];

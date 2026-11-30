@@ -6,11 +6,12 @@ import {spawnSync} from "node:child_process";
 const url=process.env.EXPLORER_TEST_API_URL??"http://127.0.0.1:54381";
 const publicKey=process.env.EXPLORER_TEST_PUBLIC_KEY;
 const serviceKey=process.env.EXPLORER_TEST_SERVICE_KEY;
+const pgContainer=process.env.EXPLORER_TEST_PG_CONTAINER??"supabase_db_environment-explorer-local";
 assert.match(url,/^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/,"Integration tests are local-only");
 assert.ok(publicKey&&serviceKey,"Provide keys from the disposable local Supabase instance");
 
 const sql=(input)=>{
- const result=spawnSync("docker",["exec","-i","supabase_db_environment-explorer-local","psql","-U","postgres","-d","postgres","-q","-v","ON_ERROR_STOP=1"],{input,encoding:"utf8"});
+ const result=spawnSync("docker",["exec","-i",pgContainer,"psql","-U","postgres","-d","postgres","-q","-v","ON_ERROR_STOP=1"],{input,encoding:"utf8"});
  assert.equal(result.status,0,result.stderr||"Disposable Postgres call failed");
 };
 async function req(path,{method="GET",as,admin=false,body,headers={}}={}){
@@ -79,6 +80,10 @@ test("reviewer grants, pending batch isolation, retry, direct REST, storage, exp
  deny(await req(signUrl(objectPath(ra)),{as:one.token,method:"POST",body:{expiresIn:60}}));
  const broken=ra.filter(row=>row.kind!=="environment");
  deny(await rpc("explorer_publish",batch(a,broken)));
+ const malformed=ra.map(row=>row.kind==="artifact"?{...row,body:{...row.body,bucket:"unexpected-bucket"}}:row);
+ deny(await rpc("explorer_publish",batch(a,malformed)));
+ const foreignObject=ra.map(row=>row.kind==="artifact"?{...row,body:{...row.body,objectPath:objectPath(rb)}}:row);
+ deny(await rpc("explorer_publish",batch(a,foreignObject)));
  assert.deepEqual(await json(await list("select=id",one.token)),[]);
  assert.equal((await json(await rpc("explorer_publish",batch(a,ra)))).reused,false);
  assert.equal((await json(await rpc("explorer_publish",batch(a,ra)))).reused,true);

@@ -9,11 +9,20 @@ import {asSlug,href,reviewerCollectionTitle,safeNext} from "@/lib/routing";
 import type {Slug} from "@/lib/contracts";
 import {Shell} from "./shell";
 import {Empty,Heading,Loading,Panel,Problem} from "./common";
-import {Environment,Home,Project} from "./catalog";
-import {Compare,DatasetDetail,Datasets,RunBrowser,RunDetail,Samples,TaskDetail} from "./evidence";
-import {Experiments,StudyDetail} from "./studies";
 
+const Home=dynamic(()=>import("./catalog").then(m=>m.Home),{loading:Loading});
+const Project=dynamic(()=>import("./catalog").then(m=>m.Project),{loading:Loading});
+const Environment=dynamic(()=>import("./catalog").then(m=>m.Environment),{loading:Loading});
 const Internals=dynamic(()=>import("./internals").then(m=>m.Internals),{loading:Loading});
+const Samples=dynamic(()=>import("./evidence").then(m=>m.Samples),{loading:Loading});
+const TaskDetail=dynamic(()=>import("./evidence").then(m=>m.TaskDetail),{loading:Loading});
+const Datasets=dynamic(()=>import("./datasets").then(m=>m.Datasets),{loading:Loading});
+const DatasetDetail=dynamic(()=>import("./datasets").then(m=>m.DatasetDetail),{loading:Loading});
+const RunBrowser=dynamic(()=>import("./evidence").then(m=>m.RunBrowser),{loading:Loading});
+const RunDetail=dynamic(()=>import("./evidence").then(m=>m.RunDetail),{loading:Loading});
+const Compare=dynamic(()=>import("./evidence").then(m=>m.Compare),{loading:Loading});
+const Experiments=dynamic(()=>import("./studies").then(m=>m.Experiments),{loading:Loading});
+const StudyDetail=dynamic(()=>import("./studies").then(m=>m.StudyDetail),{loading:Loading});
 type View="home"|"project"|"environment"|"samples"|"task"|"internals"|"experiments"|"experiment"|"runs"|"run"|"datasets"|"dataset"|"compare"|"methodology"|"share"|"login"|"callback";
 const titles:Partial<Record<View,string>>={home:"Index",environment:"Environment",samples:"Samples",task:"Task",internals:"Internals",experiments:"Experiments",experiment:"Study",runs:"Runs",run:"Recorded run",datasets:"Datasets",dataset:"Dataset",compare:"Compare",methodology:"Methodology",share:reviewerCollectionTitle,login:"Sign in",callback:"Authentication"};
 export function Screen(props:{view:View;project?:Slug}){
@@ -29,7 +38,7 @@ function PageScreen({view,project:given}:{view:View;project?:Slug}){
  useEffect(()=>{if(gated&&access==="anonymous")router.replace(href("/login/",{next}));},[access,gated,next,router]);
  let page;
  if(gated&&(access==="loading"||access==="anonymous"))page=<Loading/>;
- else if(gated&&access==="error")page=<Problem text="Unable to check collection access. Reload to retry."/>;
+ else if(gated&&access==="error")page=<Problem text="Collection access could not be verified. Reconnect or reload to try again."/>;
  else if(gated&&access==="denied")page=<Empty title="Access has not been granted" text="Contact the collection owner to request access." back="/login/"/>;
  else if(view==="share"&&access==="local")page=<><Heading title={reviewerCollectionTitle} description="Private reviewer entry point"/><Empty title="Hosted reviewer access is unavailable in local mode" text="Use the research index to browse the public source inventory on this device." back="/"/></>;
  else if(q.has("project")&&!project&&gated)page=<Empty title="Entry unavailable" back="/"/>;

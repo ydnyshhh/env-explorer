@@ -2,14 +2,17 @@ import {expect,test} from "@playwright/test";
 import {createClient} from "@supabase/supabase-js";
 import {randomUUID,createHash} from "node:crypto";
 import {spawnSync} from "node:child_process";
+import {readFile} from "node:fs/promises";
 import type {Session} from "@supabase/supabase-js";
 
 const api=process.env.EXPLORER_TEST_API_URL??"";
 const service=process.env.EXPLORER_TEST_SERVICE_KEY??"";
 const anon=process.env.EXPLORER_TEST_PUBLIC_KEY??"";
+const pgContainer=process.env.EXPLORER_TEST_PG_CONTAINER??"supabase_db_environment-explorer-local";
 const confirmLocal=()=>{if(!/^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/.test(api)||!service||!anon)throw new Error("Hosted UI tests require the disposable local keys.");};
 
-test("anonymous and unassigned access, reviewer download, refresh, sign-out and callback fallback",async({browser})=>{
+test("hosted access, exact download, disconnect and active record revocation",async({browser})=>{
+ test.setTimeout(45_000);
  confirmLocal();
  const admin=createClient(api,service,{auth:{persistSession:false,autoRefreshToken:false}});
  async function user(){
@@ -23,7 +26,7 @@ test("anonymous and unassigned access, reviewer download, refresh, sign-out and 
  }
  const permitted=await user(),unassigned=await user();
  const collection=randomUUID();
- const sql=spawnSync("docker",["exec","-i","supabase_db_environment-explorer-local","psql","-U","postgres","-d","postgres","-q","-v","ON_ERROR_STOP=1"],{
+ const sql=spawnSync("docker",["exec","-i",pgContainer,"psql","-U","postgres","-d","postgres","-q","-v","ON_ERROR_STOP=1"],{
   input:"insert into public.collections(id,slug,name,enabled) values ('"+collection+"','arim-labs','Local browser test',true) on conflict(slug) do update set enabled=true;",encoding:"utf8",
  });
  expect(sql.status,sql.stderr).toBe(0);
@@ -37,12 +40,22 @@ test("anonymous and unassigned access, reviewer download, refresh, sign-out and 
  if(file.error)expect(file.error.message).toMatch(/duplicate|already exists/i);
  const body={slug:project,title:"Authorized browser fixture",sha:revision,question:"What can this reviewer read?",method:"Synthetic protocol",limits:"Local smoke test",license:"Test fixture",icon:"ShieldCheck",domain:"Fixture",source};
  const fixtureId=randomUUID();
+ const taskId=randomUUID(),taskKey="qa-task-"+taskId,environmentKey="qa-environment-"+taskId;
+ const prompt="Revocable formatting instructions";
+ const preview="Formatter input text";
  const rows=[
   {id:"78f02183-c3b2-58b7-a771-08fe2db70fc2",key:project,project,revision,kind:"project",classification:"public_documentation",body},
   {id:fixtureId,key:"qa-dataset-"+fixtureId,project,revision,kind:"dataset",classification:"approved_reviewer",
    body:{project,id:"qa-dataset-"+fixtureId,title:"Synthetic browser dataset",source,population:"One fixture attachment",qualification:"Disposable local test",artifactIds:["qa-file-"+fixtureId]}},
   {id:randomUUID(),key:"qa-file-"+fixtureId,project,revision,kind:"artifact",classification:"approved_reviewer",
    body:{project,id:"qa-file-"+fixtureId,title:"Synthetic attachment",source,objectPath,bucket:"research-artifacts",sha256:sha(contents),bytes:contents.length,format:"txt"}},
+  {id:randomUUID(),key:environmentKey,project,revision,kind:"environment",classification:"public_documentation",
+   body:{project,id:environmentKey,key:environmentKey,title:"Disposable formatting environment",version:"qa-v1",
+    track:"Synthetic",family:"Formatting",objective:"Format a text file",io:"Text to text",evaluation:"Compare resulting text",source}},
+  {id:taskId,key:taskKey,project,revision,kind:"task",classification:"approved_reviewer",
+   body:{project,id:taskKey,title:"Revocable formatting task",environment:environmentKey,source,family:"Formatting",
+    version:"qa-v1",seed:null,difficulty:null,split:null,variant:null,qa:"pass",prompt,observation:"Read the input.",
+    evaluation:"Compare the words",previews:[{path:"input.txt",text:preview,bytes:Buffer.byteLength(preview)}],artifactIds:[]}},
  ];
  const {error:pub}=await admin.rpc("explorer_publish",{collection_slug:"arim-labs",manifest_digest:sha(fixtureId),manifest_body:{schemaVersion:"1.0",collection:"arim-labs"},payload:rows});
  expect(pub).toBeNull();
@@ -69,9 +82,56 @@ test("anonymous and unassigned access, reviewer download, refresh, sign-out and 
  await member.goto("/dataset/?project=policy-shift&id="+rows[1].key);
  await expect(member.getByRole("heading",{name:"Synthetic browser dataset"})).toBeVisible();
  await member.reload();
+ const attachmentRequest=(url:URL)=>url.origin===api&&url.pathname.startsWith("/storage/v1/")&&url.pathname.endsWith(objectPath);
+ await member.route(attachmentRequest,route=>route.fulfill({
+  body:Buffer.alloc(contents.length,65),contentType:"application/octet-stream",
+  headers:{"access-control-allow-origin":"*","access-control-allow-headers":"apikey, authorization, x-client-info","access-control-allow-methods":"GET, OPTIONS"},
+ }));
+ await member.getByRole("button",{name:"Download approved file"}).click();
+ await expect(member.getByRole("status")).toHaveText("The file checksum differs from the recorded digest.");
+ await member.unroute(attachmentRequest);
  const [attachment]=await Promise.all([member.waitForEvent("download"),member.getByRole("button",{name:"Download approved file"}).click()]);
  expect(attachment.suggestedFilename()).toBe(sha(contents).slice(0,12)+".txt");
+ expect(await readFile(await attachment.path())).toEqual(contents);
  await expect(member.getByText("Download verified.")).toBeVisible();
+
+ await member.addInitScript(()=>{
+  const root=()=>document.documentElement;
+  document.addEventListener("securitypolicyviolation",event=>{
+   const node=root();
+   if(node&&event.disposition==="report")node.dataset.cspViolation=event.effectiveDirective+" "+event.blockedURI+" "+event.sourceFile;
+  });
+ });
+ const taskResponse=await member.goto("/task/?project=policy-shift&id="+taskKey);
+ expect(await taskResponse?.headerValue("content-security-policy-report-only")).toContain("connect-src 'self' "+api);
+ await expect(member.getByRole("heading",{name:"Revocable formatting task"})).toBeVisible();
+ await expect(member.getByText(prompt,{exact:true})).toBeVisible();
+ await member.getByRole("button",{name:"Open searchable editor"}).click();
+ await expect(member.getByRole("textbox",{name:"Read-only file preview"})).toBeVisible();
+ await expect(member.locator("html")).not.toHaveAttribute("data-csp-violation",/./);
+ const membershipRequest=(url:URL)=>url.origin===api&&url.pathname==="/rest/v1/collections";
+ await member.route(membershipRequest,route=>route.abort("internetdisconnected"));
+ await member.evaluate(()=>window.dispatchEvent(new Event("focus")));
+ await expect(member.getByRole("alert").filter({hasText:"Collection access could not be verified"})).toBeVisible();
+ await expect(member.getByText(prompt,{exact:true})).toHaveCount(0);
+ await expect(member.getByRole("textbox",{name:"Read-only file preview"})).toHaveCount(0);
+ await member.unroute(membershipRequest);
+ await member.evaluate(()=>window.dispatchEvent(new Event("online")));
+ await expect(member.getByRole("heading",{name:"Revocable formatting task"})).toBeVisible();
+
+ const retirement=await admin.rpc("explorer_revoke_record",{collection_slug:"arim-labs",record_uuid:taskId});
+ expect(retirement.error).toBeNull();
+ const viewer=createClient(api,anon,{auth:{persistSession:false,autoRefreshToken:false},
+  global:{headers:{Authorization:"Bearer "+permitted.session.access_token}}});
+ const access=await viewer.from("collections").select("id").eq("slug","arim-labs").maybeSingle();
+ expect(access.error).toBeNull();
+ expect(access.data?.id).toBeTruthy();
+ const hidden=await viewer.from("research_records").select("id").eq("id",taskId);
+ expect(hidden.error).toBeNull();
+ expect(hidden.data).toEqual([]);
+ await member.evaluate(()=>window.dispatchEvent(new Event("focus")));
+ await expect(member.getByRole("heading",{name:"Task unavailable"})).toBeVisible();
+ await expect(member.getByText(prompt,{exact:true})).toHaveCount(0);
  await member.getByRole("button",{name:"Account"}).click();
  await member.getByRole("button",{name:"Sign out"}).click();
  await expect(member.getByRole("heading",{name:"Reviewer sign-in"})).toBeVisible();

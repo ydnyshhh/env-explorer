@@ -9,12 +9,13 @@ export function getClient(){
  return client??=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,{auth:{flowType:"pkce",detectSessionInUrl:false}});
 }
 type Access="loading"|"local"|"anonymous"|"denied"|"authorized"|"error";
-const Context=createContext<{access:Access;session:Session|null;source:ResearchDataSource|null;offline:boolean;localResearch:boolean;localError:boolean;loadOffline:(file:File)=>Promise<void>;clearOffline:()=>void}>({access:"loading",session:null,source:null,offline:false,localResearch:false,localError:false,loadOffline:async()=>{},clearOffline:()=>{}});
+type CollectionScope={id:string;revision:number;reviewer:string};
+const Context=createContext<{access:Access;session:Session|null;source:ResearchDataSource|null;collectionId?:string;offline:boolean;localResearch:boolean;localError:boolean;loadOffline:(file:File)=>Promise<void>;clearOffline:()=>void}>({access:"loading",session:null,source:null,offline:false,localResearch:false,localError:false,loadOffline:async()=>{},clearOffline:()=>{}});
 export const useResearch=()=>useContext(Context);
 export function ResearchProvider({children}:{children:ReactNode}){
  const [session,setSession]=useState<Session|null>(null);
  const [access,setAccess]=useState<Access>("loading");
- const [collection,setCollection]=useState<string|null>(null);
+ const [scope,setScope]=useState<CollectionScope|null>(null);
  const [local,setLocal]=useState<LocalDataSource|null>(null);
  const [offline,setOffline]=useState<LocalDataSource|null>(null);
  const [localResearch,setLocalResearch]=useState(false);
@@ -41,30 +42,66 @@ export function ResearchProvider({children}:{children:ReactNode}){
    return ()=>{current=false;};
   }
   let userId:string|undefined;
+  let membershipRequest:AbortController|undefined;
+  const disconnected=()=>{
+   if(!current||!userId)return;
+   sequence++;
+   membershipRequest?.abort();
+   setScope(null);
+   setAccess("error");
+  };
   const refresh=async (next:Session|null,force=false)=>{
    if(!current)return;
    const changed=userId!==next?.user.id;
    if(!force&&!changed&&next)return;
    userId=next?.user.id;
    const request=++sequence;
+   membershipRequest?.abort();
    setSession(next);
-   if(changed||!next)setCollection(null);
+   if(changed||!next)setScope(null);
    if(!next){setAccess("anonymous");return;}
    if(changed)setAccess("loading");
-   const {data,error}=await db.from("collections").select("id").eq("slug","arim-labs").maybeSingle();
-   if(!current||request!==sequence)return;
-   setCollection(data?.id??null);
-   setAccess(error?"error":data?"authorized":"denied");
+   const abort=new AbortController();
+   membershipRequest=abort;
+   try{
+    const {data,error}=await db.from("collections").select("id,evidence_revision").eq("slug","arim-labs").abortSignal(abort.signal).maybeSingle();
+    if(!current||request!==sequence)return;
+    if(error||(data&&!Number.isSafeInteger(data.evidence_revision))){disconnected();return;}
+    setScope(data?{id:data.id,revision:data.evidence_revision,reviewer:next.user.id}:null);
+    setAccess(data?"authorized":"denied");
+   }catch{
+    if(current&&request===sequence)disconnected();
+   }
   };
   const {data:{subscription}}=db.auth.onAuthStateChange((_event,next)=>{setTimeout(()=>void refresh(next),0);});
-  const check=()=>{if(document.visibilityState==="visible")void db.auth.getSession().then(({data})=>refresh(data.session,true));};
+  const check=()=>{
+   if(document.visibilityState!=="visible")return;
+   const checkSequence=sequence;
+   void db.auth.getSession().then(({data,error})=>{
+    if(!current||checkSequence!==sequence)return;
+    if(error){disconnected();return;}
+    return refresh(data.session,true);
+   }).catch(()=>{if(current&&checkSequence===sequence)disconnected();});
+  };
   const interval=window.setInterval(check,30000);
   window.addEventListener("focus",check);
+  window.addEventListener("online",check);
+  window.addEventListener("offline",disconnected);
   document.addEventListener("visibilitychange",check);
-  return ()=>{current=false;subscription.unsubscribe();window.clearInterval(interval);window.removeEventListener("focus",check);document.removeEventListener("visibilitychange",check);};
+  return ()=>{
+   current=false;membershipRequest?.abort();subscription.unsubscribe();window.clearInterval(interval);
+   window.removeEventListener("focus",check);window.removeEventListener("online",check);window.removeEventListener("offline",disconnected);
+   document.removeEventListener("visibilitychange",check);
+  };
  },[]);
- const source=useMemo(()=>collection&&getClient()?new SupabaseResearchDataSource(getClient()!,collection):offline??local,[collection,offline,local]);
- const value={access,session,source,localResearch,localError,offline:!!offline,clearOffline:()=>setOffline(null),loadOffline:async(file:File)=>{
+ const collection=scope?.id,releaseRevision=scope?.revision,reviewer=scope?.reviewer;
+ const source=useMemo(()=>{
+  const db=getClient();
+  if(!db)return offline??local;
+  return collection&&reviewer&&Number.isSafeInteger(releaseRevision)
+   ?new SupabaseResearchDataSource(db,collection):null;
+ },[collection,releaseRevision,reviewer,offline,local]);
+ const value={access,session,source,collectionId:collection,localResearch,localError,offline:!!offline,clearOffline:()=>setOffline(null),loadOffline:async(file:File)=>{
   if(hosted||!local)throw new Error("Offline loading is available only in the local build.");
   if(file.size>10_000_000)throw new Error("Offline metadata exceeds the 10 MB browser limit.");
   setOffline(LocalDataSource.fromFile(JSON.parse(await file.text()),local));

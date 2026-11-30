@@ -1,0 +1,89 @@
+name: Verify reviewer release
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - uses: astral-sh/setup-uv@v6
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter explorer-web exec playwright install --with-deps chromium
+      - run: pnpm build:local
+      - run: pnpm audit:static apps/web/out --inventory "$RUNNER_TEMP/local-inventory.json"
+      - name: Check public, offline and synthetic trace routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/local-review-fixture"
+          offline="$RUNNER_TEMP/offline-metadata"
+          uv run --project ingest --locked --python 3.12 python ingest/tests/test_review_trace.py "$fixture" --collection arim-labs
+          digest="$(jq -er '.manifestSha256' "$fixture/preparation-report.json")"
+          uv run --project ingest --locked --python 3.12 explorer-ingest approve --export "$fixture/review" --manifest-sha256 "$digest"
+          uv run --project ingest --locked --python 3.12 explorer-ingest export-offline --export "$fixture/review" --out "$offline"
+          EXPLORER_TEST_REVIEW_METADATA="$offline/metadata.json" EXPLORER_TEST_TRACE_FIXTURE="$fixture" pnpm test:browser
+
+  reviewer-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - uses: astral-sh/setup-uv@v6
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter explorer-web exec playwright install --with-deps chromium
+      - name: Start a disposable database, Auth, PostgREST and Storage
+        run: supabase start --exclude imgproxy,mailpit,studio,realtime,edge-runtime,logflare,vector,postgres-meta,supavisor >/dev/null
+      - name: Verify locally authenticated build, access and exact artifact readback
+        shell: bash
+        run: |
+          set -euo pipefail
+          status="$(supabase status --output json)"
+          api="$(jq -er '.API_URL' <<<"$status")"
+          public_key="$(jq -er '.PUBLISHABLE_KEY' <<<"$status")"
+          if [[ "$api" != "http://127.0.0.1:54381" ]]; then
+            echo "Expected the isolated test API on loopback."
+            exit 1
+          fi
+          NEXT_PUBLIC_SUPABASE_URL="$api" NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$public_key" pnpm --filter explorer-web build:integration
+          pnpm audit:static apps/web/.integration-out --hosted --integration --inventory "$RUNNER_TEMP/hosted-inventory.json"
+          service_key="$(jq -er '.SECRET_KEY' <<<"$status")"
+          unset status
+          export EXPLORER_TEST_API_URL="$api" EXPLORER_TEST_PUBLIC_KEY="$public_key" EXPLORER_TEST_SERVICE_KEY="$service_key"
+          export EXPLORER_SUPABASE_URL="$api" EXPLORER_SUPABASE_SERVICE_KEY="$service_key"
+          unset service_key public_key
+          node --test supabase/tests/access.test.mjs
+          uv run --project ingest --locked --python 3.12 python supabase/tests/cli_roundtrip.py
+          sql_fixture="$RUNNER_TEMP/trace-sql-fixture"
+          uv run --project ingest --locked --python 3.12 python ingest/tests/test_review_trace.py "$sql_fixture" --collection review-fixtures
+          uv run --project ingest --locked --python 3.12 python supabase/tests/review_trace_sql.py "$sql_fixture/review" |
+            docker exec -i supabase_db_environment-explorer-local psql -U postgres -d postgres -X -v ON_ERROR_STOP=1
+          pnpm --filter explorer-web exec tsx --test tests/integration/study-parity.test.ts
+          for contract in review_release collection_revision; do
+            docker exec -i supabase_db_environment-explorer-local psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 < "supabase/tests/$contract.sql"
+          done
+          fixture="$RUNNER_TEMP/hosted-review-fixture"
+          uv run --project ingest --locked --python 3.12 python ingest/tests/test_review_trace.py "$fixture" --collection arim-labs
+          EXPLORER_PORT=4220 EXPLORER_STATIC_ROOT=apps/web/.integration-out EXPLORER_TEST_HOSTED_UI=1 EXPLORER_TEST_TRACE_FIXTURE="$fixture" pnpm test:browser --workers 1
+      - name: Stop the disposable stack
+        if: always()
+        run: supabase stop --no-backup
+      - name: Audit production dependencies
+        if: always()
+        run: pnpm audit --prod --audit-level=high

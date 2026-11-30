@@ -4,6 +4,14 @@ import {stat,realpath,readFile} from "node:fs/promises";
 import {resolve,extname,sep} from "node:path";
 
 const root=resolve(process.env.EXPLORER_STATIC_ROOT??"apps/web/out");
+const previewHeaders={};
+try{
+ const lines=(await readFile(resolve(root,"_headers"),"utf8")).split(/\r?\n/);
+ for(const line of lines){
+  const rule=/^  (Content-Security-Policy-Report-Only|Permissions-Policy|Referrer-Policy|X-Content-Type-Options|X-Frame-Options): (.+)$/.exec(line);
+  if(rule)previewHeaders[rule[1]]=rule[2];
+ }
+}catch(error){if(error.code!=="ENOENT")throw error;}
 const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".svg":"image/svg+xml",".png":"image/png",".woff2":"font/woff2",".txt":"text/plain; charset=utf-8"};
 const port=Number(process.env.EXPLORER_PORT??4173);
 const localRoot=resolve(".local");
@@ -48,8 +56,8 @@ const server=createServer(async(req,res)=>{
   if((await stat(file)).isDirectory())file=resolve(file,"index.html");
   const fileStat=await stat(file);
   if(!fileStat.isFile())throw new Error("Unavailable");
-  res.writeHead(200,{"Content-Type":mime[extname(file)]??"application/octet-stream","Content-Length":fileStat.size,"X-Content-Type-Options":"nosniff"});
+  res.writeHead(200,{"Content-Type":mime[extname(file)]??"application/octet-stream","Content-Length":fileStat.size,"X-Content-Type-Options":"nosniff",...previewHeaders});
   if(req.method==="HEAD")res.end();else createReadStream(file).pipe(res);
- }catch{res.writeHead(404,{"Content-Type":"text/html; charset=utf-8"});createReadStream(resolve(root,"404.html")).on("error",()=>res.end("Not found")).pipe(res);}
+ }catch{res.writeHead(404,{"Content-Type":"text/html; charset=utf-8",...previewHeaders});createReadStream(resolve(root,"404.html")).on("error",()=>res.end("Not found")).pipe(res);}
 });
 server.listen(port,"127.0.0.1",()=>console.log("Static preview at http://127.0.0.1:"+port+"/"));

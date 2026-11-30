@@ -19,7 +19,7 @@ test("opens a prepared synthetic dataset and its source receipt",async({page,bas
  await page.getByRole("link",{name:"Datasets",exact:true}).first().click();
  await page.getByRole("link",{name:"Toy dataset",exact:true}).click();
  await expect(page.getByRole("heading",{name:"Toy dataset",exact:true})).toBeVisible();
- await expect(page.getByText("2 approved subset rows")).toBeVisible();
+ await expect(page.getByText("2 offline subset rows")).toBeVisible();
  await expect(page.getByText("Four synthetic tasks.",{exact:true})).toBeVisible();
  await expect(page.getByRole("heading",{name:"Source evidence receipt"})).toBeVisible();
  await expect(page.getByText("toy-snapshot-a",{exact:true})).toBeVisible();

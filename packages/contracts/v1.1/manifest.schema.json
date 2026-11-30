@@ -10,7 +10,8 @@
             "run",
             "dataset",
             "study",
-            "artifact"
+            "artifact",
+            "event"
           ],
           "title": "Kind",
           "type": "string"

@@ -41,3 +41,46 @@ The Python fixtures cover malformed selection, unsafe paths, missing dependencie
 Five fresh Chromium contexts per build opened the same dataset URL on loopback before loading any offline file. Median elapsed time through the empty state and font load was 451 ms on the baseline and 398 ms on R1. Median recorded requests, including prefetches, changed from 39 to 41. Median JavaScript resource bytes changed from 977,480 to 979,300. The runs were sequential and prefetch counts varied. These measurements describe the local comparison.
 
 The baseline empty state and the R1 synthetic fixture screenshots are in the ignored QA folder at `.local/qa/r1-baseline-before.png` and `.local/qa/r1-after.png`. The R1 screenshot shows the approved subset and receipt after the synthetic offline file was opened. Local artifacts include the exact fixture, manifest, dry-run report and timing samples. No production build, hosted browser run, live conflict or quota queries, real release review, or external verification were performed.
+
+## R2 through R5 follow-up
+
+This branch starts from R1 commit `f46ef84`. Each milestone had a dedicated subagent. Integration used generated formatting fixtures, a separate loopback Supabase project and the checked-in public catalog.
+
+### R2 · Hosted evidence parity
+
+Local and hosted traces share a detail inspector. A separately authorized run-owned artifact binds the projection version, exact bytes, digest, owner, event count and sequence range. The first release caps an approved bundle at 2 MB and 500 events. Failed, interrupted and errored trajectories stay outside replay. OffSecGym still uses published descriptive definitions and aggregate data. Hosted datasets retain the 25-row option from the brief and display the authorized subset separately from the documented population. See the [reviewer trace contract and operating notes](reviewer-traces.md).
+
+### R3 · Research analytical correctness
+
+Evidence and date filters run before pagination in both data sources. Missing dates sort last with stable project and record ties. The viewer distinguishes missing measurements from zero, execution from evaluator disposition, and source status from trace coverage. Recorded comparisons require compatible variant groups, study, world, seed, route, evaluator, protocol and controlled configuration. Public study panels use the reported measures and preserve cohort context in CSV. A disposable PostgREST test compared both adapters across 80 synthetic studies, including null dates, duplicate IDs across projects, filtered counts and out-of-range pages. The corresponding PostgreSQL RLS ordering fixture also passed.
+
+### R4 · Reviewer experience and performance
+
+The index prioritizes actions and records available in the current source mode. Projects use a shared versioned registry and contextual navigation. Internals distinguish active phase from the selected component, support follow playback and use consistent diagram typography. Dataset controls and inspectors work in stacked mobile and two-pane desktop views. Route-level lazy loading separates the catalog, datasets, internals, studies and evidence screens. The browser checks cover keyboard and contrast at a zoom-equivalent viewport and diagram widths from 390 to 1440 pixels.
+
+### R5 · Release verification
+
+Committed batches and record retirements advance a collection-scoped evidence revision. Membership refresh reads that revision and replaces stale in-memory results when it changes. RLS continues to govern REST and Storage reads. A disconnected reviewer UI clears its current evidence. The loopback REST and Storage checks passed, as did the CLI exact-digest round trip and rollback-only release and revision assertions. Real hosting, OAuth, owner approval and distribution remain separate from the disposable checks.
+
+The [manual release verification workflow](../.github/workflows/release-verification.yml) runs browser and integration checks with generated fixtures. The [staging operator guide](deployment.md) covers the production callback and single-reviewer exercise. Hosted artifact checks inventory the exact files and validate the public configuration and report-only content security policy.
+
+The production package audit initially reported 18 high and 3 critical advisories. Next.js and its lint configuration moved to 15.5.28, Zod to 4.6.6, and the lockfile now requires patched PostCSS and Sharp. The repeated `pnpm audit --prod --audit-level=high` passed with zero high or critical advisories, 18 moderate and seven low. [Next.js advisory](https://github.com/advisories/GHSA-2464-fhr4-w9xw), [Zod advisory](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), [PostCSS advisory](https://github.com/advisories/GHSA-r28c-9q8g-f849), [Sharp advisory](https://github.com/advisories/GHSA-wq5f-xc86-pv6w).
+
+The audited authenticated export contained 102 files and 5,188,467 bytes with zero violations. Its two Chromium tests passed on loopback. They covered anonymous and unassigned access, an authenticated deep link, checksum failure and exact download, report-only CSP on the read-only editor, connection loss and recovery, and active task and trace revocation. The 60-event synthetic trace exercised a nonconsecutive call and result across pages. After the browser checks, the CLI verified all 70 records and both objects against the approved synthetic manifest.
+
+## R2–R5 verification results
+
+The final local static audit passed with 103 files and 5,251,778 bytes. Python passed 49 tests, web unit tests passed 17, static inventory tests passed four, and the local Chromium suite passed 27. The final localhost runs also covered the baseline release and new migrations, blocked cross-collection objects, malformed attachments, exact readback, and 80-study query parity. No controlled test used the real research snapshot.
+
+The [comparison script](../apps/web/scripts/benchmark-review.mjs) used the same R1 formatting fixture and cold index and warm dataset paths in each build. Next.js reported 258 kB of first-load JavaScript for the R1 index and dataset routes and 220 kB for the candidate. Cold browser script transfer also fell across the four observations.
+
+| Browser profile | Cold index time, R1 → candidate | Cold requests, R1 → candidate | Warm dataset time, R1 → candidate |
+| --- | --- | --- | --- |
+| Desktop light | 679 → 583 ms | 25 → 29 | 116 → 410 ms |
+| Desktop dark | 443 → 588 ms | 39 → 31 | 75 → 410 ms |
+| Mobile light | 6,946 → 6,448 ms | 19 → 21 | 617 → 961 ms |
+| Mobile dark | 7,099 → 6,502 ms | 25 → 21 | 442 → 1,083 ms |
+
+These are single observations per profile on loopback. The mobile profile used 4× CPU slowdown, 90 ms latency and 200 kB/s download throughput. The warm synthetic dataset transition was slower in all four observations. The 24 desktop and mobile light and dark screenshots and the raw browser timings are under the ignored `.local/qa/r2-r5-benchmark` folder.
+
+The manual GitHub workflow passed syntax checks. Its test and audit equivalents ran locally. No production OAuth, live Pages origin, provider-side enforcement, or real reviewer approval was tested.

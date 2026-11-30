@@ -25,7 +25,7 @@ CHECKOUT = r"^[a-f0-9]{40}$"
 LOGICAL_ID = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$"
 SOURCE_KEY = r"^[A-Za-z0-9_:/.-]{1,200}$"
 UUID_PATTERN = r"^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
-LINEAGE_KINDS = {"task", "run", "dataset", "study", "artifact"}
+LINEAGE_KINDS = {"task", "run", "dataset", "study", "artifact", "event"}
 
 
 class Strict(BaseModel):
@@ -58,7 +58,7 @@ class Manifest(ManifestFiles):
 
 
 class Correction(Strict):
-    kind: Literal["task", "run", "dataset", "study", "artifact"]
+    kind: Literal["task", "run", "dataset", "study", "artifact", "event"]
     project: str = Field(pattern=r"^[a-z0-9-]{1,64}$")
     id: str = Field(pattern=SOURCE_KEY)
     previousRecordId: str = Field(pattern=UUID_PATTERN)
@@ -137,8 +137,14 @@ def record_validators(review: bool = False) -> dict:
     if review:
         lineage = strict_json((root/"v1.1/lineage.schema.json").read_bytes())
         for variant in schema["oneOf"]:
-            if variant["properties"]["kind"]["const"] in LINEAGE_KINDS:
-                variant["properties"]["body"]["properties"]["lineage"] = lineage
+            kind = variant["properties"]["kind"]["const"]
+            properties = variant["properties"]["body"]["properties"]
+            if kind in LINEAGE_KINDS:
+                properties["lineage"] = lineage
+            if kind == "run":
+                properties["traceDetail"] = strict_json((root/"v1.1/trace-manifest.schema.json").read_bytes())
+            elif kind == "artifact":
+                properties["traceRun"] = properties["id"]
     return {item["properties"]["kind"]["const"]:Draft202012Validator(item,format_checker=FormatChecker())
             for item in schema["oneOf"]}
 
@@ -197,6 +203,8 @@ def parse_record(value, *, review: bool = False) -> Record:
         confined(Path.cwd(),preview["path"])
         if len(preview["text"].encode())>preview["bytes"]:
             raise ValueError("Preview exceeds its declared bytes")
+    if any(window["lastTick"] < window["firstTick"] for window in body.get("policyWindows", [])):
+        raise ValueError("Invalid policy version window")
     return row
 
 
@@ -218,6 +226,8 @@ def assert_closure(records:list[Record], collection:str) -> dict[str,str]:
             links.append(("study",b["study"]))
             if b["task"] is not None:
                 links.append(("task",b["task"]))
+            if "traceDetail" in b:
+                links.append(("artifact",b["traceDetail"]["artifactId"]))
         elif kind=="event":
             links.append(("run",b["run"]))
             pos=(slug,b["run"],b["sequence"])
@@ -231,11 +241,19 @@ def assert_closure(records:list[Record], collection:str) -> dict[str,str]:
         if kind=="artifact":
             if slug=="offsec-gym":
                 raise ValueError("OffSecGym file projections are excluded")
-            scope=sha256((slug+"/"+revisions[slug]).encode()).hexdigest()
+            source_scope = slug + "/" + revisions[slug]
+            if "traceRun" in b:
+                source_scope += "/trace/" + b["traceRun"]
+            scope=sha256(source_scope.encode()).hexdigest()
             expected=f"approved/{collection}/{scope}/{b['sha256']}.{b['format']}"
             if b["objectPath"]!=expected:
                 raise ValueError("Object key lacks the expected collection, revision or digest scope")
-            if not any(b["id"] in row.body.get("artifactIds",[]) for row in records if row.body.get("project")==slug):
+            ordinary_owners = any(b["id"] in row.body.get("artifactIds",[]) for row in records if row.body.get("project")==slug)
+            if "traceRun" in b:
+                owner = refs.get(("run", slug, b["traceRun"]))
+                if ordinary_owners or not owner or owner.body.get("traceDetail", {}).get("artifactId") != b["id"]:
+                    raise ValueError("Trace artifact requires its exact run owner")
+            elif not ordinary_owners:
                 raise ValueError("Artifact has no owning record")
     return revisions
 
@@ -291,6 +309,8 @@ def validate_payload(manifest_bytes: bytes, read_file):
         raise ValueError("Manifest source revisions differ from exact records")
     if review:
         validate_release(manifest, records)
+        from .trace_details import assert_review_traces
+        assert_review_traces(records, read_file)
     for project,old in manifest.supersedes.items():
         if not re.fullmatch(r"[a-f0-9]{40}",old) or project not in manifest.revisions or old==manifest.revisions[project]:
             raise ValueError("Supersession requires a distinct prior source revision for a manifest project")

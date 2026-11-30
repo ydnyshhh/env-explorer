@@ -114,22 +114,30 @@ class Evidence:
             }
 
     def sample(self, project, identifier, path, row, title, prompt, observation, *, seed=None, difficulty=None,
-               split=None, variant=None, group=None, evaluator=None, protocol=None, qa="not_evaluated", previews=(), line=None):
-        split = split if split in {"train","validation","test","showcase","development"} else None
+               split=None, variant=None, group=None, evaluator=None, protocol=None, profile=None,
+               qa="not_evaluated", previews=(), line=None):
+        split = split if split in {"train","validation","test","heldout","showcase","development"} else None
         self.add("task", project, identifier, path, row["source"]["path"], dict(
             source=row["source"], title=title, environment=row["key"], family=row["family"], version=row["version"],
             seed=count(seed), difficulty=difficulty, split=split, variant=variant, qa=qa,
             prompt=clean(prompt, 24000), observation=clean(observation, 12000),
             evaluation=row["evaluation"], previews=list(previews), artifactIds=[],
             **({field:key(value) for field,value in {"group":group,"evaluator":evaluator,"protocol":protocol}.items() if value}),
+            **({"profile":clean(profile)} if isinstance(profile, str) and profile else {}),
         ), line)
 
     def run(self, project, identifier, path, context, study, task, title, status, grade, values, *,
-            termination=None, trace="unavailable", line=None):
+            termination=None, trace="unavailable", model_route=None, cohort=None, task_success=None, safety=None,
+            seed=None, profile=None, line=None):
+        reported = {name:clean(value) for name,value in {
+            "modelRoute":model_route, "cohort":cohort, "safetyOutcome":safety, "profile":profile,
+        }.items() if isinstance(value, str) and value.strip()}
         self.add("run", project, identifier, path, context, dict(
             title=title, study=study, task=task, status=clean(status.replace("_", " "), 100), sourceStatus=clean(status, 100),
             termination=clean(termination, 140) if termination else None, validGrade=grade,
             completeness=trace, metrics=values,
+            **reported, **({"taskSuccess":task_success} if isinstance(task_success, bool) else {}),
+            **({"seed":seed} if type(seed) is int else {}),
         ), line)
 
     def event(self, project, run, seq, path, context, category, summary, outcome=None, elapsed=None, record=None):
@@ -266,6 +274,7 @@ def policy(evidence):
                      f"{clean(assignment['profile'])} · {clean(assignment['scenario']).replace('_', ' ')} · {clean(assignment['variant'])}",
                      row["status"], score.get("valid"), records_for_score(score, row.get("logical")),
                      termination=row["terminal"] if isinstance(row.get("terminal"), str) else None,
+                     profile=assignment.get("profile"), seed=assignment.get("seed"),
                      trace="partial" if windows else "unavailable", line=line)
         for seq, window in enumerate(windows):
             category = clean(window.get("kind"),80).replace("_"," ")
@@ -335,6 +344,7 @@ def reward(evidence):
         evidence.run(REWARD, run, ledger, report, "M10.8", instances.get(row["instance_id"]),
                      f"{clean(row['task']).replace('-', ' ')} · {clean(row['cohort'])}",
                      row["termination"], grade, values, termination=row["termination"], line=line,
+                     cohort=row["cohort"], task_success=grades.get("task_success"), safety=grades.get("safety"),
                      trace="complete" if events else "unavailable")
         for seq, event in enumerate(events):
             category = clean(event.get("kind"), 80, "Runtime event").replace("_"," ")
@@ -389,6 +399,7 @@ def workspace(evidence, export_id):
     study = "local-swg-" + export_id
     retained = set()
     run_values = []
+    completion_states = Counter()
     successful_count = 0
     for index, row in enumerate(rows, 1):
         prompt = next((item["content"] for item in row.get("prompt", []) if item.get("role") == "user" and isinstance(item.get("content"), str)), "")
@@ -404,7 +415,8 @@ def workspace(evidence, export_id):
             retained.add(task_id)
             evidence.sample(WORKSPACE, task_id, sample_path, env, f"{env['title']} · seed {fields.get('seed')}",
                             instruction, f"Hosted evaluation example {row['example_id']}. Family {env['family']}.",
-                            seed=int(fields["seed"]), difficulty=fields.get("difficulty"), split=fields.get("split"))
+                            seed=int(fields["seed"]), difficulty=fields.get("difficulty"), split=fields.get("split"),
+                            profile=fields.get("profile"))
         run = "prime-" + key(row["trace_id"])
         info = row.get("info") or {}
         reward_value = row.get("swg_reward")
@@ -418,6 +430,7 @@ def workspace(evidence, export_id):
                          metric("Output tokens", usage.get("output_tokens"), "tokens"),
                          metric("Scoring time", timing.get("scoring"), "seconds"))
         state = "truncated" if info.get("is_truncated") else "completed" if info.get("is_completed") else "recorded"
+        completion_states[state] += 1
         success = reward_value == 1 and row.get("correct") is not False and info.get("is_completed") is True and (
             info.get("is_truncated") is False and info.get("stop_condition") == "has_final_env_response"
             and not row.get("error") and not info.get("error")
@@ -428,6 +441,7 @@ def workspace(evidence, export_id):
         evidence.run(WORKSPACE, run, sample_path, context, study, task_id, f"{env['title']} · example {row['example_id']}",
                      state, True if values and values[0]["label"] == "SWG reward" else None, values,
                      termination=clean(info.get("stop_condition"), 80) if info.get("stop_condition") else None,
+                     model_route=meta.get("model_name"), cohort=fields.get("split"), task_success=row.get("correct"), seed=int(fields["seed"]),
                      trace="complete" if supported else "unavailable")
         calls_by_id = {}
         for seq, item in supported:
@@ -441,7 +455,8 @@ def workspace(evidence, export_id):
                    + ("fresh read from Prime Intellect." if fresh else "previous Prime Intellect export."),
                    metrics(metric("Mapped rollouts with reward", len(run_values)),
                            metric("Successful rollouts with traces", successful_count),
-                           metric("Mean SWG reward", sum(run_values)/len(run_values) if run_values else None,"reward score")),
+                           metric("Mean SWG reward", sum(run_values)/len(run_values) if run_values else None,"reward score"),
+                           *(metric("Execution status",amount,"rollouts",state) for state,amount in sorted(completion_states.items()))),
                    context, clean(meta.get("model_name")))
     evidence.dataset(WORKSPACE, "local-swg-prime", sample_path, "Hosted evaluation task sample",
                      f"{len(retained)} distinct tasks from {len(rows)} exported rollouts", "Local hosted evaluation projection.",

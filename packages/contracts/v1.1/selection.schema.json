@@ -22,7 +22,8 @@
         "ownerKind": {
           "enum": [
             "task",
-            "dataset"
+            "dataset",
+            "run"
           ],
           "title": "Ownerkind",
           "type": "string"
@@ -76,6 +77,17 @@
           ],
           "default": null,
           "title": "Previousrecordid"
+        },
+        "previousEventRecordIds": {
+          "maxProperties": 500,
+          "patternProperties": {
+            "^(0|[1-9][0-9]{0,8})$": {
+              "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+              "type": "string"
+            }
+          },
+          "title": "Previouseventrecordids",
+          "type": "object"
         }
       },
       "required": [

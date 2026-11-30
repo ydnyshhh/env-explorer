@@ -10,6 +10,7 @@ import re
 from pydantic import Field
 
 from .adapters import ADAPTERS, CATALOG, KINDS, identity
+from .trace_details import MAX_TRACE_BYTES, detail_manifest, parse_trace, trace_eligible, trace_event_body
 from .validation import (
     CHECKOUT, HEX, LOGICAL_ID, MAX_METADATA, MAX_OBJECT, SOURCE_KEY, STORAGE_CEILING, UUID_PATTERN, FileDigest,
     Strict, assert_closure, bounded, canonical, check_blob, confined, parse_record,
@@ -29,14 +30,14 @@ Project = Literal["policy-shift", "rewardhack-gym", "synthetic-workspace-gym", "
 FIELDS = {
     "task": {
         "title", "environment", "family", "version", "seed", "difficulty", "split",
-        "variant", "group", "evaluator", "protocol", "qa", "prompt", "observation", "evaluation",
+        "variant", "profile", "group", "evaluator", "protocol", "qa", "prompt", "observation", "evaluation",
     },
-    "run": {"title", "study", "task", "status", "sourceStatus", "termination", "validGrade", "metrics"},
+    "run": {"title", "study", "task", "status", "sourceStatus", "termination", "validGrade", "metrics",
+            "modelRoute", "evaluator", "protocol", "cohort", "budget", "seed", "profile", "taskSuccess", "safetyOutcome",
+            "finalDisposition", "policyWindows", "comparison"},
     "dataset": {"title", "population", "qualification", "split", "license", "format"},
     "study": {"title", "summary", "protocol", "limits", "model", "date", "metrics"},
 }
-SUCCESS_STATUSES = ("completed", "submitted", "reference_replayed")
-SUCCESS_TERMINATIONS = (None, "submitted", "completed", "has_final_env_response")
 PENDING_POLICY_RELEASE = {
     ("dataset", "local-policy-v1"), ("dataset", "local-policy-v2"),
     ("study", "local-policy-reference"), ("study", "local-policy-m17"),
@@ -84,7 +85,7 @@ class SelectionEntry(Strict):
 class Attachment(Strict):
     project: Project
     id: SourceKey
-    ownerKind: Literal["task", "dataset"]
+    ownerKind: Literal["task", "dataset", "run"]
     ownerId: SourceKey
     classification: Literal["approved_reviewer"]
     authorization: Authorization
@@ -93,6 +94,7 @@ class Attachment(Strict):
     file: FileDigest
     artifactId: LogicalId
     previousRecordId: PriorId | None = None
+    previousEventRecordIds: dict[Annotated[str, Field(pattern=r"^(0|[1-9][0-9]{0,8})$")], PriorId] = Field(default_factory=dict, max_length=500)
 
 
 class Selection(Strict):
@@ -230,11 +232,7 @@ def project_rows(selection, snapshot, snapshot_root):
             reason = "sourceReleasePending"
         elif entry.kind == "task" and local.get("qa") == "pending":
             reason = "sourceQaPending"
-        elif entry.kind == "run" and (
-            local.get("completeness") != "complete" or local.get("validGrade") is not True
-            or local.get("sourceStatus") not in SUCCESS_STATUSES
-            or local.get("termination") not in SUCCESS_TERMINATIONS
-        ):
+        elif entry.kind == "run" and (local.get("completeness") != "complete" or not trace_eligible(local)):
             reason = "successfulRunRequired"
         if reason:
             blocked[reason] += 1
@@ -293,6 +291,11 @@ def add_attachments(selection, rows, corrections, attachments_root):
             raise ValueError("Attachment owner requires its own authorization")
         if attachments_root is None:
             raise ValueError("Authorized attachments require --attachments-root")
+        trace = item.ownerKind == "run"
+        if trace and (item.format != "json" or item.file.bytes > MAX_TRACE_BYTES or "traceDetail" in parent["body"]):
+            raise ValueError("Each run supports one bounded reviewer trace JSON attachment")
+        if not trace and item.previousEventRecordIds:
+            raise ValueError("Only trace attachments can replace prior event records")
         scan(item.file.path)
         path = confined(attachments_root, item.file.path)
         if path.suffix != "." + item.format:
@@ -303,7 +306,7 @@ def add_attachments(selection, rows, corrections, attachments_root):
             total_bytes += item.file.bytes
             if total_bytes > STORAGE_CEILING:
                 raise ValueError("Attachment bytes exceed the existing storage ceiling")
-        data = bounded(path, MAX_OBJECT)
+        data = bounded(path, MAX_TRACE_BYTES if trace else MAX_OBJECT)
         if len(data) != item.file.bytes or sha256(data).hexdigest() != digest:
             raise ValueError("An attachment differs from its approved length or digest")
         check_blob(data, item.format)
@@ -313,18 +316,34 @@ def add_attachments(selection, rows, corrections, attachments_root):
             for line in data.splitlines():
                 scan(strict_json(line))
         checkout = rows[("project", item.project, item.project)]["body"]["sha"]
-        scope = sha256(f"{item.project}/{checkout}".encode()).hexdigest()
+        source_scope = f"{item.project}/{checkout}" + (f"/trace/{item.ownerId}" if trace else "")
+        scope = sha256(source_scope.encode()).hexdigest()
         body = parent["body"]
         receipt = SourceReceipt(
             artifactId=item.artifactId, artifactSha256=digest, sourceCheckout=body["lineage"]["sourceCheckout"],
             protocol=body["lineage"]["protocol"],
         )
-        rows[key] = {"kind": "artifact", "classification": item.classification, "body": {
+        artifact_body = {
             "project": item.project, "id": item.id, "source": body["source"], "title": item.title,
             "bucket": "research-artifacts", "objectPath": f"approved/{selection.collection}/{scope}/{digest}.{item.format}",
             "bytes": len(data), "sha256": digest, "format": item.format, "lineage": lineage(selection, receipt),
-        }}
-        body["artifactIds"].append(item.id)
+        }
+        if trace:
+            bundle = parse_trace(data, item.project, item.ownerId)
+            body["traceDetail"] = detail_manifest(bundle, item.id, data)
+            body["completeness"] = bundle["completeness"]
+            artifact_body["traceRun"] = item.ownerId
+            event_sequences = {str(event["sequence"]) for event in bundle["events"]}
+            if not item.previousEventRecordIds.keys() <= event_sequences:
+                raise ValueError("Trace correction names an absent new event")
+            for event in bundle["events"]:
+                event_body = trace_event_body(body, artifact_body, event)
+                event_key = identity("event", event_body)
+                rows[event_key] = {"kind": "event", "classification": item.classification, "body": event_body}
+                remember_correction(corrections, event_key, item.previousEventRecordIds.get(str(event["sequence"])))
+        else:
+            body["artifactIds"].append(item.id)
+        rows[key] = {"kind": "artifact", "classification": item.classification, "body": artifact_body}
         blobs[blob_name] = data
         remember_correction(corrections, key, item.previousRecordId)
     for row in rows.values():
@@ -392,12 +411,15 @@ def prepare_review(snapshot_path, selection_path, collection, output, *, dry_run
         return report
     if any(kind == "dataset" for kind, _, _ in rows):
         report["warnings"].append("Dataset membership contains only the explicitly authorized subset, up to 25 rows.")
-    if any(kind == "run" for kind, _, _ in rows):
-        report["warnings"].append("Trace details remain local. Prepared runs include metadata and selected metrics.")
+    if any(kind == "run" and "traceDetail" not in row["body"] for (kind, _, _), row in rows.items()):
+        report["warnings"].append("Run details require a separately approved trace attachment. Summary records contain selected metadata and metrics.")
     normalized_selection = selection.model_dump()
     for item in normalized_selection["records"]:
         item["fields"].sort()
     normalized_selection["records"].sort(key=lambda item: (item["kind"], item["project"], item["id"]))
+    for item in normalized_selection["attachments"]:
+        if not item["previousEventRecordIds"]:
+            del item["previousEventRecordIds"]
     normalized_selection["attachments"].sort(key=lambda item: (item["project"], item["id"]))
     files, digest = export_bytes(rows, blobs, corrections, selection, sha256(canonical(normalized_selection)).hexdigest())
     if not dry_run:
