@@ -1,5 +1,7 @@
 # Access model
 
+Reviewer release 1.1 uses the same collection membership, committed-batch and record-approval rules. Its lineage is visible with the authorized record. The snapshot registry, logical artifact bindings and exact correction mappings are private. Corrections revoke prior rows in the same transaction and retain their bytes for owner verification. Active reviewer rows retain their original typed dependencies. Preparation runs offline and issues no membership or approval.
+
 The hosted collection is private. OAuth authenticates the GitHub-linked identity. The collection owner grants a verified Supabase user UUID. Membership, expiry, enabled collection state, row approval, absence of revocation and committed batch are checked on each authorized read.
 
 The frontend uses only the Supabase project URL and publishable browser key. The SQL schema grants authenticated users SELECT on the two reviewed tables and RLS decides which rows they receive. Administrative functions are restricted to `service_role`. Internal memberships, audit receipts and staged batch metadata are outside the exposed schemas.

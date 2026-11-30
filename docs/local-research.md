@@ -19,6 +19,8 @@ Local task previews, run records and source receipts require owner approval for 
 
 The local snapshot has 439 tasks, 653 run summaries and 6,744 events across 386 successful runs. The browser checks dataset membership before opening a task and supports searching and paging the full selection.
 
+Use [prepare-review](operator-runbook.md#prepare-a-reviewer-release-offline) to select eligible records explicitly and create a reviewer candidate from a retained snapshot. Keep the complete snapshot, Prime cache, source paths and decision records in local custody. Pending PolicyShift release evidence and OffSecGym local material stay outside this workflow. A passing evaluation is one input to review. The owner confirms custody and redistribution rights separately and approves the exact final manifest.
+
 ## Refresh the completed Prime evaluation
 
 With the Prime CLI signed in, set the completed validation evaluation ID from your local configuration and run the read-only export from the explorer root.

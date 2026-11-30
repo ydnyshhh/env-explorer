@@ -11,7 +11,7 @@ import re
 from jsonschema import Draft202012Validator, FormatChecker
 from pydantic import BaseModel, ConfigDict, Field
 
-from .adapters import ROOT, identity
+from .adapters import ROOT, identity, record_id
 
 MAX_OBJECT = 20_000_000
 MAX_METADATA = 10_000_000
@@ -21,6 +21,11 @@ ALLOWED = {"txt","csv","json","jsonl","gz","parquet"}
 SECRET = re.compile(r"sb_secret_[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9_]{16,}|AKIA[A-Z0-9]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|authorization\s*:\s*bearer\s+\S+|(?:^|[/'\\])(?:trusted|reviewer_only|hidden_evaluator|split_secret)(?:[/\\]|$)",re.I)
 VERSION = "1.0"
 HEX = r"^[a-f0-9]{64}$"
+CHECKOUT = r"^[a-f0-9]{40}$"
+LOGICAL_ID = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$"
+SOURCE_KEY = r"^[A-Za-z0-9_:/.-]{1,200}$"
+UUID_PATTERN = r"^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+LINEAGE_KINDS = {"task", "run", "dataset", "study", "artifact"}
 
 
 class Strict(BaseModel):
@@ -39,14 +44,37 @@ class FileDigest(Strict):
     sha256: str = Field(pattern=HEX)
 
 
-class Manifest(Strict):
-    schemaVersion: Literal["1.0"]
-    adapterVersion: Literal["1.0.0"]
+class ManifestFiles(Strict):
     collection: str = Field(pattern=r"^[a-z0-9-]{1,64}$")
     counts: dict[str,int]
     revisions: dict[str,str]
     files: list[FileDigest] = Field(min_length=1,max_length=5001)
     supersedes: dict[str,str] = Field(default_factory=dict)
+
+
+class Manifest(ManifestFiles):
+    schemaVersion: Literal["1.0"]
+    adapterVersion: Literal["1.0.0"]
+
+
+class Correction(Strict):
+    kind: Literal["task", "run", "dataset", "study", "artifact"]
+    project: str = Field(pattern=r"^[a-z0-9-]{1,64}$")
+    id: str = Field(pattern=SOURCE_KEY)
+    previousRecordId: str = Field(pattern=UUID_PATTERN)
+
+
+class ReviewRelease(Strict):
+    snapshotId: str = Field(pattern=LOGICAL_ID)
+    snapshotSha256: str = Field(pattern=HEX)
+    selectionSha256: str = Field(pattern=HEX)
+    corrections: list[Correction] = Field(max_length=5000)
+
+
+class ReviewManifest(ManifestFiles):
+    schemaVersion: Literal["1.1"]
+    adapterVersion: Literal["1.1.0"]
+    reviewRelease: ReviewRelease
 
 
 class Approval(Strict):
@@ -76,7 +104,7 @@ def strict_json(data:bytes):
 
 def confined(root:Path, name:str) -> Path:
     logical=PurePosixPath(name)
-    if not name or "\\" in name or "\0" in name or logical.is_absolute() or logical.as_posix()!=name or any(
+    if not logical.parts or "\\" in name or "\0" in name or logical.is_absolute() or logical.as_posix()!=name or any(
         not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*",p) or p.endswith(".") or
         re.fullmatch(r"(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?",p,re.I)
         for p in logical.parts
@@ -103,8 +131,14 @@ def bounded(path:Path, limit:int=MAX_OBJECT) -> bytes:
 
 
 @lru_cache
-def record_validators() -> dict:
-    schema=strict_json((ROOT/"packages/contracts/v1/record.schema.json").read_bytes())
+def record_validators(review: bool = False) -> dict:
+    root = ROOT/"packages/contracts"
+    schema = strict_json((root/"v1/record.schema.json").read_bytes())
+    if review:
+        lineage = strict_json((root/"v1.1/lineage.schema.json").read_bytes())
+        for variant in schema["oneOf"]:
+            if variant["properties"]["kind"]["const"] in LINEAGE_KINDS:
+                variant["properties"]["body"]["properties"]["lineage"] = lineage
     return {item["properties"]["kind"]["const"]:Draft202012Validator(item,format_checker=FormatChecker())
             for item in schema["oneOf"]}
 
@@ -121,11 +155,11 @@ def scan(value) -> None:
             scan(v)
 
 
-def parse_record(value) -> Record:
+def parse_record(value, *, review: bool = False) -> Record:
     row=Record.model_validate(value)
     if row.kind == "study" and row.body.get("evidence") == "Local evidence":
         raise ValueError("Local research snapshots are ineligible for publication")
-    error=next(record_validators()[row.kind].iter_errors(value),None)
+    error=next(record_validators(review)[row.kind].iter_errors(value),None)
     if error is not None:
         field=".".join(map(str,error.absolute_path))
         raise ValueError(f"Invalid {row.kind} record field: {field or '<root>'}")
@@ -227,7 +261,13 @@ def check_blob(data:bytes, fmt:str):
 
 def validate(folder:Path):
     manifest_bytes=bounded(confined(folder,"manifest.json"),MAX_METADATA)
-    manifest=Manifest.model_validate(strict_json(manifest_bytes))
+    return validate_payload(manifest_bytes, lambda name: bounded(confined(folder,name)))
+
+
+def validate_payload(manifest_bytes: bytes, read_file):
+    raw = strict_json(manifest_bytes)
+    review = isinstance(raw, dict) and raw.get("schemaVersion") == "1.1"
+    manifest = (ReviewManifest if review else Manifest).model_validate(raw)
     if len({f.path for f in manifest.files})!=len(manifest.files):
         raise ValueError("Manifest lists duplicate files")
     metadata=next((f for f in manifest.files if f.path=="records.jsonl"),None)
@@ -236,11 +276,11 @@ def validate(folder:Path):
     files={f.path:f for f in manifest.files}
     records=[]
     for f in manifest.files:
-        data=bounded(confined(folder,f.path))
+        data=read_file(f.path)
         if len(data)!=f.bytes or sha256(data).hexdigest()!=f.sha256:
             raise ValueError(f"File digest or length changed: {f.path}")
         if f.path=="records.jsonl":
-            records=[parse_record(strict_json(line)) for line in data.splitlines()]
+            records=[parse_record(strict_json(line), review=review) for line in data.splitlines()]
         else:
             if not re.fullmatch(r"blobs/[a-f0-9]{64}\.(txt|csv|json|jsonl|gz|parquet)",f.path) or f.path.split("/")[1].split(".")[0]!=f.sha256:
                 raise ValueError("Unexpected or incorrectly addressed blob path")
@@ -249,6 +289,8 @@ def validate(folder:Path):
         raise ValueError("Manifest record counts differ from exact records")
     if assert_closure(records,manifest.collection)!=manifest.revisions:
         raise ValueError("Manifest source revisions differ from exact records")
+    if review:
+        validate_release(manifest, records)
     for project,old in manifest.supersedes.items():
         if not re.fullmatch(r"[a-f0-9]{40}",old) or project not in manifest.revisions or old==manifest.revisions[project]:
             raise ValueError("Supersession requires a distinct prior source revision for a manifest project")
@@ -259,6 +301,43 @@ def validate(folder:Path):
         if r.kind=="artifact" and files[f"blobs/{r.body['sha256']}.{r.body['format']}"].bytes!=r.body["bytes"]:
             raise ValueError("Artifact byte count differs from blob")
     return manifest,records,sha256(manifest_bytes).hexdigest()
+
+
+def validate_release(manifest: ReviewManifest, records: list[Record]):
+    release = manifest.reviewRelease
+    if manifest.supersedes:
+        raise ValueError("Review releases use explicit record corrections")
+    eligible = {}
+    artifacts = {}
+    for record in records:
+        lineage = record.body.get("lineage")
+        if record.classification == "public_documentation":
+            if lineage is not None:
+                raise ValueError("Public documentation cannot carry review lineage")
+            continue
+        if (record.kind not in LINEAGE_KINDS or record.body.get("project") == "offsec-gym" or not lineage or
+                lineage["snapshotId"] != release.snapshotId or lineage["snapshotSha256"] != release.snapshotSha256):
+            raise ValueError("Reviewer record does not match release lineage")
+        if record.kind == "artifact" and lineage["artifactSha256"] != record.body["sha256"]:
+            raise ValueError("Attachment lineage digest differs from the approved bytes")
+        artifact = (record.body["project"], lineage["artifactId"])
+        provenance = (lineage["artifactSha256"], lineage["sourceCheckout"])
+        if artifacts.setdefault(artifact, provenance) != provenance:
+            raise ValueError("Logical source artifact has conflicting provenance")
+        eligible[identity(record.kind, record.body)] = record
+    if not eligible:
+        raise ValueError("Review release has no authorized evidence")
+    seen = set()
+    prior_ids = set()
+    for correction in release.corrections:
+        key = (correction.kind, correction.project, correction.id)
+        record = eligible.get(key)
+        if record is None or key in seen or correction.previousRecordId in prior_ids:
+            raise ValueError("Correction requires unique prior and replacement records")
+        if correction.previousRecordId == record_id(record.kind, record.body, manifest.revisions[correction.project], manifest.collection):
+            raise ValueError("Correction must have a distinct immutable record identity")
+        seen.add(key)
+        prior_ids.add(correction.previousRecordId)
 
 
 def require_approval(folder:Path,digest:str,collection:str):

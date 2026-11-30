@@ -11,7 +11,7 @@ import {useResearch} from "@/lib/session";
 import {useRecords} from "@/lib/use-records";
 import {useLocalTrace} from "@/lib/use-local-trace";
 import {useUrl} from "@/lib/use-url";
-import {Badge,Empty,Facts,Heading,Loading,LocalReceipt,Pager,Panel,Problem,Provenance,Status} from "./common";
+import {Badge,Empty,Facts,Heading,Loading,LocalReceipt,Pager,Panel,Problem,Provenance,ReviewReceipt,Status} from "./common";
 import {CopyButton,InspectorSplitter,TechnicalBlock,useInspectorWidth} from "./technical";
 import {ProjectNav} from "./catalog";
 import {DatasetRows,DocumentedDatasetScope} from "./dataset-rows";
@@ -114,6 +114,7 @@ export function TaskDetail({project,id}:{project?:Slug;id:string|null}){
  <TaskRuns task={row}/>
  {row.project==="policy-shift"&&row.group&&<div><Link className="button" href={href("/compare/",{project:row.project,group:row.group,version:row.version})}>Compare matched variants</Link></div>}
  <LocalReceipt kind="task" project={row.project} id={row.id}/>
+ <ReviewReceipt lineage={row.lineage}/>
  <div className="related"><Link className="button" href={href("/experiments/",{project:row.project})}>Related project studies <ArrowRight size={14}/></Link><Link className="button" href={href("/datasets/",{project:row.project})}>Project datasets <ArrowRight size={14}/></Link></div></>;
 }
 function EnvironmentLink({project,id}:{project:Slug;id:string}){
@@ -167,6 +168,7 @@ export function DatasetDetail({project,id}:{project?:Slug;id:string|null}){
  <DocumentedDatasetScope dataset={d}/>
  {(d.project!=="offsec-gym"||!!d.artifactIds?.length)&&<ArtifactList project={d.project} ids={d.artifactIds??[]}/>}
  <LocalReceipt kind="dataset" project={d.project} id={d.id}/>
+ <ReviewReceipt lineage={d.lineage}/>
  <div><Link className="button" href={href("/samples/",{project:d.project})}>Explore project samples <ArrowRight size={14}/></Link></div></>;
 }
 const localDatasetFor:Record<string,string>={
@@ -236,7 +238,7 @@ export function RunDetail({project,id}:{project?:Slug;id:string|null}){
  <Panel title="Evaluator disposition"><Facts items={[["Execution state",r.status],["Original status",r.sourceStatus],["Termination",r.termination],["Grade",r.validGrade===null?"No valid grade recorded":r.validGrade?"Valid":"Invalid"],["Trace coverage",r.completeness==="unavailable"?"Run summary":r.completeness==="partial"?"Selected events":"Complete projected sequence"],["Source",<Provenance key="ref" project={r.project} reference={r.source}/>]]}/></Panel>
  {!!r.metrics.length&&<Panel title="Run measurements"><div className="run-metrics">{r.metrics.map(m=><div key={m.label}><span>{m.label}</span><strong>{metricText(m.value,m.unit)}</strong><small>{m.unit}</small></div>)}</div></Panel>}
  {r.completeness==="unavailable"?<Panel title="Run evidence coverage"><div className="panel-body"><p>This run has summary evidence. Detailed replay is available for successful runs with recorded events.</p></div></Panel>:<Timeline run={r}/>}
- <div className="related"><Link className="button" href={href("/experiment/",{project:r.project,id:r.study})}>Study protocol</Link>{r.task&&<Link className="button" href={href("/task/",{project:r.project,id:r.task})}>Task sample</Link>}</div><LocalReceipt kind="run" project={r.project} id={r.id}/></>;
+ <div className="related"><Link className="button" href={href("/experiment/",{project:r.project,id:r.study})}>Study protocol</Link>{r.task&&<Link className="button" href={href("/task/",{project:r.project,id:r.task})}>Task sample</Link>}</div><LocalReceipt kind="run" project={r.project} id={r.id}/><ReviewReceipt lineage={r.lineage}/></>;
 }
 function Timeline({run}:{run:RecordMap["run"]}){
  const {params,change}=useUrl(),page=pageNumber(params.get("page"));

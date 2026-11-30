@@ -1,0 +1,355 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Attachment": {
+      "additionalProperties": false,
+      "properties": {
+        "project": {
+          "enum": [
+            "policy-shift",
+            "rewardhack-gym",
+            "synthetic-workspace-gym",
+            "offsec-gym"
+          ],
+          "title": "Project",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Za-z0-9_:/.-]{1,200}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "ownerKind": {
+          "enum": [
+            "task",
+            "dataset"
+          ],
+          "title": "Ownerkind",
+          "type": "string"
+        },
+        "ownerId": {
+          "pattern": "^[A-Za-z0-9_:/.-]{1,200}$",
+          "title": "Ownerid",
+          "type": "string"
+        },
+        "classification": {
+          "const": "approved_reviewer",
+          "title": "Classification",
+          "type": "string"
+        },
+        "authorization": {
+          "$ref": "#/$defs/Authorization"
+        },
+        "format": {
+          "enum": [
+            "txt",
+            "csv",
+            "json",
+            "jsonl"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 800,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "file": {
+          "$ref": "#/$defs/FileDigest"
+        },
+        "artifactId": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$",
+          "title": "Artifactid",
+          "type": "string"
+        },
+        "previousRecordId": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previousrecordid"
+        }
+      },
+      "required": [
+        "project",
+        "id",
+        "ownerKind",
+        "ownerId",
+        "classification",
+        "authorization",
+        "format",
+        "title",
+        "file",
+        "artifactId"
+      ],
+      "title": "Attachment",
+      "type": "object"
+    },
+    "Authorization": {
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "enum": [
+            "include",
+            "withhold"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "evidenceReview": {
+          "enum": [
+            "cleared",
+            "pending"
+          ],
+          "title": "Evidencereview",
+          "type": "string"
+        },
+        "custody": {
+          "enum": [
+            "confirmed",
+            "pending"
+          ],
+          "title": "Custody",
+          "type": "string"
+        },
+        "redistribution": {
+          "enum": [
+            "allowed",
+            "pending",
+            "denied"
+          ],
+          "title": "Redistribution",
+          "type": "string"
+        },
+        "reference": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$",
+          "title": "Reference",
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision",
+        "evidenceReview",
+        "custody",
+        "redistribution",
+        "reference"
+      ],
+      "title": "Authorization",
+      "type": "object"
+    },
+    "FileDigest": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "bytes": {
+          "exclusiveMinimum": 0,
+          "maximum": 20000000,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "bytes",
+        "sha256"
+      ],
+      "title": "FileDigest",
+      "type": "object"
+    },
+    "SelectionEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "task",
+            "run",
+            "dataset",
+            "study"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "project": {
+          "enum": [
+            "policy-shift",
+            "rewardhack-gym",
+            "synthetic-workspace-gym",
+            "offsec-gym"
+          ],
+          "title": "Project",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Za-z0-9_:/.-]{1,200}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "classification": {
+          "const": "approved_reviewer",
+          "title": "Classification",
+          "type": "string"
+        },
+        "authorization": {
+          "$ref": "#/$defs/Authorization"
+        },
+        "fields": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Fields",
+          "type": "array"
+        },
+        "receipt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceReceipt"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "members": {
+          "anyOf": [
+            {
+              "items": {
+                "pattern": "^[A-Za-z0-9_:/.-]{1,200}$",
+                "type": "string"
+              },
+              "maxItems": 25,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Members"
+        },
+        "previousRecordId": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previousrecordid"
+        }
+      },
+      "required": [
+        "kind",
+        "project",
+        "id",
+        "classification",
+        "authorization",
+        "fields"
+      ],
+      "title": "SelectionEntry",
+      "type": "object"
+    },
+    "SourceReceipt": {
+      "additionalProperties": false,
+      "properties": {
+        "artifactId": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$",
+          "title": "Artifactid",
+          "type": "string"
+        },
+        "artifactSha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Artifactsha256",
+          "type": "string"
+        },
+        "sourceCheckout": {
+          "pattern": "^[a-f0-9]{40}$",
+          "title": "Sourcecheckout",
+          "type": "string"
+        },
+        "protocol": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$",
+          "title": "Protocol",
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifactId",
+        "artifactSha256",
+        "sourceCheckout",
+        "protocol"
+      ],
+      "title": "SourceReceipt",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "collection": {
+      "pattern": "^[a-z0-9-]{1,64}$",
+      "title": "Collection",
+      "type": "string"
+    },
+    "snapshotId": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$",
+      "title": "Snapshotid",
+      "type": "string"
+    },
+    "snapshotSha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Snapshotsha256",
+      "type": "string"
+    },
+    "records": {
+      "items": {
+        "$ref": "#/$defs/SelectionEntry"
+      },
+      "maxItems": 5000,
+      "title": "Records",
+      "type": "array"
+    },
+    "attachments": {
+      "items": {
+        "$ref": "#/$defs/Attachment"
+      },
+      "maxItems": 5000,
+      "title": "Attachments",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "collection",
+    "snapshotId",
+    "snapshotSha256",
+    "records"
+  ],
+  "title": "Selection",
+  "type": "object"
+}

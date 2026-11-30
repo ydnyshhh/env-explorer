@@ -1,5 +1,9 @@
 # Deployment
 
+Migration `20261201000200_review_releases.sql` enables 1.1 manifests alongside 1.0. Before a separately authorized rollout, back up the database and approved export receipts, and verify both versions with synthetic batches on a disposable stack. Apply the migration before admitting 1.1 exports. It adds three private audit tables and replaces the service-role publication function in place. It preserves existing data, RLS policies and the verification RPC.
+
+To roll back before any 1.1 batches are admitted, restore the earlier function definition in a forward migration and remove the unused release tables and helper. After 1.1 data exists, pause 1.1 admissions and retain the upgraded schema and private history. A full rollback requires coordinated database and Storage recovery with owner review of affected access and receipts.
+
 The source ships a local static export command and a hosted static export command. The hosted build requires a valid Supabase project URL and publishable key and can be tested with a disposable configuration. The local build uses the pinned public documentation catalog and can open owner-approved metadata from disk via Methodology.
 
 ## Supabase owner setup

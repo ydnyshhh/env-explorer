@@ -23,7 +23,22 @@ export const task = z.strictObject({...base,title:short,environment:id,family:sh
 export const run = z.strictObject({...base,title:short,study:id,task:id.nullable(),status:short,sourceStatus:short,termination:short.nullable(),validGrade:z.boolean().nullable(),completeness:z.enum(["complete","partial","unavailable"]),metrics:z.array(metric).max(80)});
 export const event = z.strictObject({...base,run:id,sequence:z.number().int().nonnegative(),category:short,summary:short,elapsed:z.number().nonnegative().nullable(),timestamp:z.iso.datetime({offset:true}).nullable(),outcome:short.nullable()});
 export const catalog = z.strictObject({schemaVersion:z.literal("1.0"),projects:z.array(project).max(4),environments:z.array(environment).max(250),studies:z.array(study).max(250),datasets:z.array(dataset).max(250),graphs:z.array(graph).max(100)});
-export const schemas={project,environment,study,dataset,graph,task,run,event,artifact};
+const logicalId=z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/);
+export const reviewLineage=z.strictObject({
+ schemaVersion:z.literal("1.0"),
+ snapshotId:logicalId,
+ snapshotSha256:sha256,
+ artifactId:logicalId,
+ artifactSha256:sha256,
+ sourceCheckout:z.string().regex(/^[a-f0-9]{40}$/),
+ protocol:logicalId,
+ projectionVersion:z.literal("prepare-review/1.0"),
+});
+export type ReviewLineage=z.infer<typeof reviewLineage>;
+export const legacySchemas={project,environment,study,dataset,graph,task,run,event,artifact};
+const lineage={lineage:reviewLineage.optional()};
+export const schemas={...legacySchemas,study:study.extend(lineage),dataset:dataset.extend(lineage),
+ task:task.extend(lineage),run:run.extend(lineage),artifact:artifact.extend(lineage)};
 export type Kind=keyof typeof schemas;
 export type RecordMap = { [K in Kind]: z.infer<(typeof schemas)[K]> & (K extends "task"?{previewCount?:number}:unknown) };
 export type Catalog=z.infer<typeof catalog>;

@@ -5,7 +5,7 @@ import {ArrowRight,ArrowUpDown} from "lucide-react";
 import {slugs,type RecordMap,type Slug} from "@/lib/contracts";
 import {href,labels,metricText,pageNumber} from "@/lib/routing";
 import {useRecords} from "@/lib/use-records";
-import {Badge,Empty,Facts,Heading,Loading,LocalReceipt,Pager,Panel,Problem,Provenance} from "./common";
+import {Badge,Empty,Facts,Heading,Loading,LocalReceipt,Pager,Panel,Problem,Provenance,ReviewReceipt} from "./common";
 import {ProjectNav} from "./catalog";
 import {rangeMeasurementsId} from "./range-evidence";
 import {useUrl} from "@/lib/use-url";
@@ -41,10 +41,10 @@ export function StudyDetail({project,id}:{project?:Slug;id:string|null}){
  if(data.value.count!==1||!s)return <Empty title="Study unavailable" back="/experiments/"/>;
  return <><Heading title={s.title} description={s.summary} eyebrow={labels[s.project]+" · "+s.id} aside={<Badge>{s.evidence}</Badge>}/>
  <ProjectNav project={s.project} selected="experiments"/>
- <div className="overview-grid"><Panel title="Study protocol"><div className="panel-body"><p>{s.protocol}</p><Facts items={[["Model or fixture",s.model],["Report date",s.date],["Source report",<Provenance key="ref" project={s.project} reference={s.source}/>]]}/></div></Panel><Panel title="Interpretation and limits"><div className="panel-body"><p>{s.limits}</p></div></Panel></div>
+ <div className="overview-grid"><Panel title="Study protocol"><div className="panel-body"><p>{s.protocol}</p><Facts items={[["Model or fixture",s.model],["Report date",s.date],[s.lineage?"Documentation":"Source report",<Provenance key="ref" project={s.project} reference={s.source}/>]]}/></div></Panel><Panel title="Interpretation and limits"><div className="panel-body"><p>{s.limits}</p></div></Panel></div>
  {!!s.metrics.length&&<><Charts study={s}/><MetricTable study={s}/></>}
  {s.project==="offsec-gym"&&<div className="related"><Link className="button" href={href("/dataset/",{project:s.project,id:rangeMeasurementsId,study:s.id})}>Open published measurement rows <ArrowRight size={14}/></Link></div>}
- <Runs study={s}/><LocalReceipt kind="study" project={s.project} id={s.id}/></>;
+ <Runs study={s}/><LocalReceipt kind="study" project={s.project} id={s.id}/><ReviewReceipt lineage={s.lineage}/></>;
 }
 function MetricTable({study}:{study:RecordMap["study"]}){
  function exportCSV(){

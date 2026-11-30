@@ -22,7 +22,7 @@ export function DatasetRows({dataset,fallback}:{dataset:RecordMap["dataset"];fal
  const selectedId=params.get("row")??first;
  const selected=useRecords("task",{project,id:selectedId,size:1},!!selectedId&&ids.includes(selectedId));
  const task=selected.value?.rows[0];
- return <Panel title="Dataset rows" aside={ids.length?<Badge>{ids.length.toLocaleString()} linked task records</Badge>:undefined}>
+ return <Panel title="Dataset rows" aside={dataset.lineage?<Badge>{ids.length.toLocaleString()} approved subset rows</Badge>:ids.length?<Badge>{ids.length.toLocaleString()} linked task records</Badge>:undefined}>
   {!ids.length?<div className="panel-body">
    <p>This profile describes the source population. The selected collection has no task rows attached to this profile.</p>
    {fallback&&<Link className="button" href={href("/dataset/",{project,id:fallback.id})}>{fallback.title} <ArrowRight size={14}/></Link>}
