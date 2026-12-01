@@ -273,6 +273,39 @@ def test_only_individually_approved_visible_workspace_files_are_prepared(tmp_pat
     assert "Unselected workspace file" not in (tmp_path / "review/records.jsonl").read_text()
 
 
+@pytest.mark.parametrize("case", ["verified", "heldout", "changed_manifest", "changed_policy", "different_task"])
+def test_standalone_workspace_demo_requires_its_exact_reviewed_source(tmp_path, case):
+    from explorer_ingest.validation import swg_smoke_source
+
+    source = swg_smoke_source()
+    snapshot, selection = fixture(tmp_path)
+    task = local_row(snapshot, "toy-task-1")
+    entry = selection_row(selection, "toy-task-1")
+    origin = snapshot["origins"][f"task/{PROJECT}/toy-task-1"]
+    task_id = "unrelated-demo" if case == "different_task" else source["taskId"]
+    task.update(id=task_id, split="heldout" if case == "heldout" else None,
+                family=source["family"], environment=source["environment"],
+                seed=source["seed"], difficulty=str(source["difficulty"]),
+                workspaceDemo=dict(schemaVersion="1.0",
+                                   manifestSha256="0" * 64 if case == "changed_manifest" else origin["sha256"],
+                                   policySha256="0" * 64 if case == "changed_policy" else source["policySha256"]))
+    origin["checkout"] = source["checkout"]
+    entry["id"] = task_id
+    entry["receipt"]["sourceCheckout"] = source["checkout"]
+    snapshot.update(records=[dict(kind="task", body=task)], origins={f"task/{PROJECT}/{task_id}": origin})
+    selection.update(records=[entry], attachments=[])
+    if case != "verified":
+        with pytest.raises(ValueError, match="verified workspace demonstration"):
+            prepare(tmp_path, snapshot, selection)
+        assert not (tmp_path / "review").exists()
+        return
+    report = prepare(tmp_path, snapshot, selection)
+    assert report["workspacePreviewCount"] == 1
+    _, records, _ = validate(tmp_path / "review")
+    prepared = next(row.body for row in records if row.kind == "task")
+    assert prepared["split"] is None and prepared["workspaceDemo"] == task["workspaceDemo"]
+
+
 @pytest.mark.parametrize(("case", "message"), [
     ("heldout", "known non-held-out"),
     ("unknown_split", "known non-held-out"),

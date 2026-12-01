@@ -1,5 +1,8 @@
 name: Verify reviewer release
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -75,7 +78,7 @@ jobs:
           uv run --project ingest --locked --python 3.12 python supabase/tests/review_trace_sql.py "$sql_fixture/review" |
             docker exec -i supabase_db_environment-explorer-local psql -U postgres -d postgres -X -v ON_ERROR_STOP=1
           pnpm --filter explorer-web exec tsx --test tests/integration/study-parity.test.ts
-          for contract in review_release collection_revision; do
+          for contract in review_release research_queries collection_revision; do
             docker exec -i supabase_db_environment-explorer-local psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 < "supabase/tests/$contract.sql"
           done
           fixture="$RUNNER_TEMP/hosted-review-fixture"

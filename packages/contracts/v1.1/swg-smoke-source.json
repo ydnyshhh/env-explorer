@@ -1,0 +1,11 @@
+{
+  "checkout": "2fa215c578f84ac7b792bbbeba7451bfbfd803d9",
+  "policyPath": "src/synthetic_workspace_gym/splits/policy.py",
+  "policySha256": "269a72d15ce5d3a6e4d54edf3c928f945b2aca79adab4e2aca41cb072df69b4e",
+  "taskId": "tabular-d2-s5-77c6c9cb",
+  "family": "tabular",
+  "scenario": "monthly_segment_report",
+  "environment": "synthetic-workspace-gym:v1:monthly_segment_report",
+  "seed": 5,
+  "difficulty": 2
+}

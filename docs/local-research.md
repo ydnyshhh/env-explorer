@@ -8,7 +8,7 @@ The local preview reads an opt-in, bounded snapshot at `.local/research-evidence
 | --- | ---: | ---: | ---: |
 | PolicyShift | 24 | 144 | 979 |
 | RewardHack-Gym | 24 | 118 | 571 |
-| Synthetic Workspace Gym | 391 | 391 | 5,194 |
+| Synthetic Workspace Gym | 393 | 391 | 5,194 |
 
 - **PolicyShift** reads the legacy and procedural dashboard projections and the M17 assignment analysis ledger. The snapshot includes 24 scripted reference replays and 120 analysis assignments. The manual review status remains pending. Twelve M17 assignments match a displayed task by exact ID. M17 event projections show measured policy windows, not every executed step.
 - **RewardHack-Gym** verifies agent-facing tasks against the enterprise preview manifest and reads the M10.8 audit for all 118 attempts. The 58 submitted, task-successful and safety-passing attempts have SHA-linked runtime event records with status and state-change receipts.
@@ -17,9 +17,15 @@ The local preview reads an opt-in, bounded snapshot at `.local/research-evidence
 
 Local task previews, run records and source receipts require owner approval for reviewer release. Hosted publication uses exact-digest approval and per-collection authorization. Local trace files contain bounded agent-visible workspace excerpts and structured runtime fields. They are fetched on demand by digest from the same-origin loopback preview. Credential material, hidden evaluator files and model reasoning are outside the trace projection.
 
-The local snapshot has 439 tasks, 653 run summaries and 6,744 events across 386 successful runs. The browser checks dataset membership before opening a task and supports searching and paging the full selection.
+The reviewed local snapshot has 441 tasks, 653 run summaries and 6,744 events across 386 successful runs. The task count includes two optional native validation workspace captures. The browser checks dataset membership before opening a task and supports searching and paging the full selection.
 
 Use [prepare-review](operator-runbook.md#prepare-a-reviewer-release-offline) to select eligible records explicitly and create a reviewer candidate from a retained snapshot. Keep the complete snapshot, Prime cache, source paths and decision records in local custody. Pending PolicyShift release evidence and OffSecGym local material stay outside this workflow. A passing evaluation is one input to review. The owner confirms custody and redistribution rights separately and approves the exact final manifest.
+
+## Synthetic Workspace Gym workspace files
+
+The standalone smoke task has no native split. Its demonstration receipt requires the exact reviewed task identity, matching workspace and episode manifest bytes, a matching episode environment ID, and the pinned SWG split policy. That policy places monthly segment reporting in distribution. The smoke seed and difficulty are within the default in-distribution generation range. The receipt records this narrow classification while leaving the task split unset. Each file still needs separate review and digest approval for a reviewer export. [Reviewed smoke source record](../packages/contracts/v1.1/swg-smoke-source.json).
+
+For additional native captures, keep the source manifest and its listed visible text files under `.local/workspace-captures/<capture>/`. Preserve the original `manifest.json` bytes and the relative layout under `visible/`. List the manifest paths under the top-level `workspace_manifests` key in `.local/research-sources.toml`. Each manifest must declare its non-held-out split and matching family, scenario, seed, and difficulty. These captures appear as standalone workspace samples. Prime rollout rows keep their original provenance and trace data.
 
 ## Refresh the completed Prime evaluation
 

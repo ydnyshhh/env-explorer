@@ -14,7 +14,8 @@ from .trace_details import MAX_TRACE_BYTES, detail_manifest, parse_trace, trace_
 from .validation import (
     CHECKOUT, HEX, LOGICAL_ID, MAX_METADATA, MAX_OBJECT, SOURCE_KEY, STORAGE_CEILING, UUID_PATTERN,
     WORKSPACE_PREVIEW_SPLITS, FileDigest,
-    Strict, assert_closure, bounded, canonical, check_blob, check_workspace_preview, confined, parse_record,
+    Strict, assert_closure, bounded, canonical, check_blob, check_workspace_preview, confined,
+    eligible_workspace_demo, parse_record,
     scan, strict_json, validate, validate_payload,
 )
 
@@ -200,13 +201,16 @@ def normalize(entry, local, snapshot, selection, public, snapshot_root):
 
 def add_workspace_previews(entry, local, row, snapshot_root, blocked):
     approved = []
+    demo = local.get("workspaceDemo")
+    candidate = {**row["body"], "workspaceDemo": demo}
+    eligible_demo = eligible_workspace_demo(candidate)
     for item in entry.workspacePreviews:
         reason = item.authorization.blocked_reason()
         if reason:
             blocked[reason] += 1
             continue
-        if local.get("split") not in WORKSPACE_PREVIEW_SPLITS:
-            raise ValueError("Workspace previews require a known non-held-out source split")
+        if local.get("split") not in WORKSPACE_PREVIEW_SPLITS and not eligible_demo:
+            raise ValueError("Workspace previews require a known non-held-out split or verified workspace demonstration")
         confined(snapshot_root, item.path)
         previews = local.get("previews", [])
         if not isinstance(previews, list):
@@ -221,6 +225,8 @@ def add_workspace_previews(entry, local, row, snapshot_root, blocked):
         approved.append(preview)
     if approved:
         row["body"]["previews"] = sorted(approved, key=lambda item: item["path"])
+        if eligible_demo:
+            row["body"]["workspaceDemo"] = demo
         parse_record(row, review=True)
     return len(approved)
 

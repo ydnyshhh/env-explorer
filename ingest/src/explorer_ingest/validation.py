@@ -141,7 +141,9 @@ def record_validators(review: bool = False) -> dict:
             properties = variant["properties"]["body"]["properties"]
             if kind in LINEAGE_KINDS:
                 properties["lineage"] = lineage
-            if kind == "run":
+            if kind == "task":
+                properties["workspaceDemo"] = strict_json((root/"v1.1/workspace-demo.schema.json").read_bytes())
+            elif kind == "run":
                 properties["traceDetail"] = strict_json((root/"v1.1/trace-manifest.schema.json").read_bytes())
             elif kind == "artifact":
                 properties["traceRun"] = properties["id"]
@@ -203,9 +205,13 @@ def parse_record(value, *, review: bool = False) -> Record:
         confined(Path.cwd(),preview["path"])
         if len(preview["text"].encode())>preview["bytes"]:
             raise ValueError("Preview exceeds its declared bytes")
+    if review and "workspaceDemo" in body and (not body.get("previews") or not eligible_workspace_demo(body)):
+        raise ValueError("Workspace demonstration receipt does not match the approved task source")
     if review and body.get("previews"):
-        if body.get("project") != "synthetic-workspace-gym" or body.get("split") not in WORKSPACE_PREVIEW_SPLITS:
-            raise ValueError("Workspace previews require a known non-held-out Synthetic Workspace Gym task")
+        if body.get("project") != "synthetic-workspace-gym" or (
+            body.get("split") not in WORKSPACE_PREVIEW_SPLITS and not eligible_workspace_demo(body)
+        ):
+            raise ValueError("Workspace previews require a known non-held-out split or verified workspace demonstration")
         if len({preview["path"].casefold() for preview in body["previews"]}) != len(body["previews"]):
             raise ValueError("Workspace preview paths must be unique")
         for preview in body["previews"]:
@@ -289,6 +295,31 @@ PRIVATE_PREVIEW_PATH = re.compile(
     r"(?:^|[/_.-])(?:hidden|private|trusted|reviewer|reference|answers?|solutions?|"
     r"expected|golden?|oracle|graders?|evaluators?|secrets?|held[-_]?out)(?=$|[/_.-])", re.I,
 )
+
+
+@lru_cache
+def swg_smoke_source():
+    return strict_json((ROOT/"packages/contracts/v1.1/swg-smoke-source.json").read_bytes())
+
+
+def eligible_workspace_demo(body):
+    proof = body.get("workspaceDemo")
+    lineage = body.get("lineage")
+    if not isinstance(proof, dict) or not isinstance(lineage, dict):
+        return False
+    source = swg_smoke_source()
+    return (
+        body.get("project") == "synthetic-workspace-gym"
+        and body.get("id") == source["taskId"]
+        and body.get("environment") == source["environment"]
+        and body.get("family") == source["family"]
+        and body.get("seed") == source["seed"]
+        and body.get("difficulty") == str(source["difficulty"])
+        and body.get("split") is None
+        and lineage.get("sourceCheckout") == source["checkout"]
+        and proof == dict(schemaVersion="1.0", manifestSha256=lineage.get("artifactSha256"),
+                          policySha256=source["policySha256"])
+    )
 
 
 def check_workspace_preview(preview):

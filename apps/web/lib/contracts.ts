@@ -48,6 +48,7 @@ export const reviewLineage=z.strictObject({
 export type ReviewLineage=z.infer<typeof reviewLineage>;
 export const legacySchemas={project,environment,study,dataset,graph,task,run,event,artifact};
 const lineage={lineage:reviewLineage.optional()};
+export const workspaceDemo=z.strictObject({schemaVersion:z.literal("1.0"),manifestSha256:sha256,policySha256:sha256});
 export const TRACE_BYTES_MAX=2_000_000;
 export const TRACE_EVENT_MAX=500;
 const traceSequence=z.number().int().min(0).max(999_999_999);
@@ -89,7 +90,7 @@ export const reviewTraceBundle=z.strictObject({
  });
 });
 export const schemas={...legacySchemas,study:study.extend(lineage),dataset:dataset.extend(lineage),
- task:task.extend(lineage),run:run.extend({...lineage,traceDetail:reviewTraceManifest.optional()}),
+ task:task.extend({...lineage,workspaceDemo:workspaceDemo.optional()}),run:run.extend({...lineage,traceDetail:reviewTraceManifest.optional()}),
  event:event.extend(lineage),artifact:artifact.extend({...lineage,traceRun:id.optional()})};
 export type Kind=keyof typeof schemas;
 export type RecordMap = { [K in Kind]: z.infer<(typeof schemas)[K]> & (K extends "task"?{previewCount?:number}:unknown) };

@@ -57,19 +57,23 @@ test("command palette, themes and sidebar preferences work by keyboard and persi
 });
 
 test("local index exposes the three checkout projections and keeps direct snapshot navigation private",async({page,request})=>{
+ const loaded=page.waitForResponse(response=>new URL(response.url()).pathname==="/__local/evidence"&&response.ok());
  await page.goto("/");
+ const snapshot=await (await loaded).json() as {records:{kind:string}[]};
+ const tasks=snapshot.records.filter(record=>record.kind==="task").length;
+ const runs=snapshot.records.filter(record=>record.kind==="run").length;
  await expect(page.getByRole("heading",{name:"Environment Explorer",exact:true})).toBeVisible();
  const summary=page.getByLabel("Collection summary");
- await expect(summary).toContainText("439");
- await expect(summary).toContainText("653");
+ await expect(summary).toContainText(String(tasks));
+ await expect(summary).toContainText(String(runs));
  await expect(page.getByText("Local evidence connected")).toBeVisible();
  const direct=await request.get("/__local/evidence");
  expect(direct.status()).toBe(403);
  await page.getByRole("link",{name:"Explore task samples"}).click();
  await expect(page.getByRole("table",{name:"Task samples"})).toBeVisible();
- await expect(page.getByText("1–25 of 439 records")).toBeVisible();
+ await expect(page.getByText(`1–25 of ${tasks} records`)).toBeVisible();
  await page.getByRole("button",{name:"Next page"}).click();
- await expect(page.getByText("26–50 of 439 records")).toBeVisible();
+ await expect(page.getByText(`26–50 of ${tasks} records`)).toBeVisible();
 });
 
 test("one real SWG workspace opens its recorded run, trace, and local receipt",async({page})=>{
@@ -79,12 +83,29 @@ test("one real SWG workspace opens its recorded run, trace, and local receipt",a
  await expect(page.getByRole("button",{name:"Copied",exact:true})).toBeVisible();
  expect(await page.evaluate(()=>navigator.clipboard.readText())).toBe("tabular-d2-s5-77c6c9cb");
  await expect(page.getByRole("heading",{name:"Visible workspace files"})).toBeVisible();
+ await expect(page.getByText("Standalone demonstration",{exact:true})).toBeVisible();
  await expect(page.getByRole("button",{name:"data/orders.csv"})).toBeVisible();
  await expect(page.getByRole("heading",{name:"Local source receipt"})).toBeVisible();
  await page.getByRole("link",{name:/Monthly report.*recorded smoke test/}).click();
  await expect(page.getByRole("heading",{name:"Recorded trace replay"})).toBeVisible();
  await expect(page.getByLabel("Recorded events")).toBeVisible();
  await expect(page.getByRole("heading",{name:"Run measurements"})).toBeVisible();
+});
+
+test("configured SWG captures open with their native split and visible preview files",async({page})=>{
+ const loaded=page.waitForResponse(response=>new URL(response.url()).pathname==="/__local/evidence"&&response.ok());
+ await page.goto("/samples/?project=synthetic-workspace-gym");
+ const snapshot=await (await loaded).json() as {records:{kind:string;body:{id:string;project:string;split:string;previews?:unknown[]}}[]};
+ const captures=snapshot.records.filter(({kind,body})=>kind==="task"&&body.id.startsWith("workspace-capture-"));
+ test.skip(captures.length===0,"No optional workspace captures configured.");
+ for(const {body} of captures.slice(0,2)){
+  expect(["train","validation","test"]).toContain(body.split);
+  const params=new URLSearchParams({project:body.project,id:body.id});
+  await page.goto("/task/?"+params);
+  await expect(page.getByRole("heading",{name:"Visible workspace files"})).toBeVisible();
+  await expect(page.getByRole("navigation",{name:"Approved files"}).getByRole("button")).toHaveCount(body.previews!.length);
+  await expect(page.getByText("Standalone demonstration",{exact:true})).toHaveCount(0);
+ }
 });
 
 test("PolicyShift triplets, RewardHack audit and walkthrough component details are accessible",async({page})=>{

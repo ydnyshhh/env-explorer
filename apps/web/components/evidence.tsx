@@ -112,7 +112,7 @@ export function TaskDetail({project,id}:{project?:Slug;id:string|null}){
  {row.prompt&&<Panel title="Agent-visible instructions"><div className="panel-body"><TechnicalBlock value={row.prompt} label="instructions"/></div></Panel>}
  {row.observation&&<Panel title="Initial observation"><div className="panel-body"><TechnicalBlock value={row.observation} label="initial observation"/></div></Panel>}
  <Panel title="Evaluation overview"><div className="panel-body"><p>{row.evaluation}</p></div></Panel>
- {row.previews.length>0?<FilePreview key={row.id} files={row.previews}/>:<Panel title="Workspace access"><div className="panel-body"><p>This task record includes instructions and task metadata. Its source projection supplies no separate workspace files.</p><Link className="quiet-link" href={href("/internals/",{project:row.project,env:row.environment})}>See the documented workspace structure <ArrowRight size={14}/></Link></div></Panel>}
+ {row.previews.length>0?<FilePreview key={row.id} files={row.previews} demonstration={!!row.workspaceDemo}/>:<Panel title="Workspace access"><div className="panel-body"><p>This task record includes instructions and task metadata. Its source projection supplies no separate workspace files.</p><Link className="quiet-link" href={href("/internals/",{project:row.project,env:row.environment})}>See the documented workspace structure <ArrowRight size={14}/></Link></div></Panel>}
  {!!row.artifactIds.length&&<ArtifactList project={row.project} ids={row.artifactIds}/>}
  <TaskRuns task={row}/>
  {row.project==="policy-shift"&&row.group&&<div><Link className="button" href={href("/compare/",{project:row.project,group:row.group,version:row.version})}>Compare matched variants</Link></div>}
@@ -131,11 +131,11 @@ function TaskRuns({task}:{task:Task}){
  return <Panel title="Related recorded runs">{data.error?<Problem text={data.error}/>:!data.value?<Loading/>:data.value.rows.length?<div className="research-list">{data.value.rows.map(run=><Link className="study-row" key={run.id} href={href("/run/",{project:run.project,id:run.id})}><Activity size={15}/><span><strong>{run.title}</strong><small>{run.status}</small></span><ArrowRight size={15}/></Link>)}</div>:<Empty title="No linked runs for this task"/>}
  {data.value&&data.value.count>25&&<Pager page={page} count={data.value.count} size={25} onPage={p=>change({runs:p})}/>}</Panel>;
 }
-function FilePreview({files}:{files:Task["previews"]}){
+function FilePreview({files,demonstration}:{files:Task["previews"];demonstration:boolean}){
  const [index,setIndex]=useState(0),[editor,setEditor]=useState(false);
  const f=files[index];
  const shown=new TextEncoder().encode(f.text).length;
- return <Panel title="Visible workspace files"><div className="panel-body file-grid"><nav className="file-list" aria-label="Approved files">{files.map((f,i)=><button className="button" key={f.path} aria-pressed={index===i} onClick={()=>{setIndex(i);setEditor(false);}}><FileText size={14}/><code>{f.path}</code></button>)}</nav>
+ return <Panel title="Visible workspace files" aside={demonstration?<Badge>Standalone demonstration</Badge>:undefined}><div className="panel-body file-grid"><nav className="file-list" aria-label="Approved files">{files.map((f,i)=><button className="button" key={f.path} aria-pressed={index===i} onClick={()=>{setIndex(i);setEditor(false);}}><FileText size={14}/><code>{f.path}</code></button>)}</nav>
  <div className="panel-body"><p className="meta">{shown.toLocaleString()} of {f.bytes.toLocaleString()} bytes available{shown<f.bytes?" · truncated":""}</p>
  <div><button className="button" onClick={()=>setEditor(!editor)}>{editor?"Plain text view":"Open searchable editor"}</button></div>
  {editor?<CodePreview text={f.text}/>:<TechnicalBlock key={f.path} value={f.text} label={f.path} path={f.path}/>}</div></div></Panel>;
