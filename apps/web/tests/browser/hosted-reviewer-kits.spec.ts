@@ -2,7 +2,8 @@ import {expect,test} from "@playwright/test";
 import {unzipSync} from "fflate";
 import {readFile,writeFile} from "node:fs/promises";
 import {resolve} from "node:path";
-import {prepareHostedFixture} from "./hosted-fixture";
+import {createHostedShareLink,prepareHostedFixture} from "./hosted-fixture";
+import {assertTraceScenario,tracePath} from "./trace-scenarios";
 
 const dataset="toy-dataset",project="synthetic-workspace-gym";
 const kitPath=`/reviewer-kits/?project=${project}&dataset=${dataset}&kit=format-demo`;
@@ -19,6 +20,8 @@ test("authorized reviewer walks from environment to verified kit and local repro
  const allowedOrigins=[origin,api],member=await createReviewer(),unassigned=await createReviewer(false);
  const other=await browser.newPage({baseURL});
  const qaPage=await browser.newPage({baseURL});
+ const guest=await browser.newPage({baseURL});
+ const share=createHostedShareLink();
  const manifest=JSON.parse(await readFile(resolve(fixture,"kit-candidate","manifest.json"),"utf8"));
  const approvedMember=manifest.entries.find((entry:{path:string})=>entry.path===sampleFile);
  const memberRow=file.payload.find((row:{kind:string;key:string})=>row.kind==="artifact"&&row.key===approvedMember.artifactId);
@@ -29,7 +32,7 @@ test("authorized reviewer walks from environment to verified kit and local repro
  const memberRequest=(url:URL)=>url.origin===api&&url.pathname.startsWith("/storage/v1/")&&decodeURIComponent(url.pathname).endsWith(memberRow.body.objectPath);
 
  try{
-  for(const target of [page,other,qaPage])await target.route("**/*",route=>allowedOrigins.includes(new URL(route.request().url()).origin)?route.continue():route.abort());
+  for(const target of [page,other,qaPage,guest])await target.route("**/*",route=>allowedOrigins.includes(new URL(route.request().url()).origin)?route.continue():route.abort());
   await page.goto(kitPath);
   await expect(page.getByRole("heading",{name:"Reviewer sign-in"})).toBeVisible();
   expect(new URL(page.url()).searchParams.get("next")).toBe(kitPath);
@@ -42,6 +45,18 @@ test("authorized reviewer walks from environment to verified kit and local repro
   for(const artifact of [indexRow,qaRow,memberRow]){
    expect((await unassigned.member.storage.from("research-artifacts").download(artifact.body.objectPath)).error).toBeTruthy();
   }
+
+  await guest.goto(share.path);
+  await expect(guest.getByRole("heading",{name:"Reviewer collection",exact:true})).toBeVisible();
+  await guest.goto(tracePath);
+  await assertTraceScenario(guest);
+  await guest.goto(`/quality/?project=${project}&dataset=${dataset}&task=toy-task-1&qa=${qaRow.key}`);
+  await expect(guest.getByRole("link",{name:"Synthetic reference qualification"})).toBeVisible();
+  await guest.goto(kitPath);
+  const [guestDownload]=await Promise.all([guest.waitForEvent("download"),guest.getByRole("button",{name:"Download kit (.zip)",exact:true}).click()]);
+  const guestArchive=unzipSync(await readFile((await guestDownload.path())!));
+  expect(Buffer.from(guestArchive["manifest.json"])).toEqual(indexBytes);
+  expect(Buffer.from(guestArchive[sampleFile]).toString("utf8")).toBe("Sample heading\n");
 
   await member.inject(page);
   await page.goto(`/environment/?project=${project}&env=${encodeURIComponent(environment)}`);
@@ -169,6 +184,8 @@ test("authorized reviewer walks from environment to verified kit and local repro
   await expect(qaPage.getByRole("heading",{name:"Quality and qualification"})).toBeVisible();
   await expect(qaPage.getByRole("link",{name:"Synthetic reference qualification"})).toHaveCount(0);
  }finally{
+  share.revoke();
+  await guest.close();
   await other.close();
   await qaPage.close();
   await admin.auth.admin.deleteUser(member.id);

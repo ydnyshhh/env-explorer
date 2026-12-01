@@ -92,8 +92,27 @@ Configure reviewer sign-in in the same environment:
 1. In the Supabase dashboard, open **Authentication → Sign In / Providers → GitHub**. Copy the displayed Supabase callback URL, normally `https://SUPABASE_PROJECT_REF.supabase.co/auth/v1/callback`.
 2. In GitHub **Settings → Developer settings → OAuth Apps**, register a dedicated GitHub OAuth app. Use the actual stable Pages origin as **Homepage URL** and the callback copied from Supabase as **Authorization callback URL**. The owner enters the GitHub client ID and secret in the GitHub provider settings in Supabase. [GitHub OAuth Apps settings](https://github.com/settings/developers) · [Supabase GitHub sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-github)
 3. In Supabase **Authentication → URL Configuration**, set **Site URL** to the actual Pages origin and add the exact **Redirect URL** `https://ACTUAL_PAGES_HOST/auth/callback/`, with the trailing slash. Keep the production redirect allowlist limited to the exact production callback. Use the separate staging settings for previews and tests. [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
-4. Enable first-time GitHub Auth user creation if the owner uses self-service entry. Each new identity remains unassigned until the owner verifies it and grants access. Leave anonymous sign-in disabled. If registration will close after onboarding, document how the owner onboards future reviewers.
+4. Enable first-time GitHub Auth user creation if the owner uses self-service entry. Each new identity remains unassigned until the owner verifies it and grants access. Enable anonymous sign-in only for the approved reviewer link flow below. If registration will close after onboarding, document how the owner onboards future reviewers.
 5. In the same tab where sign-in started, verify actual GitHub OAuth, app callback and return to the requested route. The app uses PKCE and validates the return path. Test an exact approved task or kit deep link, `/share/review/`, cancellation and a supplied external return URL. Record outcomes without copying codes, tokens, cookies or personal claims.
+
+### Reviewer share links
+
+Use a reviewer link to open the full approved collection in a new browser without a GitHub account. Anyone who receives or is forwarded the link can read and download the collection’s released evidence while the link is valid. Get approval for that audience and the exact collection contents before issuing or sharing the link.
+
+Apply the reviewer links migration to the approved project and enable **Allow anonymous sign-ins** in that project’s Supabase authentication settings. Anonymous sessions by themselves have no collection access. Leave Auth rate limits in place. The static frontend exchanges the link for access tied to the current Supabase session. Existing GitHub grants use the same record and Storage policies. [Supabase anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous)
+
+Generate the token in a private owner shell with `node -e "const c=require('node:crypto'); const t=c.randomBytes(32).toString('hex'); console.log(t); console.log(c.createHash('sha256').update(t).digest('hex'))"`. The first line is the token and the second is the digest. Save the digest and an exact future expiry in the admin SQL editor after the target, evidence and audience are approved.
+
+```sql
+insert into explorer_private.reviewer_links(collection_id,token_sha256,expires_at)
+select id,decode('<TOKEN_SHA256>','hex'),'<EXACT_FUTURE_UTC_EXPIRY>'::timestamptz
+from public.collections where slug='arim-labs' and enabled
+returning id,expires_at;
+```
+
+Confirm the insert returned one link ID before sharing `https://<APPROVED_HOST>/share/review/#access=<TOKEN>`. Store the link in a private place. Keep the link ID and expiry in the deployment receipt and keep the token out of receipts, logs and commits. Review additional release batches against the audience of every active link before adding them to the collection.
+
+Verify the link in a fresh browser profile, open a sample and a recorded run, and verify an exact downloadable file. Check that a bare URL and a revoked or expired link leave an unassigned browser without access. Revoke an issued link by setting `revoked_at=now()` on its exact `id` in `explorer_private.reviewer_links`. Then verify that open sessions lose collection and Storage access. Previously downloaded copies stay with their recipients.
 
 ## P4 and P5 · Prepare, approve and verify exact exports
 

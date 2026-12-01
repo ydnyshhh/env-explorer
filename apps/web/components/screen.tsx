@@ -30,21 +30,25 @@ const StudyDetail=dynamic(()=>import("./studies").then(m=>m.StudyDetail),{loadin
 type View="home"|"project"|"environment"|"samples"|"task"|"internals"|"experiments"|"experiment"|"runs"|"run"|"datasets"|"dataset"|"compare"|"capabilities"|"quality"|"kits"|"reproduce"|"methodology"|"share"|"login"|"callback";
 const titles:Partial<Record<View,string>>={home:"Index",environment:"Environment",samples:"Samples",task:"Task",internals:"Internals",experiments:"Experiments",experiment:"Study",runs:"Runs",run:"Recorded run",datasets:"Datasets",dataset:"Dataset",compare:"Compare",capabilities:"Capabilities",quality:"Quality reports",kits:"Sample kits",reproduce:"Reproduce locally",methodology:"Methodology",share:reviewerCollectionTitle,login:"Sign in",callback:"Authentication"};
 const requestAccess="Send your GitHub username to the collection owner so they can verify your identity and grant access.";
+const unavailableLink="Open the original link again or ask the collection owner for a new one.";
 export function Screen(props:{view:View;project?:Slug}){
  return <Suspense fallback={<main className="standalone"><Loading/></main>}><PageScreen {...props}/></Suspense>;
 }
 function PageScreen({view,project:given}:{view:View;project?:Slug}){
  const q=useSearchParams(),path=usePathname(),router=useRouter();
- const {access,session}=useResearch();
+ const {access,session,shareLinkUnavailable}=useResearch();
  const project=given??asSlug(q.get("project"));
  const id=q.get("id");
  const next=safeNext(path+(q.size?"?"+q.toString():""));
  const gated=!["login","callback","methodology"].includes(view);
  const scopedIndex=["capabilities","quality","kits","reproduce"].includes(view);
- useEffect(()=>{if(gated&&access==="anonymous")router.replace(href("/login/",{next}));},[access,gated,next,router]);
+ const failedShareLink=view==="share"&&shareLinkUnavailable&&access!=="authorized";
+ useEffect(()=>{if(gated&&access==="anonymous"&&!failedShareLink)router.replace(href("/login/",{next}));},[access,failedShareLink,gated,next,router]);
  let page;
- if(gated&&(access==="loading"||access==="anonymous"))page=<Loading/>;
+ if(failedShareLink)page=<Empty title="Reviewer link unavailable" text={unavailableLink}/>;
+ else if(gated&&(access==="loading"||access==="anonymous"))page=<Loading/>;
  else if(gated&&access==="error")page=<Problem text="Collection access could not be verified. Reconnect or reload to try again."/>;
+ else if(gated&&access==="denied"&&session?.user.is_anonymous)page=<Empty title="Reviewer link unavailable" text={unavailableLink}/>;
  else if(gated&&access==="denied")page=<Empty title="Access has not been granted" text={requestAccess}/>;
  else if(view==="share"&&access==="local")page=<><Heading title={reviewerCollectionTitle} description="Private reviewer entry point"/><Empty title="Hosted reviewer access is unavailable in local mode" text="Use the research index to browse the public source inventory on this device." back="/"/></>;
  else if(!scopedIndex&&q.has("project")&&!project&&gated)page=<Empty title="Entry unavailable" back="/"/>;
@@ -68,12 +72,12 @@ function PageScreen({view,project:given}:{view:View;project?:Slug}){
   case "kits":page=<ReviewerKits/>;break;
   case "reproduce":page=<ReproductionGuides/>;break;
   case "methodology":page=<Methodology/>;break;
-  case "login":page=<Login next={safeNext(q.get("next"))} signedIn={!!session} denied={access==="denied"}/>;break;
+  case "login":page=<Login next={safeNext(q.get("next"))} signedIn={!!session} guest={!!session?.user.is_anonymous} denied={access==="denied"}/>;break;
   case "callback":page=<Callback/>;break;
  }
  return <Shell project={scopedIndex?undefined:project} crumb={titles[view]} reviewerScoped={scopedIndex&&access!=="local"}>{page}</Shell>;
 }
-function Login({next,signedIn,denied}:{next:string;signedIn:boolean;denied:boolean}){
+function Login({next,signedIn,guest,denied}:{next:string;signedIn:boolean;guest:boolean;denied:boolean}){
  const [message,setMessage]=useState("");
  const [busy,setBusy]=useState(false);
  const db=getClient();
@@ -89,8 +93,8 @@ function Login({next,signedIn,denied}:{next:string;signedIn:boolean;denied:boole
   }
   setMessage("Unable to start GitHub sign-in. Try again or contact the collection owner.");setBusy(false);
  }
- return <><Heading title="Reviewer sign-in" description="Sign in with your GitHub account."/><Panel title="Collection access"><div className="panel-body"><LockKeyhole size={21}/>
- {!db?<p>This local build reads the public source catalog. The hosted collection requires a configured Supabase instance.</p>:denied?<p>{requestAccess}</p>:
+ return <><Heading title="Reviewer sign-in" description="Open a reviewer link or sign in with your GitHub account."/><Panel title="Collection access"><div className="panel-body"><LockKeyhole size={21}/>
+ {!db?<p>This local build reads the public source catalog. The hosted collection requires a configured Supabase instance.</p>:denied?<p>{guest?unavailableLink:requestAccess}</p>:
   signedIn?<Link className="button" href={next}>Continue to collection</Link>:<><p>GitHub sign-in verifies your identity. The collection owner grants reviewer access separately.</p><div><button disabled={busy} className="button primary" onClick={signIn}><Github size={16}/> {busy?"Opening GitHub…":"Continue with GitHub"}</button></div></>}
  {message&&<Problem text={message}/>}</div></Panel></>;
 }
@@ -118,6 +122,6 @@ function Methodology(){
  const [message,setMessage]=useState("");
  return <><Heading title="Methodology" description="How to interpret source provenance, evaluator outcomes and collection coverage."/>
  <div className="overview-grid"><Panel title="Evidence types"><div className="panel-body"><p><strong>Public aggregate</strong> summarizes a documented experiment at its reported denominator.</p><p><strong>Scripted fixture</strong> documents offline qualification by a scripted policy.</p><p><strong>Recorded run</strong> is an individually authorized, source-derived run projection.</p></div></Panel><Panel title="Interpretation"><div className="panel-body"><p>Every source citation points to a repository revision when project metadata is present. Missing evidence is shown explicitly. Metric units, evaluation protocol and eligibility vary by study.</p><p>Architecture walkthroughs explain documented boundaries and use explanatory step timing.</p></div></Panel></div>
- <Panel title="Access boundary"><div className="panel-body"><p>Hosted access requires a current reviewer membership and an explicit grant to each committed record. A shared link opens the sign-in path. Downloaded copies persist on the recipient’s device.</p></div></Panel>
+ <Panel title="Access boundary"><div className="panel-body"><p>A valid reviewer link opens the approved collection without GitHub sign-in. The owner can also grant access to a signed-in reviewer. Downloaded copies persist on the recipient’s device.</p></div></Panel>
  {access==="local"&&<Panel title="Offline review"><div className="panel-body"><div className="notice"><Info size={16}/><p>Open an owner-approved metadata export. The file stays in browser memory for this session.</p></div><label className="field">Approved metadata JSON<input aria-label="Approved metadata JSON" type="file" accept=".json,application/json" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;try{await loadOffline(file);setMessage("Approved metadata loaded for this session.");}catch{setMessage("Could not load the file. Check the versioned offline export format.");}e.target.value="";}}/></label>{message&&<p role="status">{message}</p>}{offline&&<div><button className="button" onClick={()=>{clearOffline();setMessage("Offline metadata cleared.");}}>Clear offline metadata</button></div>}</div></Panel>}</>;
 }

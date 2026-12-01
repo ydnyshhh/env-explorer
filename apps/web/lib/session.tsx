@@ -1,7 +1,8 @@
 "use client";
 import {createClient,type Session,type SupabaseClient} from "@supabase/supabase-js";
-import {createContext,useContext,useEffect,useMemo,useState,type ReactNode} from "react";
+import {createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from "react";
 import {hosted,LocalDataSource,SupabaseResearchDataSource,type ResearchDataSource} from "./data";
+import {reviewerCollectionPath} from "./routing";
 
 let client:SupabaseClient|undefined;
 export function getClient(){
@@ -10,8 +11,21 @@ export function getClient(){
 }
 type Access="loading"|"local"|"anonymous"|"denied"|"authorized"|"error";
 type CollectionScope={id:string;revision:number;reviewer:string};
-const Context=createContext<{access:Access;session:Session|null;source:ResearchDataSource|null;collectionId?:string;offline:boolean;localResearch:boolean;localError:boolean;loadOffline:(file:File)=>Promise<void>;clearOffline:()=>void}>({access:"loading",session:null,source:null,offline:false,localResearch:false,localError:false,loadOffline:async()=>{},clearOffline:()=>{}});
+const Context=createContext<{access:Access;session:Session|null;source:ResearchDataSource|null;collectionId?:string;shareLinkUnavailable:boolean;offline:boolean;localResearch:boolean;localError:boolean;loadOffline:(file:File)=>Promise<void>;clearOffline:()=>void}>({access:"loading",session:null,source:null,shareLinkUnavailable:false,offline:false,localResearch:false,localError:false,loadOffline:async()=>{},clearOffline:()=>{}});
 export const useResearch=()=>useContext(Context);
+
+async function redeemShareLink(db:SupabaseClient,token:string){
+ if(!/^[a-f0-9]{64}$/.test(token))return false;
+ const existing=await db.auth.getSession();
+ if(existing.error)return false;
+ if(!existing.data.session){
+  const guest=await db.auth.signInAnonymously();
+  if(guest.error||!guest.data.session)return false;
+ }
+ const {data,error}=await db.rpc("explorer_redeem_reviewer_link",{link_token:token});
+ return !error&&data===true;
+}
+
 export function ResearchProvider({children}:{children:ReactNode}){
  const [session,setSession]=useState<Session|null>(null);
  const [access,setAccess]=useState<Access>("loading");
@@ -20,6 +34,8 @@ export function ResearchProvider({children}:{children:ReactNode}){
  const [offline,setOffline]=useState<LocalDataSource|null>(null);
  const [localResearch,setLocalResearch]=useState(false);
  const [localError,setLocalError]=useState(false);
+ const [shareLinkUnavailable,setShareLinkUnavailable]=useState(false);
+ const linkAttempt=useRef<Promise<boolean>|null>(null);
  useEffect(()=>{
   let current=true;
   let sequence=0;
@@ -73,9 +89,37 @@ export function ResearchProvider({children}:{children:ReactNode}){
     if(current&&request===sequence)disconnected();
    }
   };
-  const {data:{subscription}}=db.auth.onAuthStateChange((_event,next)=>{setTimeout(()=>void refresh(next),0);});
+  let redeeming=false;
+  const openShareLink=()=>{
+   const {pathname,search,hash}=window.location;
+   if(pathname===reviewerCollectionPath&&hash.startsWith("#access=")){
+    window.history.replaceState(window.history.state,"",pathname+search);
+    linkAttempt.current=redeemShareLink(db,hash.slice("#access=".length)).catch(()=>false);
+   }
+   const attempt=linkAttempt.current;
+   if(!attempt)return;
+   redeeming=true;
+   sequence++;
+   membershipRequest?.abort();
+   setScope(null);
+   setAccess("loading");
+   setShareLinkUnavailable(false);
+   void attempt.then(async accepted=>{
+    const next=await db.auth.getSession().catch(()=>null);
+    if(!current||linkAttempt.current!==attempt)return;
+    linkAttempt.current=null;
+    redeeming=false;
+    setShareLinkUnavailable(!accepted);
+    await refresh(next?.data.session??null,true);
+   });
+  };
+  openShareLink();
+  window.addEventListener("hashchange",openShareLink);
+  const {data:{subscription}}=db.auth.onAuthStateChange((_event,next)=>{
+   if(!redeeming)setTimeout(()=>{if(!redeeming)void refresh(next);},0);
+  });
   const check=()=>{
-   if(document.visibilityState!=="visible")return;
+   if(redeeming||document.visibilityState!=="visible")return;
    const checkSequence=sequence;
    void db.auth.getSession().then(({data,error})=>{
     if(!current||checkSequence!==sequence)return;
@@ -90,6 +134,7 @@ export function ResearchProvider({children}:{children:ReactNode}){
   document.addEventListener("visibilitychange",check);
   return ()=>{
    current=false;membershipRequest?.abort();subscription.unsubscribe();window.clearInterval(interval);
+   window.removeEventListener("hashchange",openShareLink);
    window.removeEventListener("focus",check);window.removeEventListener("online",check);window.removeEventListener("offline",disconnected);
    document.removeEventListener("visibilitychange",check);
   };
@@ -101,7 +146,7 @@ export function ResearchProvider({children}:{children:ReactNode}){
   return collection&&reviewer&&Number.isSafeInteger(releaseRevision)
    ?new SupabaseResearchDataSource(db,collection):null;
  },[collection,releaseRevision,reviewer,offline,local]);
- const value={access,session,source,collectionId:collection,localResearch,localError,offline:!!offline,clearOffline:()=>setOffline(null),loadOffline:async(file:File)=>{
+ const value={access,session,source,collectionId:collection,shareLinkUnavailable,localResearch,localError,offline:!!offline,clearOffline:()=>setOffline(null),loadOffline:async(file:File)=>{
   if(hosted||!local)throw new Error("Offline loading is available only in the local build.");
   if(file.size>10_000_000)throw new Error("Offline metadata exceeds the 10 MB browser limit.");
   setOffline(LocalDataSource.fromFile(JSON.parse(await file.text()),local));

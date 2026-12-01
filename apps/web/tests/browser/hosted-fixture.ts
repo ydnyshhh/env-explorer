@@ -1,12 +1,28 @@
 import {createClient} from "@supabase/supabase-js";
 import type {Page} from "@playwright/test";
 import {spawnSync} from "node:child_process";
-import {randomUUID} from "node:crypto";
+import {createHash,randomBytes,randomUUID} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import {resolve} from "node:path";
 
 const collection="arim-labs";
 const auth={persistSession:false,autoRefreshToken:false};
+
+export function createHostedShareLink(expired=false){
+ const api=process.env.EXPLORER_TEST_API_URL??"";
+ if(!/^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/.test(api))throw new Error("Use the disposable local API.");
+ const container=process.env.EXPLORER_TEST_PG_CONTAINER??"supabase_db_environment-explorer-local";
+ const id=randomUUID(),token=randomBytes(32).toString("hex");
+ const digest=createHash("sha256").update(token).digest("hex");
+ function sql(input:string){
+  const result=spawnSync("docker",["exec","-i",container,"psql","-U","postgres","-d","postgres","-q","-v","ON_ERROR_STOP=1"],{input,encoding:"utf8"});
+  if(result.status!==0)throw new Error("Disposable share link setup failed. "+result.stderr);
+ }
+ sql(`insert into explorer_private.reviewer_links(id,collection_id,token_sha256,expires_at)
+  select '${id}',id,decode('${digest}','hex'),now()+interval '${expired?"-1 minute":"10 minutes"}'
+  from public.collections where slug='${collection}';`);
+ return {path:"/share/review/#access="+token,revoke:()=>sql(`update explorer_private.reviewer_links set revoked_at=now() where id='${id}';`)};
+}
 
 export async function prepareHostedFixture(directory:string){
  const api=process.env.EXPLORER_TEST_API_URL??"";

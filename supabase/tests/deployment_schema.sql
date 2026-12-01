@@ -14,6 +14,12 @@ begin
     end if;
   end loop;
 
+  rpc := to_regprocedure('public.explorer_redeem_reviewer_link(text)');
+  if rpc is null or not has_function_privilege('authenticated',rpc,'EXECUTE')
+     or has_function_privilege('anon',rpc,'EXECUTE') then
+    raise exception 'Reviewer link redemption privileges differ from the migration';
+  end if;
+
   foreach relation in array array[
     to_regclass('public.collections'), to_regclass('public.research_records'), to_regclass('public.research_environment_runs')
   ] loop
@@ -60,7 +66,8 @@ begin
     to_regclass('explorer_private.batch_items'), to_regclass('explorer_private.record_links'),
     to_regclass('explorer_private.record_audit'), to_regclass('explorer_private.access_audit'),
     to_regclass('explorer_private.review_snapshots'), to_regclass('explorer_private.review_artifact_receipts'),
-    to_regclass('explorer_private.review_corrections')
+    to_regclass('explorer_private.review_corrections'), to_regclass('explorer_private.reviewer_links'),
+    to_regclass('explorer_private.reviewer_link_sessions')
   ] loop
     if relation is null or exists (
       select from (values ('anon'),('authenticated')) as roles(role_name)

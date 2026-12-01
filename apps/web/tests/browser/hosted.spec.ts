@@ -4,6 +4,7 @@ import {randomUUID,createHash} from "node:crypto";
 import {spawnSync} from "node:child_process";
 import {readFile} from "node:fs/promises";
 import type {Session} from "@supabase/supabase-js";
+import {createHostedShareLink} from "./hosted-fixture";
 
 const api=process.env.EXPLORER_TEST_API_URL??"";
 const service=process.env.EXPLORER_TEST_SERVICE_KEY??"";
@@ -59,6 +60,7 @@ test("hosted access, exact download, disconnect and active record revocation",as
  ];
  const {error:pub}=await admin.rpc("explorer_publish",{collection_slug:"arim-labs",manifest_digest:sha(fixtureId),manifest_body:{schemaVersion:"1.0",collection:"arim-labs"},payload:rows});
  expect(pub).toBeNull();
+ const share=createHostedShareLink(),expiredShare=createHostedShareLink(true);
 
  const external=await browser.newPage();
  const denied=await browser.newPage(),member=await browser.newPage({acceptDownloads:true});
@@ -82,6 +84,30 @@ test("hosted access, exact download, disconnect and active record revocation",as
  await denied.goto("/login/");
  await expect(enrollment).toBeVisible();
  await expect(denied.getByRole("button",{name:"Continue with GitHub"})).toHaveCount(0);
+
+ await external.goto(expiredShare.path);
+ await expect(external.getByRole("heading",{name:"Reviewer link unavailable"})).toBeVisible();
+ await expect(external.getByText(body.title)).toHaveCount(0);
+ await external.goto(share.path);
+ await expect(external.getByRole("link",{name:body.title,exact:true})).toBeVisible();
+ await expect(external).toHaveURL(/\/share\/review\/$/);
+ await external.reload();
+ await expect(external.getByRole("link",{name:body.title,exact:true})).toBeVisible();
+ await external.goto("/dataset/?project=policy-shift&id="+rows[1].key);
+ await expect(external.getByRole("heading",{name:"Synthetic browser dataset"})).toBeVisible();
+ const guestDownload=external.waitForEvent("download");
+ await external.getByRole("button",{name:"Download approved file"}).click();
+ const guestFile=await (await guestDownload).path();
+ expect(guestFile).not.toBeNull();
+ expect(await readFile(guestFile!)).toEqual(contents);
+ share.revoke();
+ await external.evaluate(()=>window.dispatchEvent(new Event("focus")));
+ await expect(external.getByRole("heading",{name:"Reviewer link unavailable"})).toBeVisible();
+ await expect(external.getByRole("button",{name:"Download approved file"})).toHaveCount(0);
+ await external.goto(share.path);
+ await expect(external.getByRole("heading",{name:"Reviewer link unavailable"})).toBeVisible();
+ await expect(external.getByText(body.title)).toHaveCount(0);
+
  await inject(member,permitted.session);
  await member.goto("/share/review/");
  await expect(member.getByRole("link",{name:body.title,exact:true})).toBeVisible();
