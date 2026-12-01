@@ -89,10 +89,12 @@ test("hosted access, exact download, disconnect and active record revocation",as
  await expect(external.getByRole("heading",{name:"Reviewer link unavailable"})).toBeVisible();
  await expect(external.getByText(body.title)).toHaveCount(0);
  await external.goto(share.path);
- await expect(external.getByRole("link",{name:body.title,exact:true})).toBeVisible();
+ const reviewerPath=external.getByRole("link",{name:"Explore the case studies",exact:true});
+ await expect(reviewerPath).toBeVisible();
+ await expect(external.getByRole("heading",{name:body.title,exact:true})).toBeVisible();
  await expect(external).toHaveURL(/\/share\/review\/$/);
  await external.reload();
- await expect(external.getByRole("link",{name:body.title,exact:true})).toBeVisible();
+ await expect(reviewerPath).toBeVisible();
  await external.goto("/dataset/?project=policy-shift&id="+rows[1].key);
  await expect(external.getByRole("heading",{name:"Synthetic browser dataset"})).toBeVisible();
  const guestDownload=external.waitForEvent("download");
@@ -110,7 +112,8 @@ test("hosted access, exact download, disconnect and active record revocation",as
 
  await inject(member,permitted.session);
  await member.goto("/share/review/");
- await expect(member.getByRole("link",{name:body.title,exact:true})).toBeVisible();
+ await expect(member.getByRole("link",{name:"Explore the case studies",exact:true})).toBeVisible();
+ await expect(member.getByRole("heading",{name:body.title,exact:true})).toBeVisible();
  await member.goto("/dataset/?project=policy-shift&id="+rows[1].key);
  await expect(member.getByRole("heading",{name:"Synthetic browser dataset"})).toBeVisible();
  await member.reload();
