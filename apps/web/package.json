@@ -16,6 +16,7 @@
     "@radix-ui/react-dialog": "1.1.15",
     "@supabase/supabase-js": "2.99.3",
     "@tanstack/react-table": "8.21.3",
+    "fflate": "0.8.3",
     "geist": "1.9.2",
     "lucide-react": "0.577.0",
     "monaco-editor": "0.55.1",

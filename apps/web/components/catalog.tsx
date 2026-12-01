@@ -56,6 +56,14 @@ export function Home({share=false}:{share?:boolean}){
     <div><span className="meta">{path.kind}</span><h3>{path.label}</h3><p>{path.description}</p></div><ArrowRight size={15}/>
    </Link>)}</div>
   </section>}
+  <section aria-labelledby="review-orientation">
+   <div className="section-heading"><div><h2 id="review-orientation">Review and reproduce</h2><p className="meta">Inspect source-backed quality evidence and approved samples. Run documented public demonstrations on your own machine.</p></div></div>
+   <div className="research-start">
+    <Link prefetch={false} href="/quality/"><div><h3>Quality reports</h3><p>Read the methods, tested populations and reported outcomes.</p></div><ArrowRight size={15}/></Link>
+    <Link prefetch={false} href="/reviewer-kits/"><div><h3>Sample kits</h3><p>{publicOnly?"The collection owner grants access to downloadable packages.":"Inspect packages available to the current reviewer."}</p></div><ArrowRight size={15}/></Link>
+    <Link prefetch={false} href="/reproduce/"><div><h3>Reproduce locally</h3><p>Follow source-pinned demonstrations and inspect historical evidence.</p></div><ArrowRight size={15}/></Link>
+   </div>
+  </section>
   <section className="project-section" id="projects" aria-labelledby="project-heading" tabIndex={-1}>
    <div className="section-heading"><div><h2 id="project-heading">Research projects</h2><p className="meta">Environments, evidence and pinned source revisions.</p></div>{projects.length>0&&<Link className="quiet-link" prefetch={false} href="/capabilities/">Compare environment capabilities <ArrowRight size={14}/></Link>}</div>
    {projects.length===0?<Empty title="No projects in this collection" text="Project definitions will appear when they are available to your collection."/>:
@@ -106,6 +114,8 @@ export function Project({project,tab,family}:{project:Slug;tab:string;family?:st
     <Facts items={[["Agent receives",inputs],["Expected output",submission],["Independent evaluation",evaluation]]}/>
     <Link className="quiet-link" href={href("/internals/",{project})}>Explore internals <ArrowRight size={15}/></Link>
     <Link className="quiet-link" prefetch={false} href={href("/capabilities/",{project})}>Compare project capabilities <ArrowRight size={15}/></Link>
+    <Link className="quiet-link" prefetch={false} href={href("/quality/",{project})}>Project quality reports <ArrowRight size={15}/></Link>
+    <Link className="quiet-link" prefetch={false} href={href("/reproduce/",{project})}>Reproduction guides <ArrowRight size={15}/></Link>
    </div></Panel>
    <Panel title="Scope and provenance"><div className="panel-body"><p>{item.limits}</p><Facts items={[["Source revision",<code key="sha">{item.sha.slice(0,12)}</code>],["License",item.license]]}/><Provenance project={project} version={item} reference={item.source}>Source README</Provenance></div></Panel>
   </div>
@@ -177,7 +187,10 @@ export function Environment({project,keyId}:{project?:Slug;keyId:string|null}){
   </div>
   <div className="overview-grid">
    <Panel title="How it works"><div className="panel-body scenario-copy"><p>{guide?.work??row.io}</p><Link className="quiet-link" href={href("/internals/",paths)}>Walk through the scenario architecture <ArrowRight size={14}/></Link><Link className="quiet-link" prefetch={false} href={href("/capabilities/",paths)}>Compare environment capabilities <ArrowRight size={14}/></Link></div></Panel>
-   <Panel title="How it is evaluated"><div className="panel-body scenario-copy"><p>{guide?.check??row.evaluation}</p>{guide&&<p className="muted">{row.evaluation}</p>}</div></Panel>
+   <Panel title="How it is evaluated"><div className="panel-body scenario-copy"><p>{guide?.check??row.evaluation}</p>{guide&&<p className="muted">{row.evaluation}</p>}
+    <Link className="quiet-link" prefetch={false} href={href("/quality/",paths)}>Environment quality report <ArrowRight size={14}/></Link>
+    <Link className="quiet-link" prefetch={false} href={href("/reproduce/",paths)}>Reproduction guide <ArrowRight size={14}/></Link>
+   </div></Panel>
   </div>
   <ScenarioEvidence row={row}/>
  </>;

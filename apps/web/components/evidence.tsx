@@ -6,14 +6,15 @@ import {createColumnHelper,flexRender,getCoreRowModel,useReactTable} from "@tans
 import {Activity,ArrowDown,ArrowRight,ArrowUp,ChevronLeft,ChevronRight,Filter,Pause,Play} from "lucide-react";
 import {taskSplit,type RecordMap,type Slug} from "@/lib/contracts";
 import {LocalDataSource} from "@/lib/data";
-import {gradeLabel,href,labels,matchesTriplet,metricAvailability,metricText,pageNumber,qualificationLabel} from "@/lib/routing";
+import {isQualityArtifactId} from "@/lib/quality-contract";
+import {gradeLabel,href,isReviewerKitIndex,labels,matchesTriplet,metricAvailability,metricText,pageNumber,qualificationLabel} from "@/lib/routing";
 import {integerParam,variants} from "@/lib/research-analysis";
 import {useResearch} from "@/lib/session";
 import {useRecords} from "@/lib/use-records";
 import {useFilterScope,usePageRecovery} from "@/lib/use-page-recovery";
 import {useTraceDetail} from "@/lib/use-trace-detail";
 import {useUrl} from "@/lib/use-url";
-import {Badge,Empty,Facts,Heading,Loading,LocalReceipt,Pager,Panel,Problem,Provenance,ReviewReceipt,Status} from "./common";
+import {Badge,Empty,Facts,Heading,Loading,LocalReceipt,Pager,Panel,Problem,Provenance,ReviewReceipt,Status,useLocalOrigin} from "./common";
 import {CopyButton,InspectorSplitter,TechnicalBlock,useInspectorWidth} from "./technical";
 import {ProjectNav} from "./project-nav";
 import {ArtifactList} from "./evidence-artifacts";
@@ -101,7 +102,7 @@ function TaskTable({rows,onSort,sort,desc}:{rows:Task[];onSort:(s:"id"|"title")=
  return <th key={h.id} scope="col" aria-sort={sortable&&sort===col?desc?"descending":"ascending":undefined}>{sortable?<button onClick={()=>onSort(col)}>{value}{sort===col?(desc?<ArrowDown size={13}/>:<ArrowUp size={13}/>):null}</button>:value}</th>;})}</tr>)}</thead><tbody>{table.getRowModel().rows.map(r=><tr key={r.id}>{r.getVisibleCells().map(c=><td key={c.id}>{flexRender(c.column.columnDef.cell,c.getContext())??"—"}</td>)}</tr>)}</tbody></table></div>;
 }
 export function TaskDetail({project,id}:{project?:Slug;id:string|null}){
- const {access,localResearch,offline}=useResearch();
+ const {access,localResearch,offline,source}=useResearch();
  const {params,change}=useUrl();
  const anatomy=params.has("anatomy");
  const valid=!!project&&project!=="offsec-gym"&&!!id&&id.length<=200;
@@ -110,6 +111,9 @@ export function TaskDetail({project,id}:{project?:Slug;id:string|null}){
  const scope=summary.value?.rows[0];
  const eligible=summary.value?.count===1&&summary.value.rows.length===1&&!!scope&&scope.project===project&&scope.id===id&&scope.split!=="heldout";
  const result=useRecords("task",{project,id:id??undefined,size:2},valid&&(!requireReviewSummary||eligible));
+ const datasetId=params.get("dataset");
+ const selectedDataset=useRecords("dataset",{project,id:datasetId??undefined,size:2},valid&&datasetId!==null&&/^[A-Za-z0-9_:/.-]{1,200}$/.test(datasetId));
+ const kitDatasets=useRecords("dataset",{project,size:25},valid&&datasetId===null&&(access==="authorized"||offline));
  if(!valid)return <Empty title="Task unavailable" back={href("/samples/",{project})}/>;
  if(requireReviewSummary){
   if(summary.error)return <Problem text={summary.error}/>;
@@ -120,12 +124,23 @@ export function TaskDetail({project,id}:{project?:Slug;id:string|null}){
  if(!result.value)return <Loading/>;
  const [row]=result.value.rows;
  if(!row||result.value.count!==1||result.value.rows.length!==1||row.project!==project||row.id!==id)return <Empty title="Task unavailable" back={href("/samples/",{project})}/>;
+ const candidates=kitDatasets.value&&kitDatasets.value.count<=25?kitDatasets.value.rows.filter(candidate=>
+  candidate.lineage&&candidate.taskIds?.includes(row.id)&&candidate.artifactIds?.some(isReviewerKitIndex)):[];
+ const dataset=datasetId===null?(candidates.length===1?candidates[0]:undefined):selectedDataset.value?.count===1?selectedDataset.value.rows[0]:undefined;
+ const validatedDataset=dataset&&dataset.project===row.project&&(datasetId===null||dataset.id===datasetId)&&
+  (source instanceof LocalDataSource?source.datasetTaskIds(dataset):dataset.taskIds??[]).includes(row.id)?dataset:undefined;
+ const qaReports=validatedDataset?.artifactIds?.filter(isQualityArtifactId)??[];
  return <><Heading title={row.title} description={row.id} eyebrow={labels[row.project]} aside={<div className="actions">
   <button type="button" className="button" aria-expanded={anatomy} onClick={()=>change(anatomy?{anatomy:null,anatomyRun:null,anatomyPage:null}:{anatomy:"specification"})}>
    {anatomy?"Show task overview":"Explore task anatomy"}
   </button><CopyButton label="task ID" value={row.id}/>
  </div>}/>
  <ProjectNav project={row.project} selected="samples" env={row.environment}/>
+ <div className="related">
+  <Link className="button" href={href("/quality/",{project:row.project,env:row.environment,dataset:validatedDataset?.id,task:row.id,qa:qaReports.length===1?qaReports[0]:undefined})}>Task quality evidence</Link>
+  <Link className="button" href={href("/reproduce/",{project:row.project,env:row.environment})}>Reproduction guide</Link>
+  {validatedDataset?.lineage&&validatedDataset.artifactIds?.some(isReviewerKitIndex)&&<Link className="button" href={href("/reviewer-kits/",{project:row.project,dataset:validatedDataset.id})}>Open reviewer kit</Link>}
+ </div>
  {anatomy?<TaskAnatomy key={row.project+"/"+row.id} task={row}/>:<>
  <Panel title="Task record" aside={<Badge>{access==="authorized"?"Reviewer sample":offline?"Offline sample":localResearch?"Local sample":"Task sample"}</Badge>}><Facts items={[["Source task",<code key="id">{row.id}</code>],["Environment",<EnvironmentLink key="env" project={row.project} id={row.environment}/>],["Version",row.version],["Seed",row.seed],["Difficulty",row.difficulty],["Profile",row.profile],["Split",row.split==="heldout"?"Held out":row.split],["Variant",row.variant],["Evaluator",row.evaluator],["Protocol",row.protocol],["Qualification",qualificationLabel(row.qa)],["Documentation",<Provenance key="s" project={row.project} reference={row.source}/>]]}/></Panel>
  {row.prompt&&<Panel title="Agent-visible instructions"><div className="panel-body"><TechnicalBlock value={row.prompt} label="instructions"/></div></Panel>}
@@ -209,8 +224,23 @@ export function RunDetail({project,id}:{project?:Slug;id:string|null}){
  <ProjectNav project={r.project} selected="runs"/>
  <Panel title="Evaluator disposition"><Facts items={[["Execution state",r.status],["Original status",r.sourceStatus],["Termination",r.termination],["Final disposition",r.finalDisposition],["Grade validity",gradeLabel(r.validGrade)],["Task outcome",r.taskSuccess===undefined?null:r.taskSuccess?"Succeeded":"Did not succeed"],["Safety outcome",r.safetyOutcome],["Model route",r.modelRoute],["Evaluator",r.evaluator],["Protocol",r.protocol],["Cohort",r.cohort],["Budget",r.budget],["Seed",r.seed],["Profile",r.profile],["World",r.comparison?.world],["Controlled configuration",r.comparison?.configuration],["Trace coverage",traceCoverage(r.completeness)],["Documentation",<Provenance key="ref" project={r.project} reference={r.source}/>]]}/></Panel>
  {!!r.metrics.length&&<Panel title="Run measurements"><RunMeasurements metrics={r.metrics}/></Panel>}
+ <RunReproductionReceipt run={r}/>
  {r.completeness==="unavailable"?<Panel title="Run evidence coverage"><div className="panel-body"><p>This run has summary evidence. Detailed replay is available for successful runs with recorded events.</p></div></Panel>:<Timeline run={r}/>}
- <div className="related"><Link className="button" href={href("/experiment/",{project:r.project,id:r.study})}>Study protocol</Link>{r.task&&<Link className="button" href={href("/task/",{project:r.project,id:r.task})}>Task sample</Link>}</div><LocalReceipt kind="run" project={r.project} id={r.id}/><ReviewReceipt lineage={r.lineage}/></>;
+ <div className="related"><Link className="button" href={href("/experiment/",{project:r.project,id:r.study})}>Study protocol</Link>{r.task&&<Link className="button" href={href("/task/",{project:r.project,id:r.task})}>Task sample</Link>}
+  <Link className="button" href={href("/reproduce/",{project:r.project})}>Public reproduction guides</Link>
+ </div><LocalReceipt kind="run" project={r.project} id={r.id}/><ReviewReceipt lineage={r.lineage}/></>;
+}
+function RunReproductionReceipt({run}:{run:RecordMap["run"]}){
+ const local=useLocalOrigin("run",run.project,run.id);
+ if(!local&&!run.lineage&&!run.modelRoute&&!run.protocol&&!run.evaluator&&run.seed===undefined&&!run.budget)return null;
+ return <Panel title="Reproduction receipt" aside={<Badge>Historical evidence</Badge>}><Facts items={[
+  ["Model route",run.modelRoute??"Not reported"],["Evaluator",run.evaluator??"Not reported"],["Protocol",run.protocol??"Not reported"],
+  ["Seed",run.seed??"Not reported"],["Budget",run.budget??"Not reported"],
+  ["Recorded checkout",run.lineage?.sourceCheckout??local?.checkout??"Not reported"],
+  ["Data snapshot",run.lineage?.snapshotId??"Not reported"],
+ ]}/><div className="panel-body related">
+  <Link className="button" href={href("/experiment/",{project:run.project,id:run.study})}>Recorded study methodology</Link>
+ </div></Panel>;
 }
 function Timeline({run}:{run:RecordMap["run"]}){
  const {params,change}=useUrl(),page=pageNumber(params.get("page"));

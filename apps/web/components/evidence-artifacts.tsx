@@ -8,7 +8,9 @@ import {useRecords} from "@/lib/use-records";
 import {Empty,Loading,Panel,Problem} from "./common";
 
 export function ArtifactList({project,ids}:{project:Slug;ids:string[]}){
- return <Panel title="Approved files">{ids.length?<div className="panel-body">{[...new Set(ids)].map(id=><Artifact key={id} id={id} project={project}/>)}</div>:<Empty title="No approved downloads" text="This record has no file authorized for download."/>}</Panel>;
+ const files=[...new Set(ids)].filter(id=>!/^review-(?:kit(?:-file)?|qa)-v1-/.test(id));
+ if(ids.length&&!files.length)return null;
+ return <Panel title="Approved files">{files.length?<div className="panel-body">{files.map(id=><Artifact key={id} id={id} project={project}/>)}</div>:<Empty title="No approved downloads" text="This record has no file authorized for download."/>}</Panel>;
 }
 function Artifact({project,id}:{project:Slug;id:string}){
  const {source,access}=useResearch();

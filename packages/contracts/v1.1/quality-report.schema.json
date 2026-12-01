@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Approved dataset quality report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "reportId",
+    "project",
+    "datasetId",
+    "sourceCheckout",
+    "snapshotId",
+    "snapshotSha256",
+    "checks"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "reviewer-qa/1.0"
+    },
+    "reportId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+    },
+    "project": {
+      "enum": [
+        "policy-shift",
+        "rewardhack-gym",
+        "synthetic-workspace-gym"
+      ]
+    },
+    "datasetId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9_:/.-]+$"
+    },
+    "sourceCheckout": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "snapshotId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$"
+    },
+    "snapshotSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 40,
+      "items": {
+        "$ref": "#/$defs/check"
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 800,
+      "pattern": "\\S"
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "dimension",
+        "title",
+        "method",
+        "status",
+        "protocol",
+        "population",
+        "limitations"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+        },
+        "dimension": {
+          "enum": [
+            "task_correctness",
+            "reward_reliability",
+            "negative_controls",
+            "task_diversity",
+            "difficulty_calibration",
+            "reproducibility",
+            "isolation",
+            "failure_analysis",
+            "split_integrity",
+            "training_suitability",
+            "data_integrity"
+          ]
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "method": {
+          "$ref": "#/$defs/text"
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "partial",
+            "pending",
+            "not_evaluated",
+            "not_applicable",
+            "documented_only"
+          ]
+        },
+        "protocol": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "population": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "metric": {
+          "$ref": "#/$defs/metric"
+        },
+        "limitations": {
+          "$ref": "#/$defs/text"
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_:/.-]+$"
+        }
+      }
+    },
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "group",
+        "label",
+        "value",
+        "unit",
+        "numerator",
+        "denominator"
+      ],
+      "properties": {
+        "group": {
+          "$ref": "#/$defs/text"
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308
+        },
+        "unit": {
+          "$ref": "#/$defs/text"
+        },
+        "numerator": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "denominator": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "missingReason": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    }
+  }
+}

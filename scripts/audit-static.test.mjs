@@ -9,7 +9,7 @@ import {fileURLToPath} from "node:url";
 const auditor=fileURLToPath(new URL("./audit-static.mjs",import.meta.url));
 const baselineHeaders=fileURLToPath(new URL("../apps/web/public/_headers",import.meta.url));
 const routes=["","auth/callback","capabilities","compare","dataset","datasets","environment","experiment","experiments","internals",
- "login","methodology","projects/offsec-gym","projects/policy-shift","projects/rewardhack-gym",
+ "login","methodology","quality","reproduce","reviewer-kits","projects/offsec-gym","projects/policy-shift","projects/rewardhack-gym",
  "projects/synthetic-workspace-gym","run","runs","samples","share/review","task"];
 const asset="_next/static/chunks/app/projects/[slug]/page-0123456789abcdef.js";
 
@@ -77,6 +77,17 @@ test("loopback public configuration qualifies only for an explicit integration a
  const result=f.run("--hosted","--integration");
  assert.equal(result.status,0,result.stderr);
  assert.doesNotMatch(result.stdout,/sb_publishable_/);
+});
+
+test("rejects synthetic private QA and kit references in otherwise allowed route payloads",t=>{
+ const f=fixture(t);
+ f.write("reviewer-kits/index.txt","review-kit-v1-format-demo");
+ f.write("quality/index.txt","review-qa-v1-format-check");
+ const result=f.run();
+ assert.equal(result.status,1);
+ assert.match(result.stderr,/reviewer-kits\/index\.txt/);
+ assert.match(result.stderr,/quality\/index\.txt/);
+ assert.doesNotMatch(result.stderr,/review-(?:kit-v1-format-demo|qa-v1-format-check)/);
 });
 
 test("hosted configuration needs the compiled publishable key and policy origin",t=>{

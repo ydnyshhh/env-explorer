@@ -28,7 +28,7 @@ jobs:
           set -euo pipefail
           fixture="$RUNNER_TEMP/local-review-fixture"
           offline="$RUNNER_TEMP/offline-metadata"
-          uv run --project ingest --locked --python 3.12 python ingest/tests/test_review_trace.py "$fixture" --collection arim-labs --with-anatomy
+          uv run --project ingest --locked --python 3.12 python ingest/tests/test_reviewer_kits.py "$fixture" --collection arim-labs
           digest="$(jq -er '.manifestSha256' "$fixture/preparation-report.json")"
           uv run --project ingest --locked --python 3.12 explorer-ingest approve --export "$fixture/review" --manifest-sha256 "$digest"
           uv run --project ingest --locked --python 3.12 explorer-ingest export-offline --export "$fixture/review" --out "$offline"
@@ -82,8 +82,11 @@ jobs:
             docker exec -i supabase_db_environment-explorer-local psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 < "supabase/tests/$contract.sql"
           done
           fixture="$RUNNER_TEMP/hosted-review-fixture"
-          uv run --project ingest --locked --python 3.12 python ingest/tests/test_review_trace.py "$fixture" --collection arim-labs --with-anatomy
-          EXPLORER_PORT=4220 EXPLORER_STATIC_ROOT=apps/web/.integration-out EXPLORER_TEST_HOSTED_UI=1 EXPLORER_TEST_TRACE_FIXTURE="$fixture" pnpm test:browser --workers 1
+          uv run --project ingest --locked --python 3.12 python ingest/tests/test_reviewer_kits.py "$fixture" --collection arim-labs
+          archive="$RUNNER_TEMP/browser-reviewer-kit.zip"
+          EXPLORER_PORT=4220 EXPLORER_STATIC_ROOT=apps/web/.integration-out EXPLORER_TEST_HOSTED_UI=1 EXPLORER_TEST_TRACE_FIXTURE="$fixture" EXPLORER_TEST_KIT_FIXTURE="$fixture" EXPLORER_TEST_KIT_DOWNLOAD="$archive" pnpm test:browser --workers 1
+          digest="$(jq -er '.manifestSha256' "$fixture/kit-receipt.json")"
+          uv run --project ingest --locked --python 3.12 explorer-ingest verify-kit --file "$archive" --manifest-sha256 "$digest"
       - name: Stop the disposable stack
         if: always()
         run: supabase stop --no-backup

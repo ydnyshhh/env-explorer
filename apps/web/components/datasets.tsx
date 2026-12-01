@@ -3,7 +3,7 @@ import Link from "next/link";
 import {ArrowRight} from "lucide-react";
 import type {Slug} from "@/lib/contracts";
 import {LocalDataSource} from "@/lib/data";
-import {href,labels,pageNumber} from "@/lib/routing";
+import {href,isReviewerKitIndex,labels,pageNumber} from "@/lib/routing";
 import {useResearch} from "@/lib/session";
 import {useRecords} from "@/lib/use-records";
 import {usePageRecovery} from "@/lib/use-page-recovery";
@@ -29,17 +29,27 @@ export function Datasets({project}:{project?:Slug}){
  {data.value&&<Pager page={page} count={data.value.count} size={25} onPage={p=>change({page:p})}/>}</Panel></>;
 }
 export function DatasetDetail({project,id}:{project?:Slug;id:string|null}){
+ const {source}=useResearch();
  const {params,change}=useUrl();
  const data=useRecords("dataset",{project,id:id??undefined,size:2},!!id);
  const relatedId=project&&id?localDatasetFor[project+"/"+id]:undefined;
  const related=useRecords("dataset",{project,id:relatedId,size:1},!!relatedId);
+ const candidate=data.value?.count===1?data.value.rows[0]:undefined;
+ const members=candidate?(source instanceof LocalDataSource?source.datasetTaskIds(candidate):candidate.taskIds??[]):[];
+ const visible=useRecords("task",{project:candidate?.project,ids:members,size:1},members.length>0&&candidate?.project!=="offsec-gym");
  if(!id)return <Empty title="Dataset unavailable" back="/datasets/"/>;
  if(data.error)return <Problem text={data.error}/>;
  if(!data.value)return <Loading/>;
  const d=data.value.rows[0];
  if(!d||data.value.count!==1)return <Empty title="Dataset unavailable" back="/datasets/"/>;
  return <><Heading title={d.title} description={d.id} eyebrow={labels[d.project]}/><ProjectNav project={d.project} selected="datasets"/>
- <Panel title="Dataset scope"><Facts items={[["Documented population",d.population],["Qualification",d.qualification],["Split policy",d.split],["License",d.license],["Format",d.format],["Source",<Provenance key="source" project={d.project} reference={d.source}/>]]}/></Panel>
+ <Panel title="Dataset scope"><Facts items={[["Documented population",d.population],
+  [d.lineage?"Approved membership":"Linked task IDs",members.length],
+  ["Visible task records",members.length?(visible.value?.count??(visible.error?"Unavailable":"Checking availability")):0],
+  ["Qualification",d.qualification],["Split policy",d.split],["License",d.license],["Format",d.format],["Source",<Provenance key="source" project={d.project} reference={d.source}/>]]}/>
+  <div className="panel-body related"><Link className="button" href={href("/quality/",{project:d.project,dataset:d.id})}>Dataset quality report <ArrowRight size={14}/></Link>
+   {d.project!=="offsec-gym"&&d.lineage&&d.artifactIds?.some(isReviewerKitIndex)&&<Link className="button" href={href("/reviewer-kits/",{project:d.project,dataset:d.id})}>Open reviewer kit <ArrowRight size={14}/></Link>}
+  </div></Panel>
  {d.project==="offsec-gym"&&d.id===rangeDefinitionsId?<RangeSamples/>:d.project==="offsec-gym"&&d.id===rangeMeasurementsId?<>
   <form className="filters" key={params.get("q")??""} onSubmit={e=>{e.preventDefault();change({q:String(new FormData(e.currentTarget).get("q")??"").trim()});}}>
    <label>Search measurements<input type="search" name="q" defaultValue={params.get("q")??""} placeholder="Study, condition or measurement" maxLength={80}/></label><button className="button">Search rows</button>

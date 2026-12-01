@@ -22,10 +22,13 @@ const RunBrowser=dynamic(()=>import("./evidence").then(m=>m.RunBrowser),{loading
 const RunDetail=dynamic(()=>import("./evidence").then(m=>m.RunDetail),{loading:Loading});
 const Compare=dynamic(()=>import("./evidence").then(m=>m.Compare),{loading:Loading});
 const CapabilityMatrix=dynamic(()=>import("./capability-matrix").then(m=>m.CapabilityMatrix),{loading:Loading});
+const QualityExplorer=dynamic(()=>import("./quality-explorer").then(m=>m.QualityExplorer),{loading:Loading});
+const ReviewerKits=dynamic(()=>import("./reviewer-kits").then(m=>m.ReviewerKits),{loading:Loading});
+const ReproductionGuides=dynamic(()=>import("./reproduction-guides").then(m=>m.ReproductionGuides),{loading:Loading});
 const Experiments=dynamic(()=>import("./studies").then(m=>m.Experiments),{loading:Loading});
 const StudyDetail=dynamic(()=>import("./studies").then(m=>m.StudyDetail),{loading:Loading});
-type View="home"|"project"|"environment"|"samples"|"task"|"internals"|"experiments"|"experiment"|"runs"|"run"|"datasets"|"dataset"|"compare"|"capabilities"|"methodology"|"share"|"login"|"callback";
-const titles:Partial<Record<View,string>>={home:"Index",environment:"Environment",samples:"Samples",task:"Task",internals:"Internals",experiments:"Experiments",experiment:"Study",runs:"Runs",run:"Recorded run",datasets:"Datasets",dataset:"Dataset",compare:"Compare",capabilities:"Capabilities",methodology:"Methodology",share:reviewerCollectionTitle,login:"Sign in",callback:"Authentication"};
+type View="home"|"project"|"environment"|"samples"|"task"|"internals"|"experiments"|"experiment"|"runs"|"run"|"datasets"|"dataset"|"compare"|"capabilities"|"quality"|"kits"|"reproduce"|"methodology"|"share"|"login"|"callback";
+const titles:Partial<Record<View,string>>={home:"Index",environment:"Environment",samples:"Samples",task:"Task",internals:"Internals",experiments:"Experiments",experiment:"Study",runs:"Runs",run:"Recorded run",datasets:"Datasets",dataset:"Dataset",compare:"Compare",capabilities:"Capabilities",quality:"Quality reports",kits:"Sample kits",reproduce:"Reproduce locally",methodology:"Methodology",share:reviewerCollectionTitle,login:"Sign in",callback:"Authentication"};
 export function Screen(props:{view:View;project?:Slug}){
  return <Suspense fallback={<main className="standalone"><Loading/></main>}><PageScreen {...props}/></Suspense>;
 }
@@ -36,13 +39,14 @@ function PageScreen({view,project:given}:{view:View;project?:Slug}){
  const id=q.get("id");
  const next=safeNext(path+(q.size?"?"+q.toString():""));
  const gated=!["login","callback","methodology"].includes(view);
+ const scopedIndex=["capabilities","quality","kits","reproduce"].includes(view);
  useEffect(()=>{if(gated&&access==="anonymous")router.replace(href("/login/",{next}));},[access,gated,next,router]);
  let page;
  if(gated&&(access==="loading"||access==="anonymous"))page=<Loading/>;
  else if(gated&&access==="error")page=<Problem text="Collection access could not be verified. Reconnect or reload to try again."/>;
  else if(gated&&access==="denied")page=<Empty title="Access has not been granted" text="Contact the collection owner to request access." back="/login/"/>;
  else if(view==="share"&&access==="local")page=<><Heading title={reviewerCollectionTitle} description="Private reviewer entry point"/><Empty title="Hosted reviewer access is unavailable in local mode" text="Use the research index to browse the public source inventory on this device." back="/"/></>;
- else if(view!=="capabilities"&&q.has("project")&&!project&&gated)page=<Empty title="Entry unavailable" back="/"/>;
+ else if(!scopedIndex&&q.has("project")&&!project&&gated)page=<Empty title="Entry unavailable" back="/"/>;
  else switch(view){
   case "home":page=<Home/>;break;
   case "share":page=<Home share/>;break;
@@ -59,11 +63,14 @@ function PageScreen({view,project:given}:{view:View;project?:Slug}){
   case "dataset":page=<DatasetDetail project={project} id={id}/>;break;
   case "compare":page=<Compare project={project}/>;break;
   case "capabilities":page=<CapabilityMatrix/>;break;
+  case "quality":page=<QualityExplorer/>;break;
+  case "kits":page=<ReviewerKits/>;break;
+  case "reproduce":page=<ReproductionGuides/>;break;
   case "methodology":page=<Methodology/>;break;
   case "login":page=<Login next={safeNext(q.get("next"))} signedIn={!!session} denied={access==="denied"}/>;break;
   case "callback":page=<Callback/>;break;
  }
- return <Shell project={view==="capabilities"?undefined:project} crumb={titles[view]} reviewerScoped={view==="capabilities"&&access!=="local"}>{page}</Shell>;
+ return <Shell project={scopedIndex?undefined:project} crumb={titles[view]} reviewerScoped={scopedIndex&&access!=="local"}>{page}</Shell>;
 }
 function Login({next,signedIn,denied}:{next:string;signedIn:boolean;denied:boolean}){
  const [message,setMessage]=useState("");

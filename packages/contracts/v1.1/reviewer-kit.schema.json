@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "BasisRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_:/.-]{1,200}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "sha256"
+      ],
+      "title": "BasisRecord",
+      "type": "object"
+    },
+    "KitBasis": {
+      "additionalProperties": false,
+      "properties": {
+        "dataset": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Dataset",
+          "type": "string"
+        },
+        "tasks": {
+          "items": {
+            "$ref": "#/$defs/BasisRecord"
+          },
+          "maxItems": 25,
+          "title": "Tasks",
+          "type": "array"
+        },
+        "runs": {
+          "items": {
+            "$ref": "#/$defs/BasisRecord"
+          },
+          "maxItems": 100,
+          "title": "Runs",
+          "type": "array"
+        },
+        "studies": {
+          "items": {
+            "$ref": "#/$defs/BasisRecord"
+          },
+          "maxItems": 100,
+          "title": "Studies",
+          "type": "array"
+        }
+      },
+      "required": [
+        "dataset",
+        "tasks",
+        "runs",
+        "studies"
+      ],
+      "title": "KitBasis",
+      "type": "object"
+    },
+    "KitEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "artifactId": {
+          "pattern": "^[A-Za-z0-9_:/.-]{1,200}$",
+          "title": "Artifactid",
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "ownerKind": {
+          "enum": [
+            "dataset",
+            "task",
+            "run"
+          ],
+          "title": "Ownerkind",
+          "type": "string"
+        },
+        "ownerId": {
+          "pattern": "^[A-Za-z0-9_:/.-]{1,200}$",
+          "title": "Ownerid",
+          "type": "string"
+        },
+        "bytes": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000000,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "mediaType": {
+          "enum": [
+            "application/json",
+            "application/x-ndjson",
+            "text/csv",
+            "text/plain"
+          ],
+          "title": "Mediatype",
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifactId",
+        "path",
+        "ownerKind",
+        "ownerId",
+        "bytes",
+        "sha256",
+        "mediaType"
+      ],
+      "title": "KitEntry",
+      "type": "object"
+    },
+    "KitScope": {
+      "additionalProperties": false,
+      "properties": {
+        "taskIds": {
+          "items": {
+            "pattern": "^[A-Za-z0-9_:/.-]{1,200}$",
+            "type": "string"
+          },
+          "maxItems": 25,
+          "title": "Taskids",
+          "type": "array"
+        },
+        "runIds": {
+          "items": {
+            "pattern": "^[A-Za-z0-9_:/.-]{1,200}$",
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Runids",
+          "type": "array"
+        },
+        "evidenceKind": {
+          "const": "approved_reviewer",
+          "title": "Evidencekind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "taskIds",
+        "runIds",
+        "evidenceKind"
+      ],
+      "title": "KitScope",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "kitId": {
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+      "title": "Kitid",
+      "type": "string"
+    },
+    "project": {
+      "enum": [
+        "policy-shift",
+        "rewardhack-gym",
+        "synthetic-workspace-gym"
+      ],
+      "title": "Project",
+      "type": "string"
+    },
+    "datasetId": {
+      "pattern": "^[A-Za-z0-9_:/.-]{1,200}$",
+      "title": "Datasetid",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 800,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "purpose": {
+      "maxLength": 800,
+      "minLength": 1,
+      "title": "Purpose",
+      "type": "string"
+    },
+    "licenseNote": {
+      "maxLength": 800,
+      "minLength": 1,
+      "title": "Licensenote",
+      "type": "string"
+    },
+    "limitations": {
+      "items": {
+        "maxLength": 800,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Limitations",
+      "type": "array"
+    },
+    "schemaVersion": {
+      "const": "reviewer-kit/1.0",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "sourceCheckout": {
+      "pattern": "^[a-f0-9]{40}$",
+      "title": "Sourcecheckout",
+      "type": "string"
+    },
+    "snapshotId": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$",
+      "title": "Snapshotid",
+      "type": "string"
+    },
+    "snapshotSha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Snapshotsha256",
+      "type": "string"
+    },
+    "scope": {
+      "$ref": "#/$defs/KitScope"
+    },
+    "basis": {
+      "$ref": "#/$defs/KitBasis"
+    },
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/KitEntry"
+      },
+      "maxItems": 40,
+      "minItems": 1,
+      "title": "Entries",
+      "type": "array"
+    }
+  },
+  "required": [
+    "kitId",
+    "project",
+    "datasetId",
+    "title",
+    "purpose",
+    "licenseNote",
+    "limitations",
+    "schemaVersion",
+    "sourceCheckout",
+    "snapshotId",
+    "snapshotSha256",
+    "scope",
+    "basis",
+    "entries"
+  ],
+  "title": "KitIndex",
+  "type": "object"
+}

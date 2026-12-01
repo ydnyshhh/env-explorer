@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "KitAttachment": {
+      "additionalProperties": false,
+      "properties": {
+        "artifactId": {
+          "pattern": "^[A-Za-z0-9_:/.-]{1,200}$",
+          "title": "Artifactid",
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "ownerKind": {
+          "enum": [
+            "dataset",
+            "task",
+            "run"
+          ],
+          "title": "Ownerkind",
+          "type": "string"
+        },
+        "ownerId": {
+          "pattern": "^[A-Za-z0-9_:/.-]{1,200}$",
+          "title": "Ownerid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifactId",
+        "path",
+        "ownerKind",
+        "ownerId"
+      ],
+      "title": "KitAttachment",
+      "type": "object"
+    },
+    "WorkspaceFile": {
+      "additionalProperties": false,
+      "properties": {
+        "taskId": {
+          "pattern": "^[A-Za-z0-9_:/.-]{1,200}$",
+          "title": "Taskid",
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "taskId",
+        "path"
+      ],
+      "title": "WorkspaceFile",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "kitId": {
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+      "title": "Kitid",
+      "type": "string"
+    },
+    "project": {
+      "enum": [
+        "policy-shift",
+        "rewardhack-gym",
+        "synthetic-workspace-gym"
+      ],
+      "title": "Project",
+      "type": "string"
+    },
+    "datasetId": {
+      "pattern": "^[A-Za-z0-9_:/.-]{1,200}$",
+      "title": "Datasetid",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 800,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "purpose": {
+      "maxLength": 800,
+      "minLength": 1,
+      "title": "Purpose",
+      "type": "string"
+    },
+    "licenseNote": {
+      "maxLength": 800,
+      "minLength": 1,
+      "title": "Licensenote",
+      "type": "string"
+    },
+    "limitations": {
+      "items": {
+        "maxLength": 800,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Limitations",
+      "type": "array"
+    },
+    "schemaVersion": {
+      "const": "reviewer-kit-selection/1.0",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "candidateSha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Candidatesha256",
+      "type": "string"
+    },
+    "taskIds": {
+      "items": {
+        "pattern": "^[A-Za-z0-9_:/.-]{1,200}$",
+        "type": "string"
+      },
+      "maxItems": 25,
+      "title": "Taskids",
+      "type": "array"
+    },
+    "runIds": {
+      "items": {
+        "pattern": "^[A-Za-z0-9_:/.-]{1,200}$",
+        "type": "string"
+      },
+      "maxItems": 100,
+      "title": "Runids",
+      "type": "array"
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/KitAttachment"
+      },
+      "maxItems": 40,
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "derive": {
+      "items": {
+        "enum": [
+          "readme",
+          "dataset_card",
+          "task_samples",
+          "run_summaries"
+        ],
+        "type": "string"
+      },
+      "maxItems": 4,
+      "title": "Derive",
+      "type": "array"
+    },
+    "workspaceFiles": {
+      "items": {
+        "$ref": "#/$defs/WorkspaceFile"
+      },
+      "maxItems": 40,
+      "title": "Workspacefiles",
+      "type": "array"
+    }
+  },
+  "required": [
+    "kitId",
+    "project",
+    "datasetId",
+    "title",
+    "purpose",
+    "licenseNote",
+    "limitations",
+    "schemaVersion",
+    "candidateSha256",
+    "taskIds",
+    "runIds",
+    "artifacts",
+    "derive",
+    "workspaceFiles"
+  ],
+  "title": "KitSelection",
+  "type": "object"
+}

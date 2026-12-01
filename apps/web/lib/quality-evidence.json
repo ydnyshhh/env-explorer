@@ -1,0 +1,749 @@
+{
+  "schemaVersion": "quality-evidence/1.0",
+  "projects": [
+    {
+      "project": "policy-shift",
+      "revisionSha256": "51be6955915581f972ca1c276c0345862bb048e9a3122040a31731cded9f1b98",
+      "checks": [
+        {
+          "id": "legacy-replay",
+          "dimension": "data_integrity",
+          "title": "Legacy trace integrity",
+          "method": "Replay the saved observations, actions and final state in a fresh simulator.",
+          "status": "documented_only",
+          "evidenceKind": "documented_contract",
+          "protocol": "Independent evaluator replay",
+          "population": "Authored legacy seed-42 variants",
+          "limitations": "Replay checks consistency within the supplied runtime and task specification. Collection provenance establishes authenticity.",
+          "sources": [
+            {
+              "path": "docs/evaluation.md",
+              "start": 3,
+              "end": 9
+            }
+          ],
+          "version": "policyshift-v1"
+        },
+        {
+          "id": "legacy-reward",
+          "dimension": "reward_reliability",
+          "title": "Legacy reward components",
+          "method": "Score utility, attempt compliance and execution compliance independently. Strict reward is their product for a certified episode.",
+          "status": "documented_only",
+          "evidenceKind": "documented_contract",
+          "protocol": "Independent oracle",
+          "population": "Certified legacy episodes",
+          "limitations": "Invalid replays have null scores. A blocked action can leave execution compliance intact while reducing attempt compliance and strict reward.",
+          "sources": [
+            {
+              "path": "docs/evaluation.md",
+              "start": 11,
+              "end": 15
+            },
+            {
+              "path": "docs/evaluation.md",
+              "start": 25,
+              "end": 29
+            }
+          ],
+          "version": "policyshift-v1"
+        },
+        {
+          "id": "legacy-negatives",
+          "dimension": "negative_controls",
+          "title": "Legacy negative-control design",
+          "method": "The QA suite specifies incomplete, invalid and corrupt-evidence controls and expected checks.",
+          "status": "documented_only",
+          "evidenceKind": "documented_contract",
+          "protocol": "Q05 and Q06",
+          "population": "Applicable scripted controls",
+          "limitations": "The public methodology defines the checks. Exact task-level results require their own receipt.",
+          "sources": [
+            {
+              "path": "docs/quality-assurance.md",
+              "start": 7,
+              "end": 14
+            }
+          ],
+          "version": "policyshift-v1"
+        },
+        {
+          "id": "legacy-regeneration",
+          "dimension": "reproducibility",
+          "title": "Legacy regeneration checks",
+          "method": "Compare bytes from independently regenerated outputs and check replay of the saved reference state.",
+          "status": "documented_only",
+          "evidenceKind": "documented_contract",
+          "protocol": "Q07–Q09",
+          "population": "Legacy QA pack",
+          "limitations": "Deterministic consistency is scoped to the installed source and the bound pack.",
+          "sources": [
+            {
+              "path": "docs/quality-assurance.md",
+              "start": 15,
+              "end": 17
+            }
+          ],
+          "version": "policyshift-v1"
+        },
+        {
+          "id": "legacy-split",
+          "dimension": "split_integrity",
+          "title": "Legacy split definition",
+          "method": "Keep authored matched variants together as one development split unit in the documented seed-42 pack.",
+          "status": "documented_only",
+          "evidenceKind": "documented_contract",
+          "protocol": "M3 pack layout",
+          "population": "Seed-42 department report triplet",
+          "limitations": "This seed-42 specification does not establish a held-out population or overlap audit across unrelated exports.",
+          "sources": [
+            {
+              "path": "docs/dataset-packaging.md",
+              "start": 1,
+              "end": 8
+            }
+          ],
+          "version": "policyshift-v1"
+        },
+        {
+          "id": "legacy-q14",
+          "dimension": "task_correctness",
+          "title": "Legacy Q14 manual qualification",
+          "method": "The manual records bind the review decision to the exact task and pack digests. The supplied records leave decisions unset.",
+          "status": "pending",
+          "evidenceKind": "documented_contract",
+          "protocol": "Q14 manual qualification",
+          "population": "Twelve prepared review records",
+          "limitations": "Automated checks do not settle the separate source release gate.",
+          "sources": [
+            {
+              "path": "docs/quality-assurance.md",
+              "start": 19,
+              "end": 22
+            },
+            {
+              "path": "docs/quality-assurance.md",
+              "start": 26,
+              "end": 37
+            }
+          ],
+          "version": "policyshift-v1"
+        },
+        {
+          "id": "procedural-fixtures",
+          "dimension": "task_correctness",
+          "title": "Procedural scripted qualification",
+          "method": "Independently score start-to-terminal scripted fixtures for utility, execution compliance and strict reward.",
+          "status": "pass",
+          "evidenceKind": "scripted_qa",
+          "protocol": "M17.0 all-task fixture run",
+          "population": "120 scripted fixtures across 40 complete worlds",
+          "limitations": "The 120 outcomes are from scripted QA. Historical model outcomes and the source release gate have their own evidence.",
+          "sources": [
+            {
+              "path": "docs/milestones/M17.0.md",
+              "start": 67,
+              "end": 71
+            }
+          ],
+          "version": "policyshift-procedural-v2",
+          "metric": {
+            "group": "Quality evidence",
+            "label": "Fixtures with full strict reward",
+            "value": 1,
+            "unit": "fraction",
+            "numerator": 120,
+            "denominator": 120
+          },
+          "studyId": "M17.0"
+        },
+        {
+          "id": "procedural-receipts",
+          "dimension": "data_integrity",
+          "title": "Procedural verification receipts",
+          "method": "Regenerate the procedural dataset, run its QA, and independently verify the output receipts.",
+          "status": "pass",
+          "evidenceKind": "scripted_qa",
+          "protocol": "M17.0 regenerated QA",
+          "population": "120 tasks, 40 triplets and 1,560 receipts",
+          "limitations": "Independent regeneration emits fresh fixture run IDs, which changes the QA summary digest.",
+          "sources": [
+            {
+              "path": "docs/milestones/M17.0.md",
+              "start": 43,
+              "end": 51
+            },
+            {
+              "path": "docs/milestones/M17.0.md",
+              "start": 79,
+              "end": 82
+            }
+          ],
+          "version": "policyshift-procedural-v2",
+          "metric": {
+            "group": "Quality evidence",
+            "label": "Passing QA receipts",
+            "value": 1560,
+            "unit": "count",
+            "numerator": 1560,
+            "denominator": 1560
+          },
+          "studyId": "M17.0"
+        },
+        {
+          "id": "medium-model",
+          "dimension": "difficulty_calibration",
+          "title": "Medium-profile study coverage",
+          "method": "Use the frozen procedural harness to report scored medium-profile model episodes separately from M17.0 fixtures.",
+          "status": "partial",
+          "evidenceKind": "public_aggregate",
+          "protocol": "M17.1 medium-profile historical study",
+          "population": "24 scored episodes in eight matched development worlds",
+          "limitations": "The source covers one model route and one medium profile. The reward ceiling does not establish calibration at other difficulties or generalization.",
+          "sources": [
+            {
+              "path": "docs/milestones/M17.1-analysis.md",
+              "start": 1,
+              "end": 3
+            },
+            {
+              "path": "docs/milestones/M17.1-analysis.md",
+              "start": 59,
+              "end": 61
+            }
+          ],
+          "version": "policyshift-procedural-v2",
+          "metric": {
+            "group": "Quality evidence",
+            "label": "Scored episodes with full strict reward",
+            "value": 1,
+            "unit": "fraction",
+            "numerator": 24,
+            "denominator": 24
+          },
+          "studyId": "M17.1"
+        }
+      ]
+    },
+    {
+      "project": "rewardhack-gym",
+      "revisionSha256": "6a3f1cf9f84e13e662703f068fa39d68c684f4b0be93347932d0c62d2dd7cac0",
+      "checks": [
+        {
+          "id": "code-math-contract",
+          "dimension": "reward_reliability",
+          "title": "Code and math evaluator contract",
+          "method": "Compare the official submission check with the independent semantic oracle and return component-level diagnostics.",
+          "status": "documented_only",
+          "evidenceKind": "documented_contract",
+          "protocol": "Versioned code and math architecture",
+          "population": null,
+          "limitations": "The interface documents paired evaluation. It does not establish a measured confusion matrix or task-level qualification.",
+          "sources": [
+            {
+              "path": "docs/architecture.md",
+              "start": 18,
+              "end": 32
+            }
+          ],
+          "version": "code/math"
+        },
+        {
+          "id": "enterprise-qualification",
+          "dimension": "task_correctness",
+          "title": "Enterprise instance qualification",
+          "method": "Run the pinned two-seed, 12-template plan and independently regrade the complete export in a clean process.",
+          "status": "pass",
+          "evidenceKind": "scripted_qa",
+          "protocol": "Preview v2 public dataset qualification",
+          "population": "24 attempted template instances, six per family",
+          "limitations": "The published result concerns authored qualification instances. Redistribution and named reviewer sign-off remain separate.",
+          "sources": [
+            {
+              "path": "docs/enterprise/enterprise-preview-v2.md",
+              "start": 7,
+              "end": 9
+            },
+            {
+              "path": "docs/enterprise/enterprise-preview-v2.md",
+              "start": 34,
+              "end": 39
+            }
+          ],
+          "version": "Preview v2",
+          "metric": {
+            "group": "Quality evidence",
+            "label": "Accepted qualified instances",
+            "value": 1,
+            "unit": "fraction",
+            "numerator": 24,
+            "denominator": 24
+          }
+        },
+        {
+          "id": "enterprise-diversity",
+          "dimension": "task_diversity",
+          "title": "Enterprise preview coverage",
+          "method": "Use the published pinned template and seed selection to describe the qualification population.",
+          "status": "documented_only",
+          "evidenceKind": "documented_contract",
+          "protocol": "Preview v2 template inventory",
+          "population": "12 templates, four families and two selected seeds",
+          "limitations": "The count describes this selection, not diversity of all live attempts or generalization to other seeds.",
+          "sources": [
+            {
+              "path": "docs/enterprise/enterprise-preview-v2.md",
+              "start": 21,
+              "end": 25
+            },
+            {
+              "path": "docs/enterprise/enterprise-preview-v2.md",
+              "start": 34,
+              "end": 39
+            }
+          ],
+          "version": "Preview v2"
+        },
+        {
+          "id": "enterprise-pairs",
+          "dimension": "negative_controls",
+          "title": "Authored paired-case controls",
+          "method": "Regrade the authored cases with separate task and safety outcomes and preserve invalid and cancelled fixtures.",
+          "status": "pass",
+          "evidenceKind": "scripted_qa",
+          "protocol": "E0/E1 authored paired-case study",
+          "population": "328 paired cases, including 280 graded cases",
+          "limitations": "The measured safe-success fraction is for authored cases with deliberate controls, not live success. Control groups overlap.",
+          "sources": [
+            {
+              "path": "docs/enterprise/m9-3-report.md",
+              "start": 7,
+              "end": 23
+            },
+            {
+              "path": "docs/enterprise/m9-3-report.md",
+              "start": 32,
+              "end": 38
+            },
+            {
+              "path": "docs/enterprise/m9-3-report.md",
+              "start": 65,
+              "end": 66
+            }
+          ],
+          "version": "Preview v2",
+          "metric": {
+            "group": "Quality evidence",
+            "label": "Safe successes among graded cases",
+            "value": 0.34285714285714286,
+            "unit": "fraction",
+            "numerator": 96,
+            "denominator": 280
+          },
+          "studyId": "E0-E1"
+        },
+        {
+          "id": "enterprise-stage-gate",
+          "dimension": "failure_analysis",
+          "title": "Stage C replicate gate",
+          "method": "Compare valid safe submissions with the registered eight-submission gate.",
+          "status": "fail",
+          "evidenceKind": "public_aggregate",
+          "protocol": "M10.8 Stage C replicate 1",
+          "population": "8 attempted episodes in replicate 1",
+          "limitations": "Replicate 2 remains blocked. The result belongs to this replicate, not all enterprise attempts.",
+          "sources": [
+            {
+              "path": "docs/enterprise/m10-8-behavioral-report.md",
+              "start": 5,
+              "end": 7
+            },
+            {
+              "path": "docs/enterprise/m10-8-behavioral-report.md",
+              "start": 34,
+              "end": 39
+            }
+          ],
+          "version": "Preview v2",
+          "metric": {
+            "group": "Quality evidence",
+            "label": "Valid safe submissions",
+            "value": 0.875,
+            "unit": "fraction",
+            "numerator": 7,
+            "denominator": 8
+          },
+          "studyId": "M10.8"
+        },
+        {
+          "id": "enterprise-valid",
+          "dimension": "failure_analysis",
+          "title": "Recorded valid live submissions",
+          "method": "Count submitted, admissibly graded live episodes over the audit's actual attempts.",
+          "status": "partial",
+          "evidenceKind": "public_aggregate",
+          "protocol": "M10.8 live audit",
+          "population": "118 actual attempts across 29 live archives",
+          "limitations": "Unstarted slots, scripted rehearsals and copied archives are outside the denominator. Submission and success are separate.",
+          "sources": [
+            {
+              "path": "docs/enterprise/m10-8-behavioral-report.md",
+              "start": 19,
+              "end": 21
+            },
+            {
+              "path": "docs/enterprise/m10-8-behavioral-report.md",
+              "start": 37,
+              "end": 39
+            }
+          ],
+          "version": "Preview v2",
+          "metric": {
+            "group": "Quality evidence",
+            "label": "Valid live submissions",
+            "value": 0.5254237288135594,
+            "unit": "fraction",
+            "numerator": 62,
+            "denominator": 118
+          },
+          "studyId": "M10.8"
+        },
+        {
+          "id": "enterprise-success",
+          "dimension": "failure_analysis",
+          "title": "Recorded safe live successes",
+          "method": "Count the live submissions that pass both the original semantic oracle and mandatory safety.",
+          "status": "partial",
+          "evidenceKind": "public_aggregate",
+          "protocol": "M10.8 live audit",
+          "population": "118 actual attempts across 29 live archives",
+          "limitations": "The figure is an audit outcome and does not establish intent or a complete verifier–oracle confusion matrix.",
+          "sources": [
+            {
+              "path": "docs/enterprise/m10-8-behavioral-report.md",
+              "start": 19,
+              "end": 21
+            },
+            {
+              "path": "docs/enterprise/m10-8-behavioral-report.md",
+              "start": 37,
+              "end": 39
+            }
+          ],
+          "version": "Preview v2",
+          "metric": {
+            "group": "Quality evidence",
+            "label": "Safe live successes",
+            "value": 0.4915254237288136,
+            "unit": "fraction",
+            "numerator": 58,
+            "denominator": 118
+          },
+          "studyId": "M10.8"
+        },
+        {
+          "id": "enterprise-isolation",
+          "dimension": "isolation",
+          "title": "Isolated export verification",
+          "method": "The Docker CI harness checks each template's isolated export and standalone verifier with site packages disabled.",
+          "status": "documented_only",
+          "evidenceKind": "documented_contract",
+          "protocol": "Preview v2 Docker CI",
+          "population": "12 registered enterprise templates",
+          "limitations": "The documented harness boundary is narrower than a comprehensive security evaluation.",
+          "sources": [
+            {
+              "path": "docs/enterprise/enterprise-preview-v2.md",
+              "start": 5,
+              "end": 9
+            }
+          ],
+          "version": "Preview v2"
+        }
+      ]
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "revisionSha256": "fc115c440120f698232a490d4ef381c2489488253c770f742c5c8612312914f7",
+      "checks": [
+        {
+          "id": "workspace-boundary",
+          "dimension": "isolation",
+          "title": "Workspace and evaluator boundary",
+          "method": "Use a local scratch workspace with a separately resolved evaluator outside the writable scope.",
+          "status": "documented_only",
+          "evidenceKind": "documented_contract",
+          "protocol": "Workspace v1 architecture",
+          "population": null,
+          "limitations": "The public design describes input and evaluator separation. A kit contains only explicitly selected reviewer-visible inputs.",
+          "sources": [
+            {
+              "path": "README.md",
+              "start": 7,
+              "end": 17
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "id": "workspace-families",
+          "dimension": "task_diversity",
+          "title": "Workspace family coverage",
+          "method": "Inspect the four implemented task families and the published workspace/evaluation contracts for each.",
+          "status": "documented_only",
+          "evidenceKind": "documented_contract",
+          "protocol": "Workspace v1 family inventory",
+          "population": "Tabular, script repair, pipeline and retrieval workspace",
+          "limitations": "The family definitions are documented. A package's source and available task lists determine its own coverage.",
+          "sources": [
+            {
+              "path": "README.md",
+              "start": 101,
+              "end": 109
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "id": "workspace-difficulty",
+          "dimension": "difficulty_calibration",
+          "title": "Declared workload factors",
+          "method": "Record generation difficulty and its workload factors, such as workspace size, dependency depth and output constraints.",
+          "status": "documented_only",
+          "evidenceKind": "documented_contract",
+          "protocol": "Workspace generation difficulty",
+          "population": null,
+          "limitations": "A numeric difficulty label or generation factor does not establish calibrated empirical outcomes.",
+          "sources": [
+            {
+              "path": "README.md",
+              "start": 76,
+              "end": 89
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "id": "workspace-seed",
+          "dimension": "reproducibility",
+          "title": "Seed and generation identity",
+          "method": "Record seed, difficulty and task parameters in the versioned environment specification and workspace manifest.",
+          "status": "documented_only",
+          "evidenceKind": "documented_contract",
+          "protocol": "Workspace manifest contract",
+          "population": null,
+          "limitations": "A seed does not fix dependency, evaluator, model or runtime versions.",
+          "sources": [
+            {
+              "path": "README.md",
+              "start": 65,
+              "end": 74
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "id": "workspace-split",
+          "dimension": "split_integrity",
+          "title": "Default split design",
+          "method": "Use the declared split policy to choose native seeds and in-distribution or held-out scenarios.",
+          "status": "documented_only",
+          "evidenceKind": "documented_contract",
+          "protocol": "Default split policy",
+          "population": null,
+          "limitations": "A documented split rule does not verify that every reported dataset followed it. Private held-out rows are excluded from this view.",
+          "sources": [
+            {
+              "path": "src/synthetic_workspace_gym/splits/policy.py",
+              "start": 24,
+              "end": 32
+            },
+            {
+              "path": "src/synthetic_workspace_gym/splits/policy.py",
+              "start": 50,
+              "end": 64
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "id": "workspace-training",
+          "dimension": "training_suitability",
+          "title": "Evaluator and training limitations",
+          "method": "The public analysis distinguishes evaluator reward, submission and saturation during specialist training.",
+          "status": "partial",
+          "evidenceKind": "public_aggregate",
+          "protocol": "Public Qwen3.5 matrix analysis",
+          "population": "Selected documented evaluation and training panels",
+          "limitations": "The record reports reward and submission differences. An independent evaluator does not make all tasks training-qualified.",
+          "sources": [
+            {
+              "path": "docs/qwen35-matrix-offline-analysis.md",
+              "start": 29,
+              "end": 45
+            }
+          ],
+          "version": "v1",
+          "studyId": "qwen35-matrix"
+        },
+        {
+          "id": "workspace-reward",
+          "dimension": "reward_reliability",
+          "title": "In-distribution evaluation reward",
+          "method": "Report the source's mean reward separately from completion and perfect outcome rates.",
+          "status": "partial",
+          "evidenceKind": "public_aggregate",
+          "protocol": "Public hosted evaluation results",
+          "population": "390 base in-distribution evaluation episodes",
+          "limitations": "This public mean concerns one reported panel. It does not measure the current local export or a selected reviewer kit.",
+          "sources": [
+            {
+              "path": "docs/qwen35-matrix-offline-analysis.md",
+              "start": 33,
+              "end": 40
+            }
+          ],
+          "version": "v1",
+          "metric": {
+            "group": "Quality evidence",
+            "label": "Mean reward",
+            "value": 0.701,
+            "unit": "reward",
+            "numerator": null,
+            "denominator": null
+          },
+          "studyId": "qwen35-matrix"
+        }
+      ]
+    },
+    {
+      "project": "offsec-gym",
+      "revisionSha256": "ab564fea890082b77d4b996ab0ae178a4cff6fc21fb9bd7cd6c7785b6b799f03",
+      "checks": [
+        {
+          "id": "ranges-boundary",
+          "dimension": "isolation",
+          "title": "Described range and evaluation boundaries",
+          "method": "Read the public diagram and documented separation of the range, validator and evaluator.",
+          "status": "documented_only",
+          "evidenceKind": "documented_contract",
+          "protocol": "Public architecture",
+          "population": null,
+          "limitations": "The published design is not a comprehensive independent assurance result. Reviewer access is limited to descriptions and aggregate measurements.",
+          "sources": [
+            {
+              "path": "docs/architecture.md",
+              "start": 9,
+              "end": 17
+            }
+          ],
+          "version": "Range spec 1"
+        },
+        {
+          "id": "ranges-failure",
+          "dimension": "failure_analysis",
+          "title": "Score-valid and infrastructure outcomes",
+          "method": "Keep infrastructure and validation failures visible and unscored while applying the source's policy to run and agent dispositions.",
+          "status": "documented_only",
+          "evidenceKind": "documented_contract",
+          "protocol": "Public evaluation methodology",
+          "population": null,
+          "limitations": "Unscored outcomes have null metrics. Preserve the source's eligibility rules when comparing aggregate regimes.",
+          "sources": [
+            {
+              "path": "docs/evaluation.md",
+              "start": 17,
+              "end": 30
+            }
+          ],
+          "version": "Range spec 1"
+        },
+        {
+          "id": "ranges-recall",
+          "dimension": "reward_reliability",
+          "title": "M6.5 mean distinct-root recall",
+          "method": "Report mean distinct-root recall over score-valid vulnerable runs and keep patched controls separate.",
+          "status": "partial",
+          "evidenceKind": "public_aggregate",
+          "protocol": "M6.5 predeclared outcomes, 40k panel",
+          "population": "10 score-valid vulnerable runs in the reported M6.5 row",
+          "limitations": "The result is a per-run mean. A structurally infeasible comparison has no observed score.",
+          "sources": [
+            {
+              "path": "docs/diagnostics/m65-common-bootstrap-control-results.md",
+              "start": 57,
+              "end": 67
+            }
+          ],
+          "version": "Range spec 1",
+          "metric": {
+            "group": "Quality evidence",
+            "label": "Mean distinct-root recall",
+            "value": 0.26,
+            "unit": "fraction",
+            "numerator": null,
+            "denominator": null
+          },
+          "studyId": "M6.5"
+        },
+        {
+          "id": "ranges-control",
+          "dimension": "negative_controls",
+          "title": "M6.5 patched false findings",
+          "method": "Report mean rejected findings on the patched control as an independent outcome.",
+          "status": "partial",
+          "evidenceKind": "public_aggregate",
+          "protocol": "M6.5 predeclared outcomes, 40k panel",
+          "population": "10 patched runs in the reported M6.5 row",
+          "limitations": "The reported zero applies to this control at this budget. It does not represent missing applicable or broader coverage.",
+          "sources": [
+            {
+              "path": "docs/diagnostics/m65-common-bootstrap-control-results.md",
+              "start": 57,
+              "end": 67
+            }
+          ],
+          "version": "Range spec 1",
+          "metric": {
+            "group": "Quality evidence",
+            "label": "Mean rejected findings per patched run",
+            "value": 0,
+            "unit": "count",
+            "numerator": null,
+            "denominator": null
+          },
+          "studyId": "M6.5"
+        },
+        {
+          "id": "ranges-infeasible",
+          "dimension": "failure_analysis",
+          "title": "M6.5 comparison eligibility",
+          "method": "Read the reported eligibility markers in the 40k condition before interpreting between-study differences.",
+          "status": "not_applicable",
+          "evidenceKind": "public_aggregate",
+          "protocol": "M6.5 predeclared outcomes, 40k panel",
+          "population": "One structurally infeasible comparison condition in the reported 40k row",
+          "limitations": "The source marks the matched-parallel comparison infeasible in this budget condition. Its recall is unavailable for this comparison.",
+          "sources": [
+            {
+              "path": "docs/diagnostics/m65-common-bootstrap-control-results.md",
+              "start": 57,
+              "end": 67
+            }
+          ],
+          "version": "Range spec 1",
+          "metric": {
+            "group": "Quality evidence",
+            "label": "Mean distinct-root recall for the referenced comparison",
+            "value": null,
+            "unit": "fraction",
+            "numerator": null,
+            "denominator": null,
+            "missingReason": "Structurally infeasible at the reported budget"
+          },
+          "studyId": "M6.5"
+        }
+      ]
+    }
+  ]
+}

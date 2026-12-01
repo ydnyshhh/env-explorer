@@ -1,0 +1,36 @@
+.steps {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px 14px 36px;
+  list-style: decimal;
+}
+
+.steps > li {
+  min-width: 0;
+  padding-inline-start: 4px;
+  overflow-wrap: anywhere;
+}
+
+.steps > li + li {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.steps > li > * + * { margin-top: 6px; }
+
+.linkList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  overflow-wrap: anywhere;
+}
+
+.linkList li { min-width: 0; }
+
+.noteList {
+  display: grid;
+  gap: 6px;
+  padding-inline-start: 30px;
+  list-style: disc;
+  overflow-wrap: anywhere;
+}

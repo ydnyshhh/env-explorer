@@ -12,6 +12,9 @@ type Item={key:string;label:string;detail:string;url:string;project?:Slug};
 const routes:Item[]=[
  {key:"home",label:"Research index",detail:"Overview",url:"/"},
  {key:"capabilities",label:"Environment capabilities",detail:"Explore",url:"/capabilities/"},
+ {key:"quality",label:"Quality reports",detail:"Review",url:"/quality/"},
+ {key:"kits",label:"Sample kits",detail:"Review",url:"/reviewer-kits/"},
+ {key:"reproduce",label:"Reproduce locally",detail:"Documentation",url:"/reproduce/"},
  {key:"samples",label:"Task samples",detail:"Evidence",url:"/samples/"},
  {key:"runs",label:"Recorded runs",detail:"Evidence",url:"/runs/"},
  {key:"internals",label:"Environment internals",detail:"Explore",url:"/internals/"},

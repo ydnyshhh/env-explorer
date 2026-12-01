@@ -10,4 +10,6 @@ The capability route loads a compact public evidence manifest. The build validat
 
 Task anatomy loads on demand from the task route. It derives its stage views from the exact task and environment and from the current run and event queries when those stages are selected. Initial files use the existing bounded previews. Detailed trajectories and artifact download stay with the existing run and file inspectors.
 
+Quality and reproduction use build-validated public manifests and attested source pins. Quality also reads individually approved reports from dataset-owned JSON attachments. The kit index binds exact membership, owners, byte counts and digests. The owner validates the final projection during preparation. The browser resolves members under the active collection and loads the ZIP writer on download. [Quality evidence](quality-evidence.md) · [Reviewer kits](reviewer-kits.md) · [Reproduction guides](reproduction-guides.md)
+
 See [data model](data-model.md), [access model](access-model.md) and [deployment](deployment.md).
