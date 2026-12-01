@@ -15,6 +15,7 @@ from pydantic import ValidationError
 from .adapters import ADAPTERS
 from .remote import Remote, publish, request_rows, verify
 from .review import prepare_review
+from .reviewer_kits import pack_kit, prepare_kit, verify_kit
 from .validation import (Approval, MAX_METADATA, bounded, canonical, confined,
                          parse_record, quota, require_approval, strict_json, validate)
 
@@ -71,6 +72,19 @@ def argument_parser():
     p.add_argument("--attachments-root",type=Path)
     p.add_argument("--out",type=Path,required=True)
     p.add_argument("--dry-run",action="store_true")
+    p=cmds.add_parser("prepare-kit",help="Preview or prepare a kit from an exact, explicitly selected reviewer candidate offline.")
+    p.add_argument("--candidate",type=Path,required=True)
+    p.add_argument("--selection",type=Path,required=True)
+    p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--dry-run",action="store_true")
+    p=cmds.add_parser("pack-kit",help="Create a local ZIP from an exact final review export without publishing it.")
+    p.add_argument("--export",type=Path,required=True)
+    p.add_argument("--project",choices=[project for project in ADAPTERS if project!="offsec-gym"],required=True)
+    p.add_argument("--kit",required=True)
+    p.add_argument("--out",type=Path,required=True)
+    p=cmds.add_parser("verify-kit",help="Read and verify a local kit ZIP or extracted directory without executing any member.")
+    p.add_argument("--file",type=Path,required=True)
+    p.add_argument("--manifest-sha256",help="Expected kit index digest from the authenticated reviewer page.")
     for command in ("validate","plan","approve","publish","verify","export-offline"):
         p=cmds.add_parser(command)
         p.add_argument("--export",type=Path,required=True)
@@ -107,6 +121,12 @@ def action(a):
     if a.command=="prepare-review":
         return prepare_review(a.snapshot,a.selection,a.collection,a.out,
                               dry_run=a.dry_run,attachments_root=a.attachments_root)
+    if a.command=="prepare-kit":
+        return prepare_kit(a.candidate,a.selection,a.out,dry_run=a.dry_run)
+    if a.command=="pack-kit":
+        return pack_kit(a.export,a.project,a.kit,a.out)
+    if a.command=="verify-kit":
+        return verify_kit(a.file,a.manifest_sha256)
     if a.command=="inventory":
         roots=tomllib.loads(a.config.read_text(encoding="utf-8"))["sources"]
         rows=[]

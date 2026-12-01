@@ -2,7 +2,8 @@
 import {useEffect,useId,useRef,useState,useSyncExternalStore} from "react";
 import Link from "next/link";
 import {ChevronLeft,ChevronRight,Maximize,Minus,Pause,Play,Plus,RotateCcw} from "lucide-react";
-import {slugs,type RecordMap,type Slug} from "@/lib/contracts";
+import type {RecordMap,Slug} from "@/lib/contracts";
+import {useCollectionProjects} from "@/lib/collection-projects";
 import {environmentGraph,environmentGuide,workspaceFamilyGuide} from "@/lib/environment-guides";
 import {href,labels} from "@/lib/routing";
 import {graphConnector,graphDetail,layoutPoint,nodeHeight,nodeWidth} from "@/lib/graph-detail";
@@ -35,6 +36,7 @@ function groupEnvironments(rows:EnvironmentRow[],label:(row:EnvironmentRow)=>str
 }
 
 export function Internals({project}:{project?:Slug}){
+ const projects=useCollectionProjects();
  const {params,change}=useUrl(),env=params.get("env"),family=params.get("family");
  const environmentList=useRecords("environment",{project,size:100},!!project);
  const definition=environmentList.value?.rows.find(row=>row.key===env);
@@ -48,7 +50,7 @@ export function Internals({project}:{project?:Slug}){
  return <><Heading title={guideTitle?guideTitle+" internals":"Environment internals"} description={guide?.scenario.why??"Inspect the project lifecycle or open the architecture of a documented scenario."}
   aside={definition&&<Link className="button" href={href("/environment/",{project,env})}>Environment profile</Link>}/>
  {project&&<ProjectNav project={project} selected="internals" env={definition?.key}/>}
- {!project?<Panel title="Choose a project"><div className="panel-body">{slugs.map(p=><Link className="quiet-link" key={p} href={href("/internals/",{project:p})}>{labels[p]}</Link>)}</div></Panel>:
+ {!project?<Panel title="Choose a project"><div className="panel-body">{projects.map(p=><Link className="quiet-link" key={p} href={href("/internals/",{project:p})}>{labels[p]}</Link>)}</div></Panel>:
  error||environmentList.error?<Problem text={(error||environmentList.error)!}/>:!value||!environmentList.value?<Loading/>:<>
  <div className="actions">
   <label className="field architecture-selector">Architecture scope<select value={env??(familyDefinition?"family:"+family:"")} onChange={e=>{

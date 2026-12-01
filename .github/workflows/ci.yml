@@ -1,5 +1,7 @@
 name: Verify explorer
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -13,7 +15,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - run: node --test scripts/audit-static.test.mjs
+      - run: node --test scripts/audit-static.test.mjs scripts/build-config.test.mjs scripts/smoke-hosted.test.mjs
       - run: pnpm build:local
       - run: pnpm audit:static
       - uses: astral-sh/setup-uv@v6

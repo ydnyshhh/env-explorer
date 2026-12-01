@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.0",
+  "receipts": [
+    {
+      "project": "synthetic-workspace-gym",
+      "guideId": "tabular",
+      "revisionSha256": "fc115c440120f698232a490d4ef381c2489488253c770f742c5c8612312914f7",
+      "observedAt": "2026-12-01T08:37:17Z",
+      "platform": "Windows",
+      "pythonVersion": "3.13.5",
+      "uvVersion": "0.7.15",
+      "setup": "Source was extracted from the audited Git object into a fresh scratch directory. Dependencies were synced with uv sync --locked --offline --no-dev and Python downloads disabled.",
+      "observed": "The tabular command succeeded with its default generator checks. It returned one generated instance and produced one local manifest. The check covered generation and made no model request.",
+      "commands": [
+        {
+          "stepId": "generate-workspace",
+          "command": "uv run --locked --offline --no-dev swg generate --family tabular --scenario monthly_segment_report --count 1 --difficulty 3 --seed 42 --output-dir generated/reviewer-tabular",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

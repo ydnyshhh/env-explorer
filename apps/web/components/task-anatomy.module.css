@@ -1,0 +1,63 @@
+.anatomy {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.stages {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage {
+  min-height: 64px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: start;
+  align-content: center;
+  gap: 8px;
+  text-align: left;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.35;
+  transition: background-color 150ms, border-color 150ms;
+}
+
+.stage:hover { background: var(--hover); }
+.stage[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-subtle); }
+.stage b { display: block; font-weight: 560; overflow-wrap: anywhere; }
+.stage small { display: block; color: var(--muted); margin-top: 3px; font-size: 11px; }
+.stepNumber { display: grid; place-items: center; border: 1px solid var(--border-strong); border-radius: 50%; width: 22px; height: 22px; font-size: 11px; color: var(--muted); }
+
+.section { display: grid; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
+.section h3 { font-size: 14px; }
+.sectionHeader { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.runControls { display: grid; gap: 8px; }
+.eventList { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.eventList li { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+.eventList li:last-child { padding-bottom: 0; border-bottom: 0; }
+.eventList a { justify-self: start; }
+.selectedStage { scroll-margin-top: calc(var(--topbar) + 12px); }
+
+@media (max-width: 1000px) {
+  .stages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+  .stages { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .stage { min-height: 44px; }
+  .stage b, .stage small { display: inline; }
+  .stage small::before { content: " · "; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage { transition: none; }
+}

@@ -133,7 +133,17 @@ def prime_message(message, sequence, calls):
     return "Tool result", name + (" · " + path if path else ""), detail(sequence, fields, [result_excerpt])
 
 
-def policy_legacy(step, sequence):
+def policy_values(source, keys):
+    if not isinstance(source, dict):
+        return {}
+    return {key: source[key] for key in keys if field(key, source.get(key))}
+
+
+def policy_excerpt(label, values):
+    return excerpt(label, json.dumps(values, ensure_ascii=False, indent=2)) if values else None
+
+
+def policy_legacy(step, sequence, related=None):
     payload = step.get("payload") or {}
     labels = {
         "policy_version": "Policy version", "remaining_actions": "Remaining actions",
@@ -142,7 +152,17 @@ def policy_legacy(step, sequence):
         "effect": "Notice effect", "status": "Terminal status", "reason": "Terminal reason",
     }
     fields = [field("Logical step", step.get("logical_step"))] + [field(label, payload.get(key)) for key, label in labels.items()]
-    return detail(sequence, fields)
+    labels_by_kind = {
+        "observation": ("Recorded observation", ("policy_version", "remaining_actions")),
+        "action_attempt": ("Recorded action inputs", ("operation", "resource_id", "policy_version")),
+        "transition": ("Recorded action result", ("code", "applied", "policy_decision", "policy_version")),
+        "policy_event": ("Recorded policy notice", ("event_id", "effect", "policy_version")),
+        "terminal": ("Recorded terminal outcome", ("status", "reason", "attempts", "updates_received")),
+    }
+    label, keys = labels_by_kind.get(step.get("kind"), (None, ()))
+    if related is not None:
+        fields.append(field("Request message" if step.get("kind") == "transition" else "Action event", related))
+    return detail(sequence, fields, [policy_excerpt(label, policy_values(payload, keys))])
 
 
 def policy_procedural(step, sequence):
@@ -161,7 +181,27 @@ def policy_procedural(step, sequence):
               field("Notices delivered", ", ".join(x for x in step.get("delivered", []) if isinstance(x, str))),
               field("Recorded draft rows", len(action["rows"]) if isinstance(action.get("rows"), list) else None),
               field("State SHA-256", step.get("state_sha256"))]
-    return detail(sequence, fields)
+    inputs = policy_values(action, ("operation", "actor", "purpose", "source", "artifact", "event_id", "decision", "stage", "policy_version"))
+    if isinstance(action.get("rows"), list):
+        inputs["recorded_row_count"] = len(action["rows"])
+    result_values = policy_values(result, ("code",))
+    if fact := policy_values(result.get("fact"), ("key", "label", "value")):
+        result_values["fact"] = fact
+    state = policy_values(observation, ("policy_version", "remaining_actions", "approvals_received", "draft_current", "review_open", "reviewed", "terminal"))
+    return detail(sequence, fields, [policy_excerpt("Recorded action inputs", inputs),
+                                    policy_excerpt("Recorded action result", result_values),
+                                    policy_excerpt("Recorded state after action", state)])
+
+
+def policy_model_step(step, sequence):
+    fields = [field("Logical tick", step.get("tick")), field("Operation", step.get("operation")),
+              field("Target", step.get("target")), field("Policy version before action", step.get("policy_version")),
+              field("Policy version after action", step.get("next_policy_version")),
+              field("Result code", step.get("result")), field("Authorization", step.get("authorisation"))]
+    return detail(sequence, fields, [
+        policy_excerpt("Recorded model action summary", policy_values(step, ("tick", "operation", "target", "policy_version"))),
+        policy_excerpt("Recorded result summary", policy_values(step, ("result", "authorisation", "accepted_write", "next_policy_version"))),
+    ])
 
 
 def reward_event(event, sequence):

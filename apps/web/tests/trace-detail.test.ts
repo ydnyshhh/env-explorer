@@ -3,7 +3,7 @@ import {createHash} from "node:crypto";
 import test from "node:test";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {LocalDataSource,SupabaseResearchDataSource} from "../lib/data";
-import {dataset,reviewTraceBundle,type RecordMap,type ReviewLineage} from "../lib/contracts";
+import {dataset,localTrace,reviewTraceBundle,type RecordMap,type ReviewLineage} from "../lib/contracts";
 import {readApprovedTrace} from "../lib/trace-detail";
 
 const source={path:"README.md",start:1};
@@ -88,6 +88,16 @@ test("checksum, run, sequence range and cancellation are verified",async()=>{
  await assert.rejects(readApprovedTrace(run,new Blob([text]),controller.signal),{name:"AbortError"});
  assert.equal(reviewTraceBundle.safeParse({...payload,events:[...events].reverse()}).success,false);
  assert.equal(reviewTraceBundle.safeParse({...payload,events:[...events.slice(0,1),{...events[1],requestSequence:13}]}).success,false);
+});
+
+test("action ledger receipts belong to the exact local PolicyShift assignment",()=>{
+ const actionOrigin={path:"artifacts/example/actions.jsonl",sha256:"a".repeat(64),checkout:"c".repeat(40),
+  line:13,assignmentId:"example-assignment",tick:2};
+ const local={project:"policy-shift",run:"m17-example-assignment",events:[{sequence:4,fields:[],excerpts:[],actionOrigin}]};
+ assert.deepEqual(localTrace.parse(local).events[0].actionOrigin,actionOrigin);
+ assert.equal(localTrace.safeParse({...local,project}).success,false);
+ assert.equal(localTrace.safeParse({...local,run:"m17-other-assignment"}).success,false);
+ assert.equal(reviewTraceBundle.safeParse({...payload,events:[{...events[0],actionOrigin},events[1]]}).success,false);
 });
 
 test("an unauthorized artifact lookup cannot issue a Storage request",async()=>{

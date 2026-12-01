@@ -104,12 +104,15 @@ export const localEvidence=z.strictObject({schemaVersion:z.literal("1.0"),collec
  origins:z.record(z.string().max(320),localOrigin),
  datasetMembers:z.record(z.string().max(240),z.array(id).max(5000)).optional(),
  traceBundles:z.record(z.string().max(240),sha256).optional()});
+const localActionOrigin=localOrigin.extend({line:z.number().int().positive(),assignmentId:id,tick:z.number().int().positive()});
 export const localTrace = z.strictObject({
  project:slugSchema,run:id,
  events:z.array(z.strictObject({
   sequence:z.number().int().nonnegative(),
   fields:z.array(z.strictObject({label:short,value:z.string().max(600)})).max(18),
-  excerpts:z.array(z.strictObject({label:short,text:z.string().max(6000),truncated:z.boolean()})).max(12)
+  excerpts:z.array(z.strictObject({label:short,text:z.string().max(6000),truncated:z.boolean()})).max(12),
+  actionOrigin:localActionOrigin.optional(),
  })).max(3000)
-}).refine(bundle=>new Set(bundle.events.map(row=>row.sequence)).size===bundle.events.length);
+}).refine(bundle=>new Set(bundle.events.map(row=>row.sequence)).size===bundle.events.length&&
+ bundle.events.every(row=>!row.actionOrigin||bundle.project==="policy-shift"&&bundle.run==="m17-"+row.actionOrigin.assignmentId));
 export type LocalTrace=z.infer<typeof localTrace>;

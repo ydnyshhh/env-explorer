@@ -34,7 +34,11 @@ test("opens a prepared synthetic dataset and its source receipt",async({page,bas
  await expect(page.getByRole("navigation",{name:"Approved files"}).getByRole("button")).toHaveText("inputs/report.txt");
  await expect(page.getByText("Sample heading",{exact:true})).toBeVisible();
  await expect(page.getByText("inputs/other.txt",{exact:true})).toHaveCount(0);
- await page.getByRole("link",{name:/Toy Run 1/}).click();
+ const runs=page.locator(".panel").filter({has:page.getByRole("heading",{name:"Related recorded runs"})});
+ await expect(runs.getByRole("link").first()).toBeVisible();
+ const run=runs.getByRole("link",{name:/Toy Run 1/});
+ if(!(await run.isVisible()))await runs.getByRole("button",{name:"Next page"}).click();
+ await run.click();
  await expect(page.getByRole("heading",{name:"Toy Run 1",exact:true})).toBeVisible();
  await expect(page.getByRole("heading",{name:"Source evidence receipt"})).toBeVisible();
 });

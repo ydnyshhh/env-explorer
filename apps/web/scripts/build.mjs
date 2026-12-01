@@ -4,7 +4,7 @@ import { join } from "node:path";
 const mode = process.argv[2];
 const authenticated = mode === "hosted" || mode === "integration";
 const publicNames = new Set(["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_EXPLORER_MODE", "NEXT_PUBLIC_EXPLORER_TITLE"]);
-const privateNames = /(?:SERVICE_(?:ROLE_)?KEY|SUPABASE_SECRET_KEY|SUPABASE_ACCESS_TOKEN)$/i;
+const privateNames = /(?:^|_)(?:SERVICE_(?:ROLE_)?KEY|SUPABASE_(?:SECRET_KEY|ACCESS_TOKEN|DB_(?:URL|PASSWORD))|(?:DATABASE|POSTGRES|DB)_(?:URL|URI|PASSWORD)(?:_NON_POOLING)?|PGPASSWORD|(?:GITHUB|GH)_TOKEN|CLIENT_SECRET|(?:CLOUDFLARE|CF)_API_(?:TOKEN|KEY))$/i;
 let apiOrigin;
 if (authenticated) {
   for (const file of [".env.production.local", ".env.local", ".env.production", ".env"]) {
@@ -35,13 +35,22 @@ if (authenticated) {
       }
     } catch (error) { if (error.code !== "ENOENT") throw error; }
   }
+  if (Object.keys(process.env).some(name => privateNames.test(name))) {
+    console.error("Clear administrative credentials from the frontend build environment.");
+    process.exit(1);
+  }
 }
+const buildEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => !privateNames.test(name)));
 if (mode !== "dev") {
-  const lint = spawnSync(process.execPath, ["node_modules/eslint/bin/eslint.js", "app", "components", "lib", "tests", "scripts"], {stdio:"inherit"});
+  const lint = spawnSync(process.execPath, ["node_modules/eslint/bin/eslint.js", "app", "components", "lib", "tests", "scripts"], {stdio:"inherit",env:buildEnv});
   if (lint.status !== 0) process.exit(lint.status ?? 1);
+  for (const name of ["capabilities", "quality", "reproduction"]) {
+    const validation = spawnSync(process.execPath, ["--import", "tsx", `scripts/validate-${name}.ts`], {stdio:"inherit",env:buildEnv});
+    if (validation.status !== 0) process.exit(validation.status ?? 1);
+  }
 }
 const result = spawnSync(process.execPath, ["node_modules/next/dist/bin/next", ...(mode==="dev"?["dev"]:["build","--no-lint"])], {
-  env: { ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !privateNames.test(name))),
+  env: { ...buildEnv,
     ...(mode==="integration"?{EXPLORER_OUTPUT_DIRECTORY:".integration-out"}:{}),
     ...(!authenticated?{NEXT_PUBLIC_SUPABASE_URL:"",NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:""}:{}),
     NEXT_PUBLIC_EXPLORER_MODE: authenticated ? "hosted" : "local", NEXT_TELEMETRY_DISABLED: "1" },

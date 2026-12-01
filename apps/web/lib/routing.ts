@@ -3,6 +3,8 @@ import {type Slug,type Source,slugSchema} from "./contracts";
 export const labels: Record<Slug,string>={"policy-shift":"PolicyShift","rewardhack-gym":"RewardHack-Gym","synthetic-workspace-gym":"Synthetic Workspace Gym","offsec-gym":"OffSecGym"};
 export const reviewerCollectionPath="/share/review/";
 export const reviewerCollectionTitle="Reviewer collection";
+export const reviewerKitPrefix="review-kit-v1-";
+export function isReviewerKitIndex(id:string){return /^review-kit-v1-[a-z0-9][a-z0-9-]{0,63}$/.test(id);}
 export function href(route:string,query:Record<string,string|number|null|undefined>={}){
  const params = new URLSearchParams();
  for (const [key,value] of Object.entries(query)) if(value!==null&&value!==undefined&&value!=="") params.set(key,String(value));
@@ -13,7 +15,7 @@ export function asSlug(value:string|null){
  return parsed.success?parsed.data:undefined;
 }
 export function safeNext(value:string|null){
- if(!value || value.length>2048 || !/^\/(?:share\/review|projects\/(?:policy-shift|rewardhack-gym|synthetic-workspace-gym|offsec-gym)|environment|samples|task|internals|experiments|experiment|runs?|datasets|dataset|compare|methodology)?\/?(?:\?[^\\\r\n#]*)?$/.test(value)) return reviewerCollectionPath;
+ if(!value || value.length>2048 || !/^\/(?:share\/review|projects\/(?:policy-shift|rewardhack-gym|synthetic-workspace-gym|offsec-gym)|environment|samples|task|internals|experiments|experiment|runs?|datasets|dataset|compare|capabilities|quality|reviewer-kits|reproduce|methodology)?\/?(?:\?[^\\\r\n#]*)?$/.test(value)) return reviewerCollectionPath;
  if(value.startsWith("//")) return reviewerCollectionPath;
  return value;
 }
@@ -33,6 +35,9 @@ export function metricAvailability(metric:{value:number|null;missingReason?:stri
 }
 export function gradeLabel(value:boolean|null) {
  return value===null?"No grade reported":value?"Valid":"Invalid";
+}
+export function qualificationLabel(value:string){
+ return value==="pending"?"Unconfirmed":value.replaceAll("_"," ");
 }
 export function matchesTriplet(tasks:Record<string,unknown>[]){
  const identity = ["project","version","environment","seed","group","evaluator","protocol"];

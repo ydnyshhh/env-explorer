@@ -2,7 +2,8 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import {ArrowRight,ArrowUpDown} from "lucide-react";
-import {slugs,studyEvidence,type RecordMap,type Slug} from "@/lib/contracts";
+import {studyEvidence,type RecordMap,type Slug} from "@/lib/contracts";
+import {useCollectionProjects} from "@/lib/collection-projects";
 import {href,labels,metricAvailability,metricText,pageNumber} from "@/lib/routing";
 import {dateParam,studyCsv} from "@/lib/research-analysis";
 import {useResearch} from "@/lib/session";
@@ -21,6 +22,8 @@ function evidenceLabel(value:RecordMap["study"]["evidence"],reviewer:boolean,off
 }
 export function Experiments({project}:{project?:Slug}){
  const {access,offline}=useResearch();
+ const projects=useCollectionProjects();
+ const selectedProject=project&&projects.includes(project)?project:"";
  const {params,change}=useUrl(),page=pageNumber(params.get("page"));
  const requestedSort=params.get("sort"),sort=requestedSort==="title"||requestedSort==="date"?requestedSort:"id";
  const desc=params.get("order")==="desc";
@@ -41,7 +44,7 @@ export function Experiments({project}:{project?:Slug}){
    date:String(f.get("date")??""),from:missing?null:String(f.get("from")??""),through:missing?null:String(f.get("through")??""),page:null});
  }}>
  <label>Search<input name="q" type="search" defaultValue={params.get("q")??""} maxLength={80} placeholder="Study ID or title"/></label>
- <label>Project<select name="project" defaultValue={project??""}><option value="">All projects</option>{slugs.map(p=><option value={p} key={p}>{labels[p]}</option>)}</select></label>
+ <label>Project<select key={selectedProject} name="project" defaultValue={selectedProject}><option value="">All projects</option>{projects.map(p=><option value={p} key={p}>{labels[p]}</option>)}</select></label>
  <label>Evidence<select name="evidence" defaultValue={evidence??""}><option value="">All evidence types</option>{studyEvidence.options.map(s=><option key={s} value={s}>{evidenceLabel(s,access==="authorized",offline)}</option>)}</select></label>
  <label>Date availability<select name="date" defaultValue={dateScope??""}><option value="">All report dates</option><option value="dated">Dated reports</option><option value="missing">Date unreported</option></select></label>
  <label>Report date from<input type="date" name="from" defaultValue={dateParam(params.get("from"))}/></label>

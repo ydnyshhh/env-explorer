@@ -379,6 +379,11 @@ def validate_payload(manifest_bytes: bytes, read_file):
     for r in records:
         if r.kind=="artifact" and files[f"blobs/{r.body['sha256']}.{r.body['format']}"].bytes!=r.body["bytes"]:
             raise ValueError("Artifact byte count differs from blob")
+    from .reviewer_kits import assert_kits
+    assert_kits(records, read_file)
+    if any(r.kind == "artifact" and r.body["id"].startswith("review-qa-v1-") for r in records):
+        from .quality import assert_review_qa
+        assert_review_qa(records, read_file)
     return manifest,records,sha256(manifest_bytes).hexdigest()
 
 

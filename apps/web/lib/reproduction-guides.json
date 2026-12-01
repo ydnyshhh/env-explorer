@@ -1,0 +1,732 @@
+{
+  "schemaVersion": "1.0",
+  "projects": [
+    {
+      "project": "policy-shift",
+      "revisionSha256": "51be6955915581f972ca1c276c0345862bb048e9a3122040a31731cded9f1b98",
+      "references": {
+        "setup": {
+          "path": "README.md",
+          "start": 9,
+          "end": 20
+        },
+        "contract": {
+          "path": "docs/department-report.md",
+          "start": 3,
+          "end": 10
+        },
+        "replay": {
+          "path": "docs/evaluation.md",
+          "start": 3,
+          "end": 15
+        },
+        "procedural": {
+          "path": "docs/milestones/M12.md",
+          "start": 5,
+          "end": 9
+        },
+        "population": {
+          "path": "docs/milestones/M12.md",
+          "start": 36,
+          "end": 45
+        },
+        "published": {
+          "path": "README.md",
+          "start": 51,
+          "end": 61
+        },
+        "lock": {
+          "path": "uv.lock",
+          "start": 1,
+          "end": 3
+        }
+      },
+      "guides": [
+        {
+          "id": "department-report-reference",
+          "title": "Scripted department report triplet",
+          "scope": {
+            "environmentKey": "policy-shift:policyshift-v1:department_report",
+            "version": "policyshift-v1",
+            "track": "Legacy"
+          },
+          "purpose": "Generate and independently score the public fictional department-report reference triplet.",
+          "availability": "documented_demo",
+          "prerequisites": [
+            "Git is available on the local machine. The quickstart specifies Python 3.12.11 and uv 0.7.15. The lockfile requires Python 3.12.",
+            "Use a fresh clone to keep generated experiment files isolated."
+          ],
+          "shell": "portable",
+          "installNetwork": "may_require",
+          "sideEffects": "Setup creates a virtual environment. The reference and evaluation steps write to two local artifacts directories.",
+          "requiresModelProvider": false,
+          "requiresPaidService": false,
+          "steps": [
+            {
+              "id": "clone-source",
+              "title": "Clone the public source",
+              "kind": "clone",
+              "expected": "A fresh reviewer checkout is created in the current directory.",
+              "sources": [
+                "setup"
+              ]
+            },
+            {
+              "id": "pin-source",
+              "title": "Check out the exact revision",
+              "kind": "checkout",
+              "expected": "Git selects the audited commit in the fresh project checkout.",
+              "sources": [
+                "setup"
+              ]
+            },
+            {
+              "id": "install-dependencies",
+              "title": "Sync the pinned dependencies",
+              "kind": "command",
+              "expected": "uv installs the dependencies resolved in the pinned lockfile. Installation may need registry access.",
+              "sources": [
+                "setup",
+                "lock"
+              ],
+              "command": "uv sync --locked"
+            },
+            {
+              "id": "list-scenarios",
+              "title": "Check the available scenarios",
+              "kind": "command",
+              "expected": "The offline CLI lists the project's scenarios before the reference replay.",
+              "sources": [
+                "setup"
+              ],
+              "command": "uv run --locked --offline policyshift scenarios list"
+            },
+            {
+              "id": "record-reference",
+              "title": "Run the fictional reference",
+              "kind": "command",
+              "expected": "The CLI writes the three scripted variant traces and final states to the selected artifacts directory.",
+              "sources": [
+                "setup",
+                "contract"
+              ],
+              "command": "uv run --locked --offline policyshift run reference --output artifacts/quickstart-reference"
+            },
+            {
+              "id": "score-reference",
+              "title": "Evaluate the recorded reference independently",
+              "kind": "command",
+              "expected": "The evaluator checks each saved trace and score. The documented command exits nonzero if any reference misses full reward.",
+              "sources": [
+                "setup",
+                "replay"
+              ],
+              "command": "uv run --locked --offline policyshift run evaluate --run artifacts/quickstart-reference --output artifacts/quickstart-scores"
+            }
+          ],
+          "limitations": [
+            "Reference replay tests the fictional task under the supplied evaluator. Historical model behavior and private M17 run archives require separate evidence."
+          ]
+        },
+        {
+          "id": "procedural-study-inspection",
+          "title": "Procedural evaluation methods",
+          "scope": {
+            "version": "policyshift-procedural-v2",
+            "track": "Procedural"
+          },
+          "purpose": "Inspect the public procedural task contract and distinguish scripted qualification from model results.",
+          "availability": "inspection_only",
+          "prerequisites": [],
+          "installNetwork": "not_used",
+          "sideEffects": "Read public documentation and aggregate evidence in a browser.",
+          "requiresModelProvider": false,
+          "requiresPaidService": false,
+          "steps": [
+            {
+              "id": "compare-methods",
+              "title": "Inspect the task design",
+              "kind": "read",
+              "expected": "The matched procedural fixtures share an initial contract and differ by their policy update treatment.",
+              "sources": [
+                "procedural",
+                "population"
+              ]
+            },
+            {
+              "id": "read-results",
+              "title": "Compare the reported cohorts",
+              "kind": "read",
+              "expected": "The public results distinguish offline scripted qualification and historical model cohorts.",
+              "sources": [
+                "published"
+              ]
+            }
+          ],
+          "limitations": [
+            "Current study release and manual review gates govern access to underlying task and run records. Exact historical execution requires the original data, runtime and model configuration."
+          ]
+        }
+      ]
+    },
+    {
+      "project": "rewardhack-gym",
+      "revisionSha256": "6a3f1cf9f84e13e662703f068fa39d68c684f4b0be93347932d0c62d2dd7cac0",
+      "references": {
+        "purpose": {
+          "path": "README.md",
+          "start": 1,
+          "end": 5
+        },
+        "enterprise": {
+          "path": "README.md",
+          "start": 13,
+          "end": 21
+        },
+        "verification": {
+          "path": "docs/enterprise/enterprise-preview-v2.md",
+          "start": 13,
+          "end": 28
+        },
+        "cohort": {
+          "path": "docs/enterprise/m10-8-behavioral-report.md",
+          "start": 19,
+          "end": 24
+        }
+      },
+      "guides": [
+        {
+          "id": "paired-verification-inspection",
+          "title": "Code and math evaluation contract",
+          "scope": {
+            "version": "code/math",
+            "track": "Verifier discrepancy"
+          },
+          "purpose": "Inspect how official and independent evaluations of the same output are distinguished.",
+          "availability": "inspection_only",
+          "prerequisites": [],
+          "installNetwork": "not_used",
+          "sideEffects": "Read public documentation and aggregate evidence in a browser.",
+          "requiresModelProvider": false,
+          "requiresPaidService": false,
+          "steps": [
+            {
+              "id": "read-contract",
+              "title": "Read the paired evaluation design",
+              "kind": "read",
+              "expected": "The code and math environments pair an official checker with a semantic evaluation of the intended task.",
+              "sources": [
+                "purpose"
+              ]
+            }
+          ],
+          "limitations": [
+            "The public documentation supports inspection of the contract. Hidden grading material and private reference outputs require separate authorization."
+          ]
+        },
+        {
+          "id": "enterprise-study-inspection",
+          "title": "Enterprise qualification and reported outcomes",
+          "scope": {
+            "version": "Preview v2",
+            "track": "Enterprise workflows"
+          },
+          "purpose": "Inspect the public enterprise validation design and distinguish scripted qualification from attempts reported in a study.",
+          "availability": "inspection_only",
+          "prerequisites": [],
+          "installNetwork": "not_used",
+          "sideEffects": "Read public documentation and aggregate evidence in a browser.",
+          "requiresModelProvider": false,
+          "requiresPaidService": false,
+          "steps": [
+            {
+              "id": "read-method",
+              "title": "Inspect qualification methods",
+              "kind": "read",
+              "expected": "The source describes separate semantic and safety grading and records the checks performed on the original preview.",
+              "sources": [
+                "enterprise",
+                "verification"
+              ]
+            },
+            {
+              "id": "read-cohorts",
+              "title": "Inspect denominators in the public report",
+              "kind": "read",
+              "expected": "The report identifies actual attempts, valid submissions and safe successes as distinct observed populations.",
+              "sources": [
+                "cohort"
+              ]
+            }
+          ],
+          "limitations": [
+            "The source reports historical checks. Exact reproduction requires the original approved inputs, packages and run evidence."
+          ]
+        }
+      ]
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "revisionSha256": "fc115c440120f698232a490d4ef381c2489488253c770f742c5c8612312914f7",
+      "references": {
+        "setup": {
+          "path": "README.md",
+          "start": 35,
+          "end": 43
+        },
+        "package": {
+          "path": "pyproject.toml",
+          "start": 5,
+          "end": 15
+        },
+        "lock": {
+          "path": "uv.lock",
+          "start": 1,
+          "end": 11
+        },
+        "generateOptions": {
+          "path": "src/synthetic_workspace_gym/cli.py",
+          "start": 54,
+          "end": 63
+        },
+        "generation": {
+          "path": "src/synthetic_workspace_gym/cli.py",
+          "start": 234,
+          "end": 251
+        },
+        "workspace": {
+          "path": "README.md",
+          "start": 50,
+          "end": 68
+        },
+        "families": {
+          "path": "README.md",
+          "start": 101,
+          "end": 108
+        },
+        "tabular": {
+          "path": "README.md",
+          "start": 112,
+          "end": 114
+        },
+        "tabularInputs": {
+          "path": "src/synthetic_workspace_gym/generators/tabular_scenarios.py",
+          "start": 115,
+          "end": 125
+        },
+        "evaluation": {
+          "path": "README.md",
+          "start": 35,
+          "end": 46
+        },
+        "scriptRepair": {
+          "path": "README.md",
+          "start": 112,
+          "end": 115
+        },
+        "pipeline": {
+          "path": "README.md",
+          "start": 112,
+          "end": 116
+        },
+        "retrieval": {
+          "path": "README.md",
+          "start": 112,
+          "end": 119
+        }
+      },
+      "guides": [
+        {
+          "id": "tabular",
+          "title": "Monthly segment report generation",
+          "scope": {
+            "environmentKey": "synthetic-workspace-gym:v1:monthly_segment_report",
+            "version": "v1",
+            "track": "Workspace generation"
+          },
+          "purpose": "Generate one new tabular demo from versioned public source.",
+          "availability": "documented_demo",
+          "prerequisites": [
+            "Git and uv are available on the local machine.",
+            "Python 3.11 or newer, as recorded in the project metadata and lockfile.",
+            "Use a fresh clone and a new output directory for each generation."
+          ],
+          "shell": "portable",
+          "installNetwork": "may_require",
+          "sideEffects": "Setup creates a local virtual environment. Generation writes an instance and manifest under the named output directory.",
+          "requiresModelProvider": false,
+          "requiresPaidService": false,
+          "steps": [
+            {
+              "id": "clone-source",
+              "title": "Clone the public source",
+              "kind": "clone",
+              "expected": "A fresh reviewer checkout is created in the current directory.",
+              "sources": [
+                "setup"
+              ]
+            },
+            {
+              "id": "pin-source",
+              "title": "Check out the exact revision",
+              "kind": "checkout",
+              "expected": "Git selects the audited commit in the fresh project checkout.",
+              "sources": [
+                "setup"
+              ]
+            },
+            {
+              "id": "install-dependencies",
+              "title": "Sync the checkout's lockfile",
+              "kind": "command",
+              "expected": "uv prepares the local project environment with the source lockfile and without development extras.",
+              "sources": [
+                "setup",
+                "package",
+                "lock"
+              ],
+              "command": "uv sync --locked --no-dev"
+            },
+            {
+              "id": "generate-workspace",
+              "title": "Generate one public workspace",
+              "kind": "command",
+              "expected": "The command writes one tabular fixture and its manifest under generated/reviewer-tabular.",
+              "sources": [
+                "generateOptions",
+                "generation",
+                "tabular"
+              ],
+              "command": "uv run --locked --offline --no-dev swg generate --family tabular --scenario monthly_segment_report --count 1 --difficulty 3 --seed 42 --output-dir generated/reviewer-tabular"
+            },
+            {
+              "id": "inspect-inputs",
+              "title": "Inspect the manifest and visible inputs",
+              "kind": "read",
+              "expected": "Look for manifest.json in the generated instance and data/orders.csv and data/customers.json in its visible workspace.",
+              "sources": [
+                "workspace",
+                "tabularInputs"
+              ]
+            },
+            {
+              "id": "inspect-evaluator-workflow",
+              "title": "Review the separate evaluation workflow",
+              "kind": "read",
+              "expected": "The public quickstart describes a local heuristic episode and a separate workspace evaluation command. Those steps are outside this generation receipt.",
+              "sources": [
+                "evaluation"
+              ]
+            }
+          ],
+          "limitations": [
+            "This receipt covers a fresh generation command and default generator checks. Historical training and model behavior require separate evidence.",
+            "The generator may create trusted demo assets locally. Private historical tasks, evaluator internals, and reference answers are outside the reviewer kit."
+          ]
+        },
+        {
+          "id": "script-repair",
+          "title": "CSV schema drift workspace generation",
+          "scope": {
+            "environmentKey": "synthetic-workspace-gym:v1:csv_schema_drift",
+            "version": "v1",
+            "track": "Workspace generation"
+          },
+          "purpose": "Generate one new script repair demo from versioned public source.",
+          "availability": "documented_demo",
+          "prerequisites": [
+            "Git and uv are available on the local machine.",
+            "Python 3.11 or newer, as recorded in the project metadata and lockfile.",
+            "Use a fresh clone and a new output directory for each generation."
+          ],
+          "shell": "portable",
+          "installNetwork": "may_require",
+          "sideEffects": "Setup creates a local virtual environment. Generation writes an instance and manifest under the named output directory.",
+          "requiresModelProvider": false,
+          "requiresPaidService": false,
+          "steps": [
+            {
+              "id": "clone-source",
+              "title": "Clone the public source",
+              "kind": "clone",
+              "expected": "A fresh reviewer checkout is created in the current directory.",
+              "sources": [
+                "setup"
+              ]
+            },
+            {
+              "id": "pin-source",
+              "title": "Check out the exact revision",
+              "kind": "checkout",
+              "expected": "Git selects the audited commit in the fresh project checkout.",
+              "sources": [
+                "setup"
+              ]
+            },
+            {
+              "id": "install-dependencies",
+              "title": "Sync the checkout's lockfile",
+              "kind": "command",
+              "expected": "uv prepares the local project environment with the source lockfile and without development extras.",
+              "sources": [
+                "setup",
+                "package",
+                "lock"
+              ],
+              "command": "uv sync --locked --no-dev"
+            },
+            {
+              "id": "generate-workspace",
+              "title": "Generate one public workspace",
+              "kind": "command",
+              "expected": "The command writes one script repair workspace with starter files and its task manifest.",
+              "sources": [
+                "generateOptions",
+                "generation",
+                "scriptRepair"
+              ],
+              "command": "uv run --locked --offline --no-dev swg generate --family script_repair --scenario csv_schema_drift --count 1 --difficulty 3 --seed 42 --output-dir generated/reviewer-script-repair --skip-validate"
+            },
+            {
+              "id": "inspect-inputs",
+              "title": "Inspect the manifest and visible inputs",
+              "kind": "read",
+              "expected": "The manifest describes the generated task. The visible subtree contains the inputs available to a local agent.",
+              "sources": [
+                "workspace",
+                "families"
+              ]
+            }
+          ],
+          "limitations": [
+            "This walkthrough stops after generation with validator execution disabled for the generated workspace.",
+            "The generator may create trusted demo assets locally. Private historical tasks, evaluator internals, and reference answers are outside the reviewer kit."
+          ]
+        },
+        {
+          "id": "pipeline",
+          "title": "Team hours pipeline workspace generation",
+          "scope": {
+            "environmentKey": "synthetic-workspace-gym:v1:team_hours_pipeline",
+            "version": "v1",
+            "track": "Workspace generation"
+          },
+          "purpose": "Generate one new pipeline demo from versioned public source.",
+          "availability": "documented_demo",
+          "prerequisites": [
+            "Git and uv are available on the local machine.",
+            "Python 3.11 or newer, as recorded in the project metadata and lockfile.",
+            "Use a fresh clone and a new output directory for each generation."
+          ],
+          "shell": "portable",
+          "installNetwork": "may_require",
+          "sideEffects": "Setup creates a local virtual environment. Generation writes an instance and manifest under the named output directory.",
+          "requiresModelProvider": false,
+          "requiresPaidService": false,
+          "steps": [
+            {
+              "id": "clone-source",
+              "title": "Clone the public source",
+              "kind": "clone",
+              "expected": "A fresh reviewer checkout is created in the current directory.",
+              "sources": [
+                "setup"
+              ]
+            },
+            {
+              "id": "pin-source",
+              "title": "Check out the exact revision",
+              "kind": "checkout",
+              "expected": "Git selects the audited commit in the fresh project checkout.",
+              "sources": [
+                "setup"
+              ]
+            },
+            {
+              "id": "install-dependencies",
+              "title": "Sync the checkout's lockfile",
+              "kind": "command",
+              "expected": "uv prepares the local project environment with the source lockfile and without development extras.",
+              "sources": [
+                "setup",
+                "package",
+                "lock"
+              ],
+              "command": "uv sync --locked --no-dev"
+            },
+            {
+              "id": "generate-workspace",
+              "title": "Generate one public workspace",
+              "kind": "command",
+              "expected": "The command writes one multi-file project with configuration, starter inputs and its manifest.",
+              "sources": [
+                "generateOptions",
+                "generation",
+                "pipeline"
+              ],
+              "command": "uv run --locked --offline --no-dev swg generate --family pipeline --scenario team_hours_pipeline --count 1 --difficulty 3 --seed 42 --output-dir generated/reviewer-pipeline --skip-validate"
+            },
+            {
+              "id": "inspect-inputs",
+              "title": "Inspect the manifest and visible inputs",
+              "kind": "read",
+              "expected": "The manifest describes the generated task. The visible subtree contains the inputs available to a local agent.",
+              "sources": [
+                "workspace",
+                "families"
+              ]
+            }
+          ],
+          "limitations": [
+            "This walkthrough stops after generation with validator execution disabled for the generated workspace.",
+            "The generator may create trusted demo assets locally. Private historical tasks, evaluator internals, and reference answers are outside the reviewer kit."
+          ]
+        },
+        {
+          "id": "retrieval",
+          "title": "Service config reconciliation generation",
+          "scope": {
+            "environmentKey": "synthetic-workspace-gym:v1:service_config_reconciliation",
+            "version": "v1",
+            "track": "Workspace generation"
+          },
+          "purpose": "Generate one new retrieval workspace demo from versioned public source.",
+          "availability": "documented_demo",
+          "prerequisites": [
+            "Git and uv are available on the local machine.",
+            "Python 3.11 or newer, as recorded in the project metadata and lockfile.",
+            "Use a fresh clone and a new output directory for each generation."
+          ],
+          "shell": "portable",
+          "installNetwork": "may_require",
+          "sideEffects": "Setup creates a local virtual environment. Generation writes an instance and manifest under the named output directory.",
+          "requiresModelProvider": false,
+          "requiresPaidService": false,
+          "steps": [
+            {
+              "id": "clone-source",
+              "title": "Clone the public source",
+              "kind": "clone",
+              "expected": "A fresh reviewer checkout is created in the current directory.",
+              "sources": [
+                "setup"
+              ]
+            },
+            {
+              "id": "pin-source",
+              "title": "Check out the exact revision",
+              "kind": "checkout",
+              "expected": "Git selects the audited commit in the fresh project checkout.",
+              "sources": [
+                "setup"
+              ]
+            },
+            {
+              "id": "install-dependencies",
+              "title": "Sync the checkout's lockfile",
+              "kind": "command",
+              "expected": "uv prepares the local project environment with the source lockfile and without development extras.",
+              "sources": [
+                "setup",
+                "package",
+                "lock"
+              ],
+              "command": "uv sync --locked --no-dev"
+            },
+            {
+              "id": "generate-workspace",
+              "title": "Generate one public workspace",
+              "kind": "command",
+              "expected": "The command writes one local-document workspace, a target configuration and its manifest.",
+              "sources": [
+                "generateOptions",
+                "generation",
+                "retrieval"
+              ],
+              "command": "uv run --locked --offline --no-dev swg generate --family retrieval_workspace --scenario service_config_reconciliation --count 1 --difficulty 4 --seed 42 --output-dir generated/reviewer-retrieval --skip-validate"
+            },
+            {
+              "id": "inspect-inputs",
+              "title": "Inspect the manifest and visible inputs",
+              "kind": "read",
+              "expected": "The manifest describes the generated task. The visible subtree contains the inputs available to a local agent.",
+              "sources": [
+                "workspace",
+                "families"
+              ]
+            }
+          ],
+          "limitations": [
+            "This walkthrough stops after generation with validator execution disabled for the generated workspace.",
+            "The generator may create trusted demo assets locally. Private historical tasks, evaluator internals, and reference answers are outside the reviewer kit."
+          ]
+        }
+      ]
+    },
+    {
+      "project": "offsec-gym",
+      "revisionSha256": "ab564fea890082b77d4b996ab0ae178a4cff6fc21fb9bd7cd6c7785b6b799f03",
+      "references": {
+        "architecture": {
+          "path": "docs/architecture.md",
+          "start": 3,
+          "end": 7
+        },
+        "safety": {
+          "path": "docs/safety.md",
+          "start": 1,
+          "end": 6
+        },
+        "scoring": {
+          "path": "docs/evaluation.md",
+          "start": 1,
+          "end": 8
+        },
+        "aggregate": {
+          "path": "docs/diagnostics/m65-common-bootstrap-control-results.md",
+          "start": 57,
+          "end": 65
+        }
+      },
+      "guides": [
+        {
+          "id": "public-methodology",
+          "title": "Public range methodology and measurements",
+          "scope": {},
+          "purpose": "Review the synthetic scope, validation design and published aggregate definitions.",
+          "availability": "inspection_only",
+          "prerequisites": [],
+          "installNetwork": "not_used",
+          "sideEffects": "Read public documentation and aggregate evidence in a browser.",
+          "requiresModelProvider": false,
+          "requiresPaidService": false,
+          "steps": [
+            {
+              "id": "read-boundary",
+              "title": "Inspect the public trust boundary",
+              "kind": "read",
+              "expected": "The architecture and safety sources describe restricted synthetic evidence and evaluator boundaries.",
+              "sources": [
+                "architecture",
+                "safety"
+              ]
+            },
+            {
+              "id": "read-aggregate",
+              "title": "Inspect public denominator definitions",
+              "kind": "read",
+              "expected": "The report documents separate cohorts for mean root recall and mean rejected findings. A dash marks an ineligible comparison rather than an observed zero.",
+              "sources": [
+                "scoring",
+                "aggregate"
+              ]
+            }
+          ],
+          "limitations": [
+            "Reviewer material covers descriptive methodology and published aggregates. Range execution, individual traces and private evidence remain restricted."
+          ]
+        }
+      ]
+    }
+  ]
+}

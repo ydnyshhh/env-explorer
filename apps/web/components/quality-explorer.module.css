@@ -1,0 +1,19 @@
+.filters {
+ display: grid;
+ gap: 12px;
+ grid-template-columns: repeat(auto-fit,minmax(min(100%,160px),1fr));
+}
+.filters select {width: 100%;}
+.table {min-width: 640px;}
+.table th:first-child {min-width: 210px;}
+.table td:last-child {min-width: 165px;}
+.table th {text-align: start;}
+.table a[aria-current="true"] {color: var(--accent);}
+.coverage {overflow-x: auto;}
+.coverage table {width: min(440px,100%);}
+.references {display: grid; gap: 7px; padding-left: 1.25rem;}
+.references a {text-decoration: underline; text-underline-offset: 2px;}
+@media (max-width:600px) {
+ .filters {grid-template-columns: repeat(2,minmax(0,1fr));}
+ .table {min-width: 690px;}
+}

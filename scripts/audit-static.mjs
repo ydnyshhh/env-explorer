@@ -2,8 +2,8 @@ import {createHash} from "node:crypto";
 import {readdir,readFile,realpath,writeFile} from "node:fs/promises";
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 
-const routes=["","auth/callback","compare","dataset","datasets","environment","experiment","experiments","internals",
- "login","methodology","projects/offsec-gym","projects/policy-shift","projects/rewardhack-gym",
+const routes=["","auth/callback","capabilities","compare","dataset","datasets","environment","experiment","experiments","internals",
+ "login","methodology","quality","reproduce","reviewer-kits","projects/offsec-gym","projects/policy-shift","projects/rewardhack-gym",
  "projects/synthetic-workspace-gym","run","runs","samples","share/review","task"];
 const required=new Set(["404.html","404/index.html","_headers",...routes.flatMap(route=>
  ["html","txt"].map(ext=>(route?route+"/":"")+"index."+ext))]);
@@ -13,9 +13,11 @@ const privateMarkers=[
  /gh[pousr]_[A-Za-z0-9_]{16,}/,/AKIA[A-Z0-9]{16}/,/eyJ[A-Za-z0-9_-]{12,}\.eyJ[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{16,}/,
  /dashboard\/public\/data-v2|reviewer_only\/|\.local[\\/]sources[\\/]/i,
  /fixture-001|synthetic local test fixture|toy-snapshot-a|qa-dataset-[a-f0-9]{8}|synthetic reviewer attachment/i,
+ /toy-summary-run|unapproved-anatomy-preview/i,
+ /review-kit-v1-format-demo|review-qa-v1-format-check|synthetic formatting kit/i,
  /tabular-d2-s5-77c6c9cb|swg\.validation\.retrieval_workspace\.migration_plan_bundle\.d3\.s84|research-evidence\.json|prime-exports[\\/]|research-traces[\\/]|prime-hosted-116/i,
 ];
-const localOnly=/18fb25bde57e41f65f8f36ac9ed5525d0e192de5|118 attempts, 62 valid submissions|base_in_distribution|workspace split policy/i;
+const localOnly=/\/__local\/(?:evidence|trace)\b|18fb25bde57e41f65f8f36ac9ed5525d0e192de5|118 attempts, 62 valid submissions|base_in_distribution|workspace split policy/i;
 const hostedOrigin=/^https:\/\/[a-z0-9-]+\.supabase\.co$/;
 const loopbackOrigin=/^http:\/\/(?:127\.0\.0\.1|localhost):[0-9]+$/;
 const browserKey=/sb_publishable_[A-Za-z0-9_-]{16,}/g;

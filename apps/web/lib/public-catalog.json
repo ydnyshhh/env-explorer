@@ -1769,7 +1769,7 @@
       "id": "policyshift-procedural-v2",
       "title": "Procedural task pack",
       "population": "120 tasks in 40 triplets across five profiles",
-      "qualification": "Manual review and projection approval pending",
+      "qualification": "Source documentation for the procedural task pack",
       "source": {
         "path": "docs/dataset-packaging.md",
         "start": 1
