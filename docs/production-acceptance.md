@@ -6,8 +6,8 @@
 
 | Item | Observed result |
 | --- | --- |
-| Pages deployment | Deployment `80cf3ccc-a90a-4317-8801-c61cfb30529a` serves GitHub `main` at `dabed4c4332c4fb52570616edb94687c235540f3`. Hosted build and static artifact audit passed. [Deployment](https://dash.cloudflare.com/e0229a86fb5c5900230af61396b2fe37/pages/view/env-explorer-review/80cf3ccc-a90a-4317-8801-c61cfb30529a) |
-| CI | Standard CI passed on both the reviewed PR head and merged revision. The full reviewer workflow passed on the PR head, which has the same source tree as the merged revision. [Merged revision CI](https://github.com/ydnyshhh/env-explorer/actions/runs/46656757098) · [Reviewer workflow](https://github.com/ydnyshhh/env-explorer/actions/runs/46655994767) |
+| Pages deployment | Deployment `4233e089-9538-4c87-8503-64a6e5d90642` serves the reviewer release at `4b00e3fcc42ae8fa3918aca3dc9f51c1b44de3d7`. Cloudflare built and audited the exact merge revision on December 1, 2026. [Deployment](https://dash.cloudflare.com/e0229a86fb5c5900230af61396b2fe37/pages/view/env-explorer-review/4233e089-9538-4c87-8503-64a6e5d90642) |
+| CI | The release PR's standard verification and public browser job passed. The first disposable hosted run reached a stale assertion for the previous landing page. The test-only follow-up checks the case-study entry and the project heading. [Release PR](https://github.com/ydnyshhh/env-explorer/pull/3) · [Follow-up checks](https://github.com/ydnyshhh/env-explorer/pull/4/checks) |
 | Database | All seven tracked migration versions were applied and read back, from `20261130000100` through `20261201000600`. The remote journals include `20261201000100`, `20261201000200`, `20261201000300`, `20261201000400` and `20261201000500`. [Migrations](../supabase/migrations) |
 | HTTPS and permission checks | 29 smoke checks passed. A fresh browser without a grant was redirected to sign-in. Anonymous table reads were denied. |
 | Guest walkthrough | A clean browser redeemed the existing expiring share link without GitHub. It verified all 16 PolicyShift filters and 18 sample rows, matched the text of 15 pinned prompts, and opened the full 15-row source-instruction dataset. |
@@ -37,9 +37,9 @@ OffSecGym has three documented range examples and five published aggregate studi
 | RewardHack-Gym symbolic mismatch | 4 | `030b82ba131acb87cce026deb3779040a1d12b1ca9b9faa655f1942824b90e38` |
 | SWG qualified workspaces | 8 | `fbe1d10a74e9f8acc9389837389c8f4b148d50e6c37c0c449decc16ef38c6853` |
 
-## Reviewer experience candidate
+## Reviewer experience release
 
-A local build configured for production used a fresh guest session to check the updated collection introduction and each project case study against active hosted data. Chromium found replay links for the three PolicyShift references and the selected RewardHack-Gym and SWG runs, and opened the OffSecGym aggregate comparison. It saved and parsed the SWG task contract JSON, checked the 12 approved rows in the SWG demonstration dataset, and verified that the case study pages fit a 390 px viewport. The candidate remains local.
+A fresh Chromium session redeemed the share link on the production site. It opened the reviewer introduction and all four case studies, verified the replay links for three PolicyShift references and the selected RewardHack-Gym and SWG runs, and opened the OffSecGym aggregate comparison. It downloaded and parsed the SWG task contract JSON, checked composition over the 12 approved SWG demonstration tasks, and verified the introduction and Case Studies index at a 390 px viewport. The removed Collection Coverage route returned 404 and its entry was absent from the reviewer navigation.
 
 Four SWG generation-to-evaluation demonstrations also passed offline on the pinned source revision. Each completed default generator validation, submitted through the reference procedure, and received a score of 1.0 when a separate evaluator invocation checked the saved final workspace. [Reproduction guide receipts](reproduction-guides.md)
 
