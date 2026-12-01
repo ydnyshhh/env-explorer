@@ -75,7 +75,7 @@ function PageScreen({view,project:given}:{view:View;project?:Slug}){
   case "login":page=<Login next={safeNext(q.get("next"))} signedIn={!!session} guest={!!session?.user.is_anonymous} denied={access==="denied"}/>;break;
   case "callback":page=<Callback/>;break;
  }
- return <Shell project={scopedIndex?undefined:project} crumb={titles[view]} reviewerScoped={scopedIndex&&access!=="local"}>{page}</Shell>;
+ return <Shell project={scopedIndex?undefined:project} crumb={titles[view]}>{page}</Shell>;
 }
 function Login({next,signedIn,guest,denied}:{next:string;signedIn:boolean;guest:boolean;denied:boolean}){
  const [message,setMessage]=useState("");

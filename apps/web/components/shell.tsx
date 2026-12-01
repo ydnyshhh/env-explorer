@@ -6,6 +6,8 @@ import {usePathname,useRouter} from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import {Activity,Archive,BookOpen,Box,ChevronDown,ChevronRight,Database,FlaskConical,FolderCode,Github,Grid2X2,Menu,Network,PanelLeft,Scale,ShieldCheck,X} from "lucide-react";
 import {slugs,type Slug} from "@/lib/contracts";
+import {CollectionProjects} from "@/lib/collection-projects";
+import {hosted} from "@/lib/data";
 import {labels,href,repo,reviewerCollectionPath,reviewerCollectionTitle} from "@/lib/routing";
 import {getClient,useResearch} from "@/lib/session";
 import {useRecords} from "@/lib/use-records";
@@ -42,13 +44,14 @@ function Navigation({project,groups,toggleGroup,close,scope,visibleProjects}:{pr
  </nav>;
 }
 function Brand(){return <Link href="/" className="brand" aria-label={title} title={title}><span><Box size={18}/></span><strong>{title}</strong></Link>;}
-export function Shell({project,crumb,children,reviewerScoped=false}:{project?:Slug;crumb?:string;children:ReactNode;reviewerScoped?:boolean}){
+export function Shell({project,crumb,children}:{project?:Slug;crumb?:string;children:ReactNode}){
  const [drawer,setDrawer]=useState(false),[account,setAccount]=useState(false);
  const [collapsed,setCollapsed]=useState(false),[groups,setGroups]=useState<Groups>({});
  const router=useRouter();
  const {access,session,offline,localResearch}=useResearch();
- const scoped=useRecords("project",{size:100},reviewerScoped&&access==="authorized");
- const visibleProjects=reviewerScoped?slugs.filter(slug=>scoped.value?.rows.some(item=>item.slug===slug)):slugs;
+ const scoped=useRecords("project",{size:100},hosted&&access==="authorized");
+ const visibleProjects=hosted?slugs.filter(slug=>scoped.value?.rows.some(item=>item.slug===slug)):slugs;
+ const visibleProject=project&&visibleProjects.includes(project)?project:undefined;
  useEffect(()=>{
   try{
    const raw=JSON.parse(localStorage.getItem(storeKey)??"{}");
@@ -62,13 +65,13 @@ export function Shell({project,crumb,children,reviewerScoped=false}:{project?:Sl
  }
  const navigation={project,groups,visibleProjects,toggleGroup:(slug:Slug,open:boolean)=>save(collapsed,{...groups,[slug]:open})};
  const scope=offline?"Offline review data":localResearch?"Local evidence connected":access==="local"?"Public source index":"Reviewer access";
- return <div className={collapsed?"shell is-collapsed":"shell"}>
+ return <CollectionProjects.Provider value={visibleProjects}><div className={collapsed?"shell is-collapsed":"shell"}>
   <a className="skip" href="#main">Skip to content</a>
   <header className="topbar">
    <Dialog.Root open={drawer} onOpenChange={setDrawer}><Dialog.Trigger asChild><button className="icon-button mobile-menu" aria-label="Open navigation"><Menu size={18}/></button></Dialog.Trigger><Dialog.Portal><Dialog.Overlay className="overlay"/><Dialog.Content className="drawer"><Dialog.Title className="sr-only">Navigation</Dialog.Title><Dialog.Description className="sr-only">Projects and evidence routes</Dialog.Description><div className="drawer-head"><Brand/><Dialog.Close className="icon-button" aria-label="Close navigation"><X size={18}/></Dialog.Close></div><Navigation {...navigation} scope="drawer" close={()=>setDrawer(false)}/><Link className="nav-link" href={reviewerCollectionPath} onClick={()=>setDrawer(false)}><ShieldCheck size={16}/>{reviewerCollectionTitle}</Link></Dialog.Content></Dialog.Portal></Dialog.Root>
    <div className="top-identity"><Brand/><button type="button" className="icon-button sidebar-toggle" aria-label={collapsed?"Expand sidebar":"Collapse sidebar"} aria-expanded={!collapsed} aria-controls="workspace-sidebar" title={collapsed?"Expand sidebar":"Collapse sidebar"} onClick={()=>save(!collapsed,groups)}><PanelLeft size={16}/></button></div>
-   <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Research</Link>{project&&<><ChevronRight size={13}/><Link href={"/projects/"+project+"/"}>{labels[project]}</Link></>}{crumb&&<><ChevronRight size={13}/><span aria-current="page">{crumb}</span></>}</nav>
-   <div className="top-utilities"><CommandPalette project={project} visibleProjects={visibleProjects}/>
+   <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Research</Link>{project&&<><ChevronRight size={13}/>{visibleProject?<Link href={"/projects/"+project+"/"}>{labels[project]}</Link>:<span>{labels[project]}</span>}</>}{crumb&&<><ChevronRight size={13}/><span aria-current="page">{crumb}</span></>}</nav>
+   <div className="top-utilities"><CommandPalette project={visibleProject} visibleProjects={visibleProjects}/>
     <Link className="icon-button desktop-only" href="/methodology/" aria-label="Documentation" title="Documentation"><BookOpen size={16}/></Link>
     <a className="icon-button desktop-only" href={project?repo(project):"https://github.com/ydnyshhh"} target="_blank" rel="noreferrer" aria-label={project?"Project on GitHub":"Project repositories on GitHub"} title="GitHub"><Github size={16}/></a>
     <ThemeSwitch/>
@@ -81,5 +84,5 @@ export function Shell({project,crumb,children,reviewerScoped=false}:{project?:Sl
    <span className="scope-status" title={scope}><i className={localResearch?"signal connected":"signal"}/><span>{scope}</span></span>
   </div></aside>
   <main className="content workspace" id="main" tabIndex={-1}>{children}</main>
- </div>;
+ </div></CollectionProjects.Provider>;
 }

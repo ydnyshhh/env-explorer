@@ -48,6 +48,27 @@ test("authorized reviewer walks from environment to verified kit and local repro
 
   await guest.goto(share.path);
   await expect(guest.getByRole("heading",{name:"Reviewer collection",exact:true})).toBeVisible();
+  const guestNavigation=guest.getByRole("navigation",{name:"Main navigation"});
+  await expect(guestNavigation.getByRole("link",{name:"Synthetic Workspace Gym",exact:true})).toBeVisible();
+  await expect(guestNavigation.getByRole("link",{name:"RewardHack-Gym",exact:true})).toBeVisible();
+  await expect(guestNavigation.getByRole("link",{name:"PolicyShift",exact:true})).toHaveCount(0);
+  await expect(guestNavigation.getByRole("link",{name:"OffSecGym",exact:true})).toHaveCount(0);
+  await guest.getByRole("button",{name:"Search workspace"}).click();
+  await expect(guest.getByRole("option",{name:/PolicyShift|OffSecGym/})).toHaveCount(0);
+  await guest.getByRole("button",{name:"Close search"}).click();
+  await guestNavigation.getByRole("link",{name:"Samples",exact:true}).click();
+  await expect(guest.getByRole("heading",{name:"Task samples",exact:true})).toBeVisible();
+  const guestProjectFilter=guest.locator('select[name="project"]');
+  await expect(guestProjectFilter.locator("option")).toHaveText(["All projects","RewardHack-Gym","Synthetic Workspace Gym"]);
+  await guestProjectFilter.selectOption(project);
+  await guest.getByRole("button",{name:"Apply filters"}).click();
+  await expect(guest).toHaveURL(url=>url.pathname==="/samples/"&&url.searchParams.get("project")===project);
+  await guest.reload();
+  await expect(guestProjectFilter).toHaveValue(project);
+  await guest.goto("/internals/");
+  const internals=guest.getByRole("main");
+  await expect(internals.getByRole("link",{name:"Synthetic Workspace Gym",exact:true})).toBeVisible();
+  await expect(internals.getByRole("link",{name:"PolicyShift",exact:true})).toHaveCount(0);
   await guest.goto(tracePath);
   await assertTraceScenario(guest);
   await guest.goto(`/quality/?project=${project}&dataset=${dataset}&task=toy-task-1&qa=${qaRow.key}`);
