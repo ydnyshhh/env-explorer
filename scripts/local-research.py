@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 import re
 import tomllib
-from trace_details import detail, excerpt, field, policy_legacy, policy_procedural, prime_message, reward_event, workspace_arguments
+from trace_details import detail, excerpt, field, policy_legacy, policy_model_step, policy_procedural, prime_message, reward_event, workspace_arguments
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = json.loads((ROOT / "apps/web/lib/public-catalog.json").read_text(encoding="utf-8"))
@@ -200,7 +200,7 @@ def policy(evidence):
         task_ids.append(task_id)
         reference = detail["reference"]
         evidence.sample(POLICY, task_id, rel, env, f"{env['title']} · {item['variant']}", task.get("instruction"),
-                        f"Action budget: {item['action_budget']}. Manual review: {item['review_status'].replace('_', ' ')}.",
+                        f"Recorded action budget: {item['action_budget']}.",
                         seed=task["selection"].get("seed"), split=task.get("split"), variant=item["variant"],
                         group=item["pair_id"], evaluator=reference.get("evaluator_version"), protocol="legacy-reference-replay", qa="pending")
         run = "reference-" + task_id
@@ -209,14 +209,23 @@ def policy(evidence):
         evidence.run(POLICY, run, rel, context, "local-policy-reference", task_id,
                      f"Scripted reference · {env['title']}", "reference_replayed", reference.get("score_valid"),
                      records_for_score(reference, reference.get("action_attempts")), trace="complete" if successful else "unavailable")
+        actions_by_step = defaultdict(list)
+        for seq, event in enumerate(events if successful else []):
+            if event.get("kind") == "action_attempt" and type(event.get("logical_step")) is int:
+                actions_by_step[event["logical_step"]].append(seq)
         for seq, event in enumerate(events if successful else []):
             category = clean(event.get("kind"), 80)
             step = event.get("logical_step")
             payload = event.get("payload") or {}
             operation = payload.get("operation") or payload.get("code") or payload.get("event_id")
             label = f"{operation} · logical step {step}" if isinstance(operation, str) else f"Policy v{payload.get('policy_version', 0)} · logical step {step}"
+            candidates = actions_by_step.get(step, [])
+            action_event = candidates[0] if len(candidates) == 1 else None
+            related = action_event if action_event is not None and (
+                category == "observation" and seq < action_event or category == "transition" and seq > action_event
+            ) else None
             evidence.event(POLICY, run, seq, rel, context, category, clean(label),
-                           record=policy_legacy(event, seq))
+                           record=policy_legacy(event, seq, related))
 
     base = "dashboard/public/data-v2"
     manifest_path = base + "/manifest.json"
@@ -255,20 +264,21 @@ def policy(evidence):
     evidence.study(POLICY, "local-policy-reference", manifest_path, "Scripted reference replays",
                    f"{len(task_ids) + len(v2_ids)} replayable reference episodes from the two dashboard packs.",
                    "Legacy and procedural samples retain their matched triplet identity.",
-                   "These runs are authored reference replays. Manual sample review remains pending.",
+                   "Authored reference replays document the environment workflow and its evaluation.",
                    metrics(metric("Legacy reference episodes", len(task_ids)),metric("Procedural reference episodes", len(v2_ids))), context)
     evidence.dataset(POLICY, "local-policy-v1", legacy, "Legacy dashboard review set", f"{len(task_ids)} recorded task samples",
-                     "Manual review pending. Local inspection.", task_ids, "docs/dataset-packaging.md", "Dashboard projection")
+                     "Local source samples with scripted reference runs.", task_ids, "docs/dataset-packaging.md", "Dashboard projection")
     evidence.dataset(POLICY, "local-policy-v2", manifest_path, "Procedural dashboard review set", f"{len(v2_ids)} recorded task samples",
-                     "Draft dashboard projection. Manual review pending.", v2_ids, "docs/dataset-packaging.md", "Dashboard projection")
+                     "Local source samples with versioned task contracts and scripted reference runs.", v2_ids, "docs/dataset-packaging.md", "Dashboard projection")
 
     ledger = "artifacts/m17/analysis/assignments.jsonl"
     assigned = evidence.jsonl(POLICY, ledger)
+    model_steps = policy_model_steps(evidence)
     counts = Counter(row["assignment"]["profile"] for _, row in assigned)
     evidence.study(POLICY, "local-policy-m17", ledger, "M17 assignment-level analysis",
                    f"{len(assigned)} recorded assignment outcomes across {len(counts)} profiles.",
                    "The local M17 analysis ledger includes rows from earlier studies where carried forward.",
-                   "Task links require exact identity in the imported dashboard sample. No request or settlement payloads are included.",
+                   "Task links require an exact match in the dashboard sample. Matched action ledgers provide operation and result summaries.",
                    metrics(*(metric("Assignments", n, group=title) for title, n in sorted(counts.items()))),
                    "docs/milestones/M17.1-analysis.md", "Kimi K3")
     for line, row in assigned:
@@ -278,12 +288,13 @@ def policy(evidence):
         run = "m17-" + key(assignment["assignment_id"])
         success = row["terminal"]=="submitted" and score.get("valid") is True and score.get("reward")==1
         windows = (row.get("windows") or []) if success else []
+        actions = matching_policy_model_steps(row, model_steps.get(assignment["assignment_id"], [])) if success else []
         evidence.run(POLICY, run, ledger, context, "local-policy-m17", task_id if task_id in v2_ids else None,
                      f"{clean(assignment['profile'])} · {clean(assignment['scenario']).replace('_', ' ')} · {clean(assignment['variant'])}",
                      row["status"], score.get("valid"), records_for_score(score, row.get("logical")),
                      termination=row["terminal"] if isinstance(row.get("terminal"), str) else None,
                      profile=assignment.get("profile"), seed=assignment.get("seed"),
-                     trace="partial" if windows else "unavailable", line=line)
+                     trace="partial" if windows or actions else "unavailable", line=line)
         for seq, window in enumerate(windows):
             category = clean(window.get("kind"),80).replace("_"," ")
             qualifier = window.get("qualifying_tick")
@@ -292,6 +303,41 @@ def policy(evidence):
                            f"Recorded policy window from tick {window['first_tick']} to {window['last_tick']}.{detail}",
                            clean(window.get("status"),80).replace("_"," "),
                            record=window_detail(seq, window))
+        for seq, step in enumerate(actions, len(windows)):
+            operation = clean(step.get("operation"), 80)
+            outcome = clean(step.get("result"), 80)
+            evidence.event(POLICY, run, seq, ledger, context, "Recorded model action",
+                           f"{operation} · tick {step['tick']} · {outcome}", outcome,
+                           record=policy_model_step(step, seq))
+
+
+def policy_model_steps(evidence):
+    matches = defaultdict(list)
+    for phase in ("phase-a-analysis-v1", "phase-b-analysis-v1"):
+        base = f"artifacts/m17/{phase}"
+        episode_path, action_path = f"{base}/episodes.jsonl", f"{base}/actions.jsonl"
+        if not all((evidence.roots[POLICY] / path).is_file() for path in (episode_path, action_path)):
+            continue
+        steps = defaultdict(list)
+        for _, action in evidence.jsonl(POLICY, action_path):
+            steps[key(action["assignment_id"])].append(action)
+        for _, episode in evidence.jsonl(POLICY, episode_path):
+            assignment_id = key(episode["assignment"]["assignment_id"])
+            matches[assignment_id].append((episode, steps[assignment_id]))
+    return matches
+
+
+def matching_policy_model_steps(record, candidates):
+    if len(candidates) != 1:
+        return []
+    episode, actions = candidates[0]
+    if (episode.get("assignment") != record["assignment"] or episode.get("frozen_score") != record.get("score")
+            or episode.get("status") != record["status"] or episode.get("terminal_reason") != record["terminal"]
+            or episode.get("logical_actions") != record["logical"] or len(actions) != record["logical"]
+            or any(type(step.get("tick")) is not int or step["tick"] != index
+                   for index, step in enumerate(actions, 1))):
+        return []
+    return actions
 
 
 def window_detail(sequence, window):

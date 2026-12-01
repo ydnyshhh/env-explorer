@@ -6,18 +6,18 @@ The local preview reads an opt-in, bounded snapshot at `.local/research-evidence
 
 | Project | Task samples | Recorded runs | Projected events |
 | --- | ---: | ---: | ---: |
-| PolicyShift | 24 | 144 | 979 |
+| PolicyShift | 24 | 144 | 2,657 |
 | RewardHack-Gym | 24 | 118 | 571 |
 | Synthetic Workspace Gym | 393 | 391 | 5,194 |
 
-- **PolicyShift** reads the legacy and procedural dashboard projections and the M17 assignment analysis ledger. The snapshot includes 24 scripted reference replays and 120 analysis assignments. The manual review status remains pending. Twelve M17 assignments match a displayed task by exact ID. M17 event projections show measured policy windows, not every executed step.
+- **PolicyShift** reads 24 scripted reference replays and 120 M17 analysis assignments. Legacy replays link observations, typed actions, and runtime results by their recorded logical step. Procedural replays show selected recorded inputs, returned facts, and state metadata. M17 keeps its measured policy windows and includes per-action summaries for the 65 successful assignments that match an action ledger and frozen outcome exactly. Twelve M17 assignments match a displayed task by exact ID. Raw model messages are unavailable in these sources.
 - **RewardHack-Gym** verifies agent-facing tasks against the enterprise preview manifest and reads the M10.8 audit for all 118 attempts. The 58 submitted, task-successful and safety-passing attempts have SHA-linked runtime event records with status and state-change receipts.
 - **Synthetic Workspace Gym** uses the 390-rollout Prime validation evaluation and a recorded local smoke workspace. The trace viewer shows 183 successful Prime runs with a final environment response and no truncation or error. It preserves the original completion message numbers and joins tool calls to results using their recorded call ID. The smoke example includes three visible input files and its recorded tool events. The balanced selection covers 13 of the 17 documented scenarios. Supplier restock summary, team roster export, quality gate pipeline and client adapter sync have architecture and task contracts in the catalog.
 - **OffSecGym** uses three pinned range definitions and 40 reported study measurements. Each measurement links to its public report. Individual run traces are outside the reviewed evidence selection.
 
 Local task previews, run records and source receipts require owner approval for reviewer release. Hosted publication uses exact-digest approval and per-collection authorization. Local trace files contain bounded agent-visible workspace excerpts and structured runtime fields. They are fetched on demand by digest from the same-origin loopback preview. Credential material, hidden evaluator files and model reasoning are outside the trace projection.
 
-The reviewed local snapshot has 441 tasks, 653 run summaries and 6,744 events across 386 successful runs. The task count includes two optional native validation workspace captures. The browser checks dataset membership before opening a task and supports searching and paging the full selection.
+The local snapshot has 441 tasks, 653 run summaries and 8,422 events across 386 successful runs. The task count includes two optional native validation workspace captures. The browser checks dataset membership before opening a task and supports searching and paging the full selection.
 
 Use [prepare-review](operator-runbook.md#prepare-a-reviewer-release-offline) to select eligible records explicitly and create a reviewer candidate from a retained snapshot. Keep the complete snapshot, Prime cache, source paths and decision records in local custody. Pending PolicyShift release evidence and OffSecGym local material stay outside this workflow. A passing evaluation is one input to review. The owner confirms custody and redistribution rights separately and approves the exact final manifest.
 

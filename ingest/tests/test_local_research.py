@@ -53,6 +53,34 @@ def test_snapshot_reader_rejects_outside_paths_and_oversize(research, tmp_path):
         research.read(root,"small.txt",maximum=2)
 
 
+def test_policy_replay_shows_recorded_fields_and_links_only(research):
+    transition = research.policy_legacy({"kind": "transition", "logical_step": 2,
+        "payload": {"code": "OK", "applied": False, "debug": "internal data"}}, 5, 4)
+    assert {"label": "Request message", "value": "4"} in transition["fields"]
+    assert json.loads(transition["excerpts"][0]["text"]) == {"code": "OK", "applied": False}
+    step = research.policy_procedural({"tick": 1, "policy_version": 0, "policy_allowed": True,
+        "raw_action": json.dumps({"operation": "write_artifact", "rows": [{"private": "omitted"}]}),
+        "result": {"code": "OK", "fact": {"key": "total", "value": 0, "debug": "omit"}},
+        "observation": {"remaining_actions": 4, "reviewed": False, "instruction": "omitted"}}, 1)
+    assert [json.loads(block["text"]) for block in step["excerpts"]] == [
+        {"operation": "write_artifact", "recorded_row_count": 1},
+        {"code": "OK", "fact": {"key": "total", "value": 0}},
+        {"remaining_actions": 4, "reviewed": False},
+    ]
+
+
+def test_policy_model_actions_require_matching_episode_and_contiguous_steps(research):
+    record = dict(assignment={"assignment_id": "example"}, score={"valid": True, "reward": 1},
+                  status="score_valid", terminal="submitted", logical=2)
+    episode = dict(assignment=record["assignment"], frozen_score=record["score"], status="score_valid",
+                   terminal_reason="submitted", logical_actions=2)
+    steps = [{"tick": 1}, {"tick": 2}]
+    assert research.matching_policy_model_steps(record, [(episode, steps)]) == steps
+    assert research.matching_policy_model_steps(record, [(episode, list(reversed(steps)))]) == []
+    assert research.matching_policy_model_steps(record, [(episode, steps), (episode, steps)]) == []
+    assert research.matching_policy_model_steps(record, [({**episode, "terminal_reason": "agent_stopped"}, steps)]) == []
+
+
 def test_local_evidence_cannot_be_prepared_by_hosted_publisher():
     from explorer_ingest.validation import parse_record
     with pytest.raises(ValueError,match="ineligible"):
