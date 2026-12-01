@@ -12,6 +12,7 @@ export async function verifyDigest(blob:Blob,expected:string){
 }
 
 export async function readLocalTrace(run:Run,digest:string,signal:AbortSignal):Promise<TraceDetails>{
+ if(process.env.NEXT_PUBLIC_EXPLORER_MODE==="hosted")throw new Error("Local trace data is unavailable.");
  const response=await fetch("/__local/trace/"+digest,{cache:"no-store",signal});
  const length=Number(response.headers.get("content-length"));
  if(!response.ok||length>TRACE_BYTES_MAX)throw new Error("Local trace data is unavailable.");

@@ -98,3 +98,15 @@ test("hosted configuration needs the compiled publishable key and policy origin"
  assert.equal(result.status,1);
  assert.match(result.stderr,/unexpected browser configuration/);
 });
+
+test("rejects loopback research endpoints in a hosted bundle",t=>{
+ const origin="https://fixture.supabase.co";
+ const f=fixture(t,origin);
+ for(const path of ["/__local/evidence","/__local/trace/"]){
+  f.write(asset,JSON.stringify([origin,"sb_publishable_synthetic-fixture-only",path]));
+  const result=f.run("--hosted");
+  assert.equal(result.status,1);
+  assert.match(result.stderr,/restricted content marker/);
+  assert.doesNotMatch(result.stderr,/__local/);
+ }
+});

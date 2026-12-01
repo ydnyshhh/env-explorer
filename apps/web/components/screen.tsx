@@ -29,6 +29,7 @@ const Experiments=dynamic(()=>import("./studies").then(m=>m.Experiments),{loadin
 const StudyDetail=dynamic(()=>import("./studies").then(m=>m.StudyDetail),{loading:Loading});
 type View="home"|"project"|"environment"|"samples"|"task"|"internals"|"experiments"|"experiment"|"runs"|"run"|"datasets"|"dataset"|"compare"|"capabilities"|"quality"|"kits"|"reproduce"|"methodology"|"share"|"login"|"callback";
 const titles:Partial<Record<View,string>>={home:"Index",environment:"Environment",samples:"Samples",task:"Task",internals:"Internals",experiments:"Experiments",experiment:"Study",runs:"Runs",run:"Recorded run",datasets:"Datasets",dataset:"Dataset",compare:"Compare",capabilities:"Capabilities",quality:"Quality reports",kits:"Sample kits",reproduce:"Reproduce locally",methodology:"Methodology",share:reviewerCollectionTitle,login:"Sign in",callback:"Authentication"};
+const requestAccess="Send your GitHub username to the collection owner so they can verify your identity and grant access.";
 export function Screen(props:{view:View;project?:Slug}){
  return <Suspense fallback={<main className="standalone"><Loading/></main>}><PageScreen {...props}/></Suspense>;
 }
@@ -44,7 +45,7 @@ function PageScreen({view,project:given}:{view:View;project?:Slug}){
  let page;
  if(gated&&(access==="loading"||access==="anonymous"))page=<Loading/>;
  else if(gated&&access==="error")page=<Problem text="Collection access could not be verified. Reconnect or reload to try again."/>;
- else if(gated&&access==="denied")page=<Empty title="Access has not been granted" text="Contact the collection owner to request access." back="/login/"/>;
+ else if(gated&&access==="denied")page=<Empty title="Access has not been granted" text={requestAccess}/>;
  else if(view==="share"&&access==="local")page=<><Heading title={reviewerCollectionTitle} description="Private reviewer entry point"/><Empty title="Hosted reviewer access is unavailable in local mode" text="Use the research index to browse the public source inventory on this device." back="/"/></>;
  else if(!scopedIndex&&q.has("project")&&!project&&gated)page=<Empty title="Entry unavailable" back="/"/>;
  else switch(view){
@@ -77,13 +78,20 @@ function Login({next,signedIn,denied}:{next:string;signedIn:boolean;denied:boole
  const [busy,setBusy]=useState(false);
  const db=getClient();
  async function signIn(){
+  if(!db)return;
   setBusy(true);setMessage("");
-  sessionStorage.setItem("explorer.oauth.next",next);
-  const {error}=await db!.auth.signInWithOAuth({provider:"github",options:{redirectTo:window.location.origin+"/auth/callback/"}});
-  if(error){setMessage("Unable to start GitHub sign-in. Try again or contact the collection owner.");setBusy(false);}
+  try{
+   sessionStorage.setItem("explorer.oauth.next",next);
+   const {error}=await db.auth.signInWithOAuth({provider:"github",options:{redirectTo:window.location.origin+"/auth/callback/"}});
+   if(!error)return;
+  }catch{
+   // Return to the sign-in action if storage or the request is unavailable.
+  }
+  setMessage("Unable to start GitHub sign-in. Try again or contact the collection owner.");setBusy(false);
  }
- return <><Heading title="Reviewer sign-in" description="Use the GitHub identity approved by the collection owner."/><Panel title="Collection access"><div className="panel-body"><LockKeyhole size={21}/>
- {!db?<p>This local build reads the public source catalog. The hosted collection requires a configured Supabase instance.</p>:signedIn&&!denied?<Link className="button" href={next}>Continue to collection</Link>:<><p>{denied?"Access has not been granted. Contact the collection owner.":"Ask the collection owner to grant your GitHub-linked identity access."}</p><div><button disabled={busy} className="button primary" onClick={signIn}><Github size={16}/> {busy?"Opening GitHub…":"Continue with GitHub"}</button></div></>}
+ return <><Heading title="Reviewer sign-in" description="Sign in with your GitHub account."/><Panel title="Collection access"><div className="panel-body"><LockKeyhole size={21}/>
+ {!db?<p>This local build reads the public source catalog. The hosted collection requires a configured Supabase instance.</p>:denied?<p>{requestAccess}</p>:
+  signedIn?<Link className="button" href={next}>Continue to collection</Link>:<><p>GitHub sign-in verifies your identity. The collection owner grants reviewer access separately.</p><div><button disabled={busy} className="button primary" onClick={signIn}><Github size={16}/> {busy?"Opening GitHub…":"Continue with GitHub"}</button></div></>}
  {message&&<Problem text={message}/>}</div></Panel></>;
 }
 let callbackAttempt:{key:string;promise:Promise<boolean>}|undefined;

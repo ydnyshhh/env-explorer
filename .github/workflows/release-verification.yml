@@ -71,6 +71,7 @@ jobs:
           export EXPLORER_TEST_API_URL="$api" EXPLORER_TEST_PUBLIC_KEY="$public_key" EXPLORER_TEST_SERVICE_KEY="$service_key"
           export EXPLORER_SUPABASE_URL="$api" EXPLORER_SUPABASE_SERVICE_KEY="$service_key"
           unset service_key public_key
+          docker exec -i supabase_db_environment-explorer-local psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 < supabase/tests/deployment_schema.sql
           node --test supabase/tests/access.test.mjs
           uv run --project ingest --locked --python 3.12 python supabase/tests/cli_roundtrip.py
           sql_fixture="$RUNNER_TEMP/trace-sql-fixture"

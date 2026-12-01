@@ -51,7 +51,7 @@ Next.js App Router exports a static site. React, strict TypeScript, Tailwind, Lu
 - [Quality evidence](docs/quality-evidence.md), [reviewer sample kits](docs/reviewer-kits.md) and [local reproduction guides](docs/reproduction-guides.md)
 - [Architecture](docs/architecture.md), [data model](docs/data-model.md) and [access model](docs/access-model.md)
 - [Geist design foundations and interaction patterns](DESIGN.md)
-- [Deployment](docs/deployment.md), [operator runbook](docs/operator-runbook.md) and [reviewer guide](docs/reviewer-guide.md)
+- [Production deployment](docs/production-deployment.md), [operator runbook](docs/operator-runbook.md) and [reviewer guide](docs/reviewer-guide.md)
 - [Acceptance checks](docs/acceptance.md) and [milestone reports](docs/milestone-reports.md)
 
 Hosted deployment, production OAuth, owner approvals, real reviewer grants and restricted source artifacts require owner action. Pricing and free-tier limits should be checked before deploying. [Supabase pricing](https://supabase.com/pricing) · [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/)
