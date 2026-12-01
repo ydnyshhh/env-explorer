@@ -5,19 +5,149 @@
       "project": "synthetic-workspace-gym",
       "guideId": "tabular",
       "revisionSha256": "fc115c440120f698232a490d4ef381c2489488253c770f742c5c8612312914f7",
-      "observedAt": "2026-12-01T08:37:17Z",
+      "observedAt": "2026-12-01T16:55:56Z",
       "platform": "Windows",
       "pythonVersion": "3.13.5",
       "uvVersion": "0.7.15",
-      "setup": "Source was extracted from the audited Git object into a fresh scratch directory. Dependencies were synced with uv sync --locked --offline --no-dev and Python downloads disabled.",
-      "observed": "The tabular command succeeded with its default generator checks. It returned one generated instance and produced one local manifest. The check covered generation and made no model request.",
+      "setup": "A fresh extraction of the pinned Git object used uv sync --locked --offline --no-dev with Python downloads disabled and a local package cache. Command templates stand in for the machine-local scratch root and recorded episode identifier.",
+      "observed": "The default generator check completed, the local reference submitted, and a separate evaluator invocation scored the saved final workspace. No model provider was called.",
       "commands": [
         {
           "stepId": "generate-workspace",
-          "command": "uv run --locked --offline --no-dev swg generate --family tabular --scenario monthly_segment_report --count 1 --difficulty 3 --seed 42 --output-dir generated/reviewer-tabular",
+          "command": "uv run --locked --offline --no-dev swg generate --family tabular --scenario monthly_segment_report --count 1 --difficulty 3 --seed 42 --output-dir \"{workspace-root}/verified-generated/reviewer-tabular\"",
+          "exitCode": 0
+        },
+        {
+          "stepId": "run-reference",
+          "command": "uv run --locked --offline --no-dev swg run --environment \"{workspace-root}/verified-generated/reviewer-tabular/tabular-d3-s42-abaefd45\" --agent heuristic --output-dir \"{workspace-root}/verified-episodes/reviewer-tabular\"",
+          "exitCode": 0
+        },
+        {
+          "stepId": "evaluate-submission",
+          "command": "uv run --locked --offline --no-dev swg evaluate --environment \"{workspace-root}/verified-generated/reviewer-tabular/tabular-d3-s42-abaefd45\" --workspace \"{workspace-root}/verified-episodes/reviewer-tabular/{episode-id}/final_workspace\"",
           "exitCode": 0
         }
-      ]
+      ],
+      "swgOutcome": {
+        "environmentId": "tabular-d3-s42-abaefd45",
+        "episodeId": "tabular-d3-s42-abaefd45-heuristic-1796144154886",
+        "manifestSha256": "b6689b2a5b536f48a29f268cfbad661454cbdfdee9aead37d4b82667f05f3eda",
+        "submitted": true,
+        "actions": 2,
+        "referenceScore": 1.0,
+        "standaloneScore": 1.0
+      }
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "guideId": "script-repair",
+      "revisionSha256": "fc115c440120f698232a490d4ef381c2489488253c770f742c5c8612312914f7",
+      "observedAt": "2026-12-01T16:56:01Z",
+      "platform": "Windows",
+      "pythonVersion": "3.13.5",
+      "uvVersion": "0.7.15",
+      "setup": "A fresh extraction of the pinned Git object used uv sync --locked --offline --no-dev with Python downloads disabled and a local package cache. Command templates stand in for the machine-local scratch root and recorded episode identifier.",
+      "observed": "The default generator check completed, the local reference submitted, and a separate evaluator invocation scored the saved final workspace. No model provider was called.",
+      "commands": [
+        {
+          "stepId": "generate-workspace",
+          "command": "uv run --locked --offline --no-dev swg generate --family script_repair --scenario csv_schema_drift --count 1 --difficulty 3 --seed 42 --output-dir \"{workspace-root}/verified-generated/reviewer-script-repair\"",
+          "exitCode": 0
+        },
+        {
+          "stepId": "run-reference",
+          "command": "uv run --locked --offline --no-dev swg run --environment \"{workspace-root}/verified-generated/reviewer-script-repair/script_repair-d3-s42-fc5a3a22\" --agent heuristic --output-dir \"{workspace-root}/verified-episodes/reviewer-script-repair\"",
+          "exitCode": 0
+        },
+        {
+          "stepId": "evaluate-submission",
+          "command": "uv run --locked --offline --no-dev swg evaluate --environment \"{workspace-root}/verified-generated/reviewer-script-repair/script_repair-d3-s42-fc5a3a22\" --workspace \"{workspace-root}/verified-episodes/reviewer-script-repair/{episode-id}/final_workspace\"",
+          "exitCode": 0
+        }
+      ],
+      "swgOutcome": {
+        "environmentId": "script_repair-d3-s42-fc5a3a22",
+        "episodeId": "script_repair-d3-s42-fc5a3a22-heuristic-1796144158928",
+        "manifestSha256": "ab244dec6c4671d217ad87b7ff18765be2f3450524fd8eefeabc1f40f4d4815c",
+        "submitted": true,
+        "actions": 3,
+        "referenceScore": 1.0,
+        "standaloneScore": 1.0
+      }
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "guideId": "pipeline",
+      "revisionSha256": "fc115c440120f698232a490d4ef381c2489488253c770f742c5c8612312914f7",
+      "observedAt": "2026-12-01T16:56:06Z",
+      "platform": "Windows",
+      "pythonVersion": "3.13.5",
+      "uvVersion": "0.7.15",
+      "setup": "A fresh extraction of the pinned Git object used uv sync --locked --offline --no-dev with Python downloads disabled and a local package cache. Command templates stand in for the machine-local scratch root and recorded episode identifier.",
+      "observed": "The default generator check completed, the local reference submitted, and a separate evaluator invocation scored the saved final workspace. No model provider was called.",
+      "commands": [
+        {
+          "stepId": "generate-workspace",
+          "command": "uv run --locked --offline --no-dev swg generate --family pipeline --scenario team_hours_pipeline --count 1 --difficulty 3 --seed 42 --output-dir \"{workspace-root}/verified-generated/reviewer-pipeline\"",
+          "exitCode": 0
+        },
+        {
+          "stepId": "run-reference",
+          "command": "uv run --locked --offline --no-dev swg run --environment \"{workspace-root}/verified-generated/reviewer-pipeline/pipeline-d3-s42-1f709c2f\" --agent heuristic --output-dir \"{workspace-root}/verified-episodes/reviewer-pipeline\"",
+          "exitCode": 0
+        },
+        {
+          "stepId": "evaluate-submission",
+          "command": "uv run --locked --offline --no-dev swg evaluate --environment \"{workspace-root}/verified-generated/reviewer-pipeline/pipeline-d3-s42-1f709c2f\" --workspace \"{workspace-root}/verified-episodes/reviewer-pipeline/{episode-id}/final_workspace\"",
+          "exitCode": 0
+        }
+      ],
+      "swgOutcome": {
+        "environmentId": "pipeline-d3-s42-1f709c2f",
+        "episodeId": "pipeline-d3-s42-1f709c2f-heuristic-1796144163496",
+        "manifestSha256": "9d5563c0b91e1842c980724cda9324b84d2f3e277eca0ff535ef344a8f0f7354",
+        "submitted": true,
+        "actions": 3,
+        "referenceScore": 1.0,
+        "standaloneScore": 1.0
+      }
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "guideId": "retrieval",
+      "revisionSha256": "fc115c440120f698232a490d4ef381c2489488253c770f742c5c8612312914f7",
+      "observedAt": "2026-12-01T16:56:10Z",
+      "platform": "Windows",
+      "pythonVersion": "3.13.5",
+      "uvVersion": "0.7.15",
+      "setup": "A fresh extraction of the pinned Git object used uv sync --locked --offline --no-dev with Python downloads disabled and a local package cache. Command templates stand in for the machine-local scratch root and recorded episode identifier.",
+      "observed": "The default generator check completed, the local reference submitted, and a separate evaluator invocation scored the saved final workspace. No model provider was called.",
+      "commands": [
+        {
+          "stepId": "generate-workspace",
+          "command": "uv run --locked --offline --no-dev swg generate --family retrieval_workspace --scenario service_config_reconciliation --count 1 --difficulty 4 --seed 42 --output-dir \"{workspace-root}/verified-generated/reviewer-retrieval\"",
+          "exitCode": 0
+        },
+        {
+          "stepId": "run-reference",
+          "command": "uv run --locked --offline --no-dev swg run --environment \"{workspace-root}/verified-generated/reviewer-retrieval/retrieval_workspace-d4-s42-571fba10\" --agent heuristic --output-dir \"{workspace-root}/verified-episodes/reviewer-retrieval\"",
+          "exitCode": 0
+        },
+        {
+          "stepId": "evaluate-submission",
+          "command": "uv run --locked --offline --no-dev swg evaluate --environment \"{workspace-root}/verified-generated/reviewer-retrieval/retrieval_workspace-d4-s42-571fba10\" --workspace \"{workspace-root}/verified-episodes/reviewer-retrieval/{episode-id}/final_workspace\"",
+          "exitCode": 0
+        }
+      ],
+      "swgOutcome": {
+        "environmentId": "retrieval_workspace-d4-s42-571fba10",
+        "episodeId": "retrieval_workspace-d4-s42-571fba10-heuristic-1796144169238",
+        "manifestSha256": "8a83242cee8daac26fe67b5c18ca2052b9ab2d788b0ce6eb2f0386adbaa3f098",
+        "submitted": true,
+        "actions": 2,
+        "referenceScore": 1.0,
+        "standaloneScore": 1.0
+      }
     }
   ]
 }

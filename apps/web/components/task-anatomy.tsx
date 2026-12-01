@@ -7,7 +7,7 @@ import {gradeLabel,href,labels,pageNumber,qualificationLabel} from "@/lib/routin
 import {useResearch} from "@/lib/session";
 import {
  anatomyEvents,anatomyStage,anatomyStages,matchesTaskRun,recordedSubmission,runEvidenceKind,taskAnatomyContract,
- taskRecordKey,uniqueAnatomyRecord,verifyAnatomyGuide,visibleAnatomyFiles,type AnatomyEvidenceMode,type AnatomyStageId,
+ taskInterface,taskRecordKey,uniqueAnatomyRecord,verifyAnatomyGuide,visibleAnatomyFiles,type AnatomyEvidenceMode,type AnatomyStageId,
 } from "@/lib/task-anatomy";
 import {allowLocalTrace,allowTrace} from "@/lib/trace-detail";
 import {usePageRecovery} from "@/lib/use-page-recovery";
@@ -85,7 +85,8 @@ export default function TaskAnatomy({task}:{task:Task}){
       </div>
      </>:<div className={styles.sectionHeader}><Badge>Not available</Badge><p>No environment contract matches this exact task version in the current source.</p></div>}
 
-     {stage.id==="specification"&&<Specification task={task} project={project}/>}
+     {stage.id==="specification"&&<><Specification task={task} project={project}/>
+      {contract&&<InterfaceContract task={task} contract={taskInterface(task,contract)}/>}</>}
      {stage.id==="initial-state"&&<InitialState task={task} mode={mode} reviewedCheckout={reviewed?project?.sha:undefined}/>}
 
      {wantsRun&&<section className={styles.runControls} aria-label="Linked run selection">
@@ -104,6 +105,32 @@ export default function TaskAnatomy({task}:{task:Task}){
   </div>
   {stage.id==="specification"&&(mode==="Local evidence"?<LocalReceipt kind="task" project={task.project} id={task.id}/>:<ReviewReceipt lineage={task.lineage}/>)}
  </div>;
+}
+
+function InterfaceContract({task,contract}:{task:Task;contract:ReturnType<typeof taskInterface>}){
+ const unavailable="Not documented in this projection";
+ function download(){
+  const json=JSON.stringify(contract,null,2)+"\n";
+  const url=URL.createObjectURL(new Blob([json],{type:"application/json"}));
+  const anchor=document.createElement("a");
+  anchor.href=url;
+  anchor.download="task-interface.json";
+  anchor.click();
+  window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+ return <section className={styles.section} aria-labelledby="task-interface-title">
+  <div className={styles.sectionHeader}><h3 id="task-interface-title">Task interface and training integration</h3>
+   <button className="button" type="button" onClick={download}>Download task contract (JSON)</button>
+  </div>
+  <Facts items={[
+   ["Observation",contract.observation.description],["Actions",contract.actions?.description??unavailable],
+   ["State transitions",contract.transition?.description??unavailable],["Termination",contract.termination?.description??unavailable],
+   ["Reward",contract.reward.description],["Reset",contract.reset.description??unavailable],
+   ["Recorded seed",contract.reset.seed??"Unreported"],["Constraints",contract.constraints?.description??unavailable],
+   ["Task qualification",qualificationLabel(task.qa)],["Training readiness","Not independently evaluated in this task contract"],
+   ["Source revision",<code key="revision">{contract.identity.sourceRevision}</code>],
+  ]}/>
+ </section>;
 }
 
 function Specification({task,project}:{task:Task;project?:Project}){

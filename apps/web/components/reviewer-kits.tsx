@@ -118,6 +118,8 @@ function saveFile(blob:Blob,name:string){
 
 function KitContents({source,selected,datasetTitle}:{source:ResearchDataSource;selected:OpenReviewerKit;datasetTitle:string}){
  const {kit}=selected;
+ const usage=kit.scope.runIds.length?"Research evidence":kit.entries.some(entry=>entry.ownerKind==="task")?"Environment demonstration":
+  kit.scope.taskIds.length?"Quick inspection":"Dataset documentation";
  const active=useRef<AbortController|undefined>(undefined);
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[failed,setFailed]=useState(false);
  const [preview,setPreview]=useState<{path:string;text:string}>();
@@ -184,7 +186,7 @@ function KitContents({source,selected,datasetTitle}:{source:ResearchDataSource;s
  return <>
   <Panel title={kit.title} aside={<Badge>Approved reviewer evidence</Badge>}>
    <div className="panel-body"><p>{kit.purpose}</p><Facts items={[
-    ["Dataset",datasetTitle],["Selected tasks",kit.scope.taskIds.length],["Selected run summaries",kit.scope.runIds.length],
+    ["Package type",usage],["Dataset",datasetTitle],["Selected tasks",kit.scope.taskIds.length],["Selected run summaries",kit.scope.runIds.length],
     ["Trajectory files",kit.entries.filter(entry=>entry.ownerKind==="run").length],["Verified member scope",`${kit.entries.length} files · ${total.toLocaleString()} bytes`],
     ["Use terms",kit.licenseNote],["Manifest SHA-256",<code key="digest">{selected.index.sha256}</code>],
    ]}/><ul>{kit.limitations.map((limitation,i)=><li key={i}>{limitation}</li>)}</ul>

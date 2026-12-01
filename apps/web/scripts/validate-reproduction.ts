@@ -30,4 +30,4 @@ for(const entry of audited.projects){
  count+=entry.guides.length;
 }
 
-console.log(`Validated ${count} reproduction guides and ${receipts.receipts.length} local verification receipt.`);
+console.log(`Validated ${count} reproduction guides and ${receipts.receipts.length} local verification receipts.`);

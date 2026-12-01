@@ -11,6 +11,8 @@ import {Shell} from "./shell";
 import {Empty,Heading,Loading,Panel,Problem} from "./common";
 
 const Home=dynamic(()=>import("./catalog").then(m=>m.Home),{loading:Loading});
+const ReviewerLanding=dynamic(()=>import("./reviewer-landing").then(m=>m.ReviewerLanding),{loading:Loading});
+const CaseStudies=dynamic(()=>import("./case-studies").then(m=>m.CaseStudies),{loading:Loading});
 const Project=dynamic(()=>import("./catalog").then(m=>m.Project),{loading:Loading});
 const Environment=dynamic(()=>import("./catalog").then(m=>m.Environment),{loading:Loading});
 const Internals=dynamic(()=>import("./internals").then(m=>m.Internals),{loading:Loading});
@@ -27,8 +29,8 @@ const ReviewerKits=dynamic(()=>import("./reviewer-kits").then(m=>m.ReviewerKits)
 const ReproductionGuides=dynamic(()=>import("./reproduction-guides").then(m=>m.ReproductionGuides),{loading:Loading});
 const Experiments=dynamic(()=>import("./studies").then(m=>m.Experiments),{loading:Loading});
 const StudyDetail=dynamic(()=>import("./studies").then(m=>m.StudyDetail),{loading:Loading});
-type View="home"|"project"|"environment"|"samples"|"task"|"internals"|"experiments"|"experiment"|"runs"|"run"|"datasets"|"dataset"|"compare"|"capabilities"|"quality"|"kits"|"reproduce"|"methodology"|"share"|"login"|"callback";
-const titles:Partial<Record<View,string>>={home:"Index",environment:"Environment",samples:"Samples",task:"Task",internals:"Internals",experiments:"Experiments",experiment:"Study",runs:"Runs",run:"Recorded run",datasets:"Datasets",dataset:"Dataset",compare:"Compare",capabilities:"Capabilities",quality:"Quality reports",kits:"Sample kits",reproduce:"Reproduce locally",methodology:"Methodology",share:reviewerCollectionTitle,login:"Sign in",callback:"Authentication"};
+type View="home"|"project"|"environment"|"samples"|"task"|"internals"|"experiments"|"experiment"|"runs"|"run"|"datasets"|"dataset"|"compare"|"capabilities"|"quality"|"kits"|"reproduce"|"methodology"|"case-studies"|"share"|"login"|"callback";
+const titles:Partial<Record<View,string>>={home:"Index",environment:"Environment",samples:"Samples",task:"Task",internals:"Internals",experiments:"Experiments",experiment:"Study",runs:"Runs",run:"Recorded run",datasets:"Datasets",dataset:"Dataset",compare:"Compare",capabilities:"Capabilities",quality:"Quality reports",kits:"Sample kits",reproduce:"Reproduce locally",methodology:"Methodology","case-studies":"Case studies",share:reviewerCollectionTitle,login:"Sign in",callback:"Authentication"};
 const requestAccess="Send your GitHub username to the collection owner so they can verify your identity and grant access.";
 const unavailableLink="Open the original link again or ask the collection owner for a new one.";
 export function Screen(props:{view:View;project?:Slug}){
@@ -41,7 +43,7 @@ function PageScreen({view,project:given}:{view:View;project?:Slug}){
  const id=q.get("id");
  const next=safeNext(path+(q.size?"?"+q.toString():""));
  const gated=!["login","callback","methodology"].includes(view);
- const scopedIndex=["capabilities","quality","kits","reproduce"].includes(view);
+ const scopedIndex=["capabilities","quality","kits","reproduce","case-studies"].includes(view);
  const failedShareLink=view==="share"&&shareLinkUnavailable&&access!=="authorized";
  useEffect(()=>{if(gated&&access==="anonymous"&&!failedShareLink)router.replace(href("/login/",{next}));},[access,failedShareLink,gated,next,router]);
  let page;
@@ -54,7 +56,8 @@ function PageScreen({view,project:given}:{view:View;project?:Slug}){
  else if(!scopedIndex&&q.has("project")&&!project&&gated)page=<Empty title="Entry unavailable" back="/"/>;
  else switch(view){
   case "home":page=<Home/>;break;
-  case "share":page=<Home share/>;break;
+  case "share":page=<ReviewerLanding/>;break;
+  case "case-studies":page=<CaseStudies project={project}/>;break;
   case "project":page=project?<Project project={project} tab={q.get("tab")==="environments"?"environments":"overview"} family={q.get("family")??undefined}/>:<Empty/>;break;
   case "environment":page=<Environment project={project} keyId={q.get("env")}/>;break;
   case "samples":page=<Samples project={project}/>;break;
@@ -120,7 +123,7 @@ function Callback(){
 function Methodology(){
  const {access,loadOffline,clearOffline,offline}=useResearch();
  const [message,setMessage]=useState("");
- return <><Heading title="Methodology" description="How to interpret source provenance, evaluator outcomes and collection coverage."/>
+ return <><Heading title="Methodology" description="How to interpret source provenance, evaluator outcomes and evidence availability."/>
  <div className="overview-grid"><Panel title="Evidence types"><div className="panel-body"><p><strong>Public aggregate</strong> summarizes a documented experiment at its reported denominator.</p><p><strong>Scripted fixture</strong> documents offline qualification by a scripted policy.</p><p><strong>Recorded run</strong> is an individually authorized, source-derived run projection.</p></div></Panel><Panel title="Interpretation"><div className="panel-body"><p>Every source citation points to a repository revision when project metadata is present. Missing evidence is shown explicitly. Metric units, evaluation protocol and eligibility vary by study.</p><p>Architecture walkthroughs explain documented boundaries and use explanatory step timing.</p></div></Panel></div>
  <Panel title="Access boundary"><div className="panel-body"><p>A valid reviewer link opens the approved collection without GitHub sign-in. The owner can also grant access to a signed-in reviewer. Downloaded copies persist on the recipient’s device.</p></div></Panel>
  {access==="local"&&<Panel title="Offline review"><div className="panel-body"><div className="notice"><Info size={16}/><p>Open an owner-approved metadata export. The file stays in browser memory for this session.</p></div><label className="field">Approved metadata JSON<input aria-label="Approved metadata JSON" type="file" accept=".json,application/json" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;try{await loadOffline(file);setMessage("Approved metadata loaded for this session.");}catch{setMessage("Could not load the file. Check the versioned offline export format.");}e.target.value="";}}/></label>{message&&<p role="status">{message}</p>}{offline&&<div><button className="button" onClick={()=>{clearOffline();setMessage("Offline metadata cleared.");}}>Clear offline metadata</button></div>}</div></Panel>}</>;

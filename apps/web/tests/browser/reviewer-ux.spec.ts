@@ -41,6 +41,28 @@ test("curated research paths open pinned public evidence",async({page})=>{
  await expect(page.getByRole("table",{name:"Documented split policy"})).toBeVisible();
 });
 
+test("case studies connect the four projects and preserve aggregate scope",async({page})=>{
+ await page.goto("/case-studies/");
+ await expect(page.getByRole("heading",{name:"Research case studies",exact:true})).toBeVisible();
+ const available=page.locator("section").filter({has:page.getByRole("heading",{name:"Available case studies",exact:true})});
+ await expect(available.getByRole("link")).toHaveCount(4);
+ await available.getByRole("link",{name:/Reading worker and single-agent results/}).click();
+ const comparison=page.getByRole("table",{name:"Published recall at overlapping budgets"});
+ await expect(comparison.getByRole("row",{name:/120k/})).toContainText("76%");
+ await expect(comparison.getByRole("row",{name:/160k/})).toContainText("38%");
+ await expect(page.getByRole("link",{name:"M6.4 worker scheduling results"})).toHaveAttribute("href",/m64-confirmatory-results\.md#L63-L73$/);
+ await expect(page.getByRole("link",{name:"M6.5 single-agent control results"})).toHaveAttribute("href",/m65-common-bootstrap-control-results\.md#L57$/);
+ await expect(page.getByRole("link",{name:"Open recorded replay"})).toHaveCount(0);
+});
+
+test("a public catalog case does not advertise an absent recorded example",async({page})=>{
+ await page.goto("/case-studies/?project=synthetic-workspace-gym");
+ await expect(page.getByRole("heading",{name:"Assembling an artifact pipeline in a generated workspace"})).toBeVisible();
+ await expect(page.getByText("The approved pipeline rollout is unavailable in this source.")).toBeVisible();
+ await expect(page.getByRole("link",{name:"Open the qualified workspace demonstrations kit"})).toHaveCount(0);
+ await expect(page.getByRole("link",{name:"Artifact stitch pipeline environment"})).toBeVisible();
+});
+
 for(const width of [390,768,1280,1440]){
  test("version grouping, diagram labels and controls at "+width+"px",async({page})=>{
   await page.setViewportSize({width,height:900});

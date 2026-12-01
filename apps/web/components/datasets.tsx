@@ -12,6 +12,7 @@ import {Empty,Facts,Heading,Loading,LocalReceipt,Pager,Panel,Problem,Provenance,
 import {ProjectNav} from "./project-nav";
 import {ArtifactList} from "./evidence-artifacts";
 import {DatasetRows,DocumentedDatasetScope} from "./dataset-rows";
+import {DatasetComposition} from "./dataset-composition";
 import {PublishedRangeMeasurements,RangeSamples,rangeDefinitionsId,rangeMeasurementsId} from "./range-evidence";
 import {SubmitFilters} from "./record-filters";
 
@@ -43,10 +44,13 @@ export function DatasetDetail({project,id}:{project?:Slug;id:string|null}){
  const d=data.value.rows[0];
  if(!d||data.value.count!==1)return <Empty title="Dataset unavailable" back="/datasets/"/>;
  return <><Heading title={d.title} description={d.id} eyebrow={labels[d.project]}/><ProjectNav project={d.project} selected="datasets"/>
- <Panel title="Dataset scope"><Facts items={[["Documented population",d.population],
+ <Panel title="Dataset card"><Facts items={[["Documented population",d.population],
   [d.lineage?"Approved membership":"Linked task IDs",members.length],
   ["Visible task records",members.length?(visible.value?.count??(visible.error?"Unavailable":"Checking availability")):0],
-  ["Qualification",d.qualification],["Split policy",d.split],["License",d.license],["Format",d.format],["Source",<Provenance key="source" project={d.project} reference={d.source}/>]]}/>
+  ["Qualification",d.qualification],["Split policy",d.split],["License",d.license??"See source usage terms"],
+  ["Format",d.format],["Released snapshot",d.lineage?.snapshotId],["Source revision",d.lineage?.sourceCheckout],
+  ["Source and methodology",<Provenance key="source" project={d.project} reference={d.source}/>]]}/>
+  <div className="panel-body"><p>Use the source license and collection terms to determine permitted uses. Task qualification and training suitability are assessed separately.</p></div>
   <div className="panel-body related"><Link className="button" href={href("/quality/",{project:d.project,dataset:d.id})}>Dataset quality report <ArrowRight size={14}/></Link>
    {d.project!=="offsec-gym"&&d.lineage&&d.artifactIds?.some(isReviewerKitIndex)&&<Link className="button" href={href("/reviewer-kits/",{project:d.project,dataset:d.id})}>Open reviewer kit <ArrowRight size={14}/></Link>}
   </div></Panel>
@@ -57,6 +61,7 @@ export function DatasetDetail({project,id}:{project?:Slug;id:string|null}){
   </form>
   <PublishedRangeMeasurements study={params.get("study")??undefined} query={params.get("q")??""} view="dataset"/>
  </>:<DatasetRows dataset={d} fallback={related.value?.rows[0]}/>}
+ {d.project!=="offsec-gym"&&<DatasetComposition dataset={d} members={members}/>}
  <DocumentedDatasetScope dataset={d}/>
  {!!d.artifactIds?.length&&<ArtifactList project={d.project} ids={d.artifactIds}/>}
  <LocalReceipt kind="dataset" project={d.project} id={d.id}/>

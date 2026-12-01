@@ -23,7 +23,7 @@ const step=z.discriminatedUnion("kind",[
  z.strictObject({...stepFields,kind:z.literal("clone")}),
  z.strictObject({...stepFields,kind:z.literal("checkout")}),
  z.strictObject({...stepFields,kind:z.literal("command"),
-  command:z.string().min(8).max(255).regex(/^uv [A-Za-z0-9 ._/-]+$/),
+  command:z.string().min(8).max(320),
  }),
  z.strictObject({...stepFields,kind:z.literal("read")}),
 ]);
@@ -45,10 +45,17 @@ const projectGuides=z.strictObject({
  guides:z.array(guide).min(1).max(10),
 });
 const manifest=z.strictObject({schemaVersion:z.literal("1.0"),projects:z.array(projectGuides).length(slugs.length)});
+const swgOutcome=z.strictObject({
+ environmentId:z.string().regex(/^[a-z_]+-d[1-5]-s\d{1,4}-[a-f0-9]{8}$/),
+ episodeId:z.string().regex(/^[a-z_]+-d[1-5]-s\d{1,4}-[a-f0-9]{8}-heuristic-\d{13}$/),
+ manifestSha256:digest,submitted:z.literal(true),actions:z.number().int().positive(),
+ referenceScore:z.number().min(0).max(1),standaloneScore:z.number().min(0).max(1),
+});
 const verification=z.strictObject({
  project:slugSchema,guideId:identifier,revisionSha256:digest,observedAt:z.iso.datetime(),
  platform:title,pythonVersion:title,uvVersion:title,setup:description,observed:description,
- commands:z.array(z.strictObject({stepId:identifier,command:z.string().max(255),exitCode:z.literal(0)})).min(1).max(6),
+ commands:z.array(z.strictObject({stepId:identifier,command:z.string().max(320),exitCode:z.literal(0)})).min(1).max(6),
+ swgOutcome:swgOutcome.optional(),
 });
 const verificationManifest=z.strictObject({schemaVersion:z.literal("1.0"),receipts:z.array(verification).max(8)});
 
@@ -67,12 +74,28 @@ const policyCommands=new Set([
  "uv run --locked --offline policyshift run evaluate --run artifacts/quickstart-reference --output artifacts/quickstart-scores",
 ]);
 
-function reviewedCommand(project:Slug,entry:ReproductionGuide,command:string){
+const swgDemoPaths:Record<string,{family:string;scenario:string;instance:string;difficulty:number}>={
+ tabular:{family:"tabular",scenario:"monthly_segment_report",instance:"tabular-d3-s42-abaefd45",difficulty:3},
+ "script-repair":{family:"script_repair",scenario:"csv_schema_drift",instance:"script_repair-d3-s42-fc5a3a22",difficulty:3},
+ pipeline:{family:"pipeline",scenario:"team_hours_pipeline",instance:"pipeline-d3-s42-1f709c2f",difficulty:3},
+ retrieval:{family:"retrieval_workspace",scenario:"service_config_reconciliation",instance:"retrieval_workspace-d4-s42-571fba10",difficulty:4},
+};
+
+const swgCommandSteps=["generate-workspace","run-reference","evaluate-submission"] as const;
+
+function reviewedCommand(project:Slug,entry:ReproductionGuide,stepId:string,command:string){
  if(project==="policy-shift")return entry.id==="department-report-reference"&&policyCommands.has(command);
  if(project!=="synthetic-workspace-gym")return false;
- if(command==="uv sync --locked --no-dev")return true;
- const generated=/^uv run --locked --offline --no-dev swg generate --family (?:tabular|script_repair|pipeline|retrieval_workspace) --scenario ([a-z_]+) --count 1 --difficulty [1-5] --seed [0-9]{1,4} --output-dir generated\/reviewer-[a-z-]+(?: --skip-validate)?$/.exec(command);
- return !!generated&&entry.scope.environmentKey===project+":v1:"+generated[1];
+ if(stepId==="install-dependencies")return command==="uv sync --locked --no-dev";
+ const demo=Object.hasOwn(swgDemoPaths,entry.id)?swgDemoPaths[entry.id]:undefined;
+ if(!demo||entry.scope.environmentKey!==project+":v1:"+demo.scenario)return false;
+ const generated=`{workspace-root}/verified-generated/reviewer-${entry.id}`;
+ const episodes=`{workspace-root}/verified-episodes/reviewer-${entry.id}`;
+ const environment=`${generated}/${demo.instance}`;
+ const swg="uv run --locked --offline --no-dev swg";
+ if(stepId==="generate-workspace")return command===`${swg} generate --family ${demo.family} --scenario ${demo.scenario} --count 1 --difficulty ${demo.difficulty} --seed 42 --output-dir "${generated}"`;
+ if(stepId==="run-reference")return command===`${swg} run --environment "${environment}" --agent heuristic --output-dir "${episodes}"`;
+ return stepId==="evaluate-submission"&&command===`${swg} evaluate --environment "${environment}" --workspace "${episodes}/{episode-id}/final_workspace"`;
 }
 
 export function guideMatchesEnvironment(entry:ReproductionGuide,environment:Environment,project:Slug){
@@ -107,7 +130,7 @@ export function parseReproductionGuides(input:unknown,catalog?:Pick<Catalog,"pro
     throw new Error("Inspection guides cannot offer executable steps.");
    }
    for(const itemStep of entry.steps){
-    if(itemStep.kind==="command"&&!reviewedCommand(project,entry,itemStep.command))throw new Error("Unreviewed reproduction command.");
+    if(itemStep.kind==="command"&&!reviewedCommand(project,entry,itemStep.id,itemStep.command))throw new Error("Unreviewed reproduction command.");
     if(new Set(itemStep.sources).size!==itemStep.sources.length||itemStep.sources.some(key=>!Object.hasOwn(references,key))){
      throw new Error("Invalid reproduction step citation.");
     }
@@ -128,10 +151,17 @@ export function parseReproductionVerifications(input:unknown,audited=reproductio
   const identity=receipt.project+"/"+receipt.guideId;
   const project=audited.projects.find(item=>item.project===receipt.project);
   const entry=project?.guides.find(item=>item.id===receipt.guideId&&item.availability==="documented_demo");
+  const outcome=receipt.swgOutcome;
   if(identities.has(identity)||!entry||project?.revisionSha256!==receipt.revisionSha256||
    new Set(receipt.commands.map(command=>command.stepId)).size!==receipt.commands.length||
    receipt.commands.some(command=>!entry.steps.some(item=>item.kind==="command"&&item.id===command.stepId&&item.command===command.command))){
    throw new Error("Reproduction receipt does not match the audited command and revision.");
+  }
+  if(outcome&&(receipt.project!=="synthetic-workspace-gym"||
+     outcome.environmentId!==swgDemoPaths[entry.id]?.instance||!outcome.episodeId.startsWith(outcome.environmentId+"-heuristic-")||
+     outcome.referenceScore!==outcome.standaloneScore||
+     swgCommandSteps.some((stepId,index)=>receipt.commands[index]?.stepId!==stepId))){
+   throw new Error("SWG evaluation receipt does not match the demonstrated workflow.");
   }
   identities.add(identity);
  }

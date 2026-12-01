@@ -16,7 +16,7 @@ import {ThemeSwitch} from "./theme-switch";
 
 export const title=process.env.NEXT_PUBLIC_EXPLORER_TITLE||"Environment Explorer";
 export const icons={ "policy-shift":ShieldCheck,"rewardhack-gym":Scale,"synthetic-workspace-gym":FolderCode,"offsec-gym":Network };
-const pages=[["/capabilities/","Capabilities",Scale],["/samples/","Samples",Archive],["/runs/","Runs",Activity],["/internals/","Internals",Network],["/experiments/","Experiments",FlaskConical],["/datasets/","Datasets",Database],["/quality/","Quality reports",ShieldCheck],["/reviewer-kits/","Sample kits",Archive],["/reproduce/","Reproduce locally",BookOpen],["/methodology/","Methodology",BookOpen]] as const;
+const pages=[["/case-studies/","Case studies",BookOpen],["/capabilities/","Capabilities",Scale],["/samples/","Samples",Archive],["/runs/","Runs",Activity],["/internals/","Internals",Network],["/experiments/","Experiments",FlaskConical],["/datasets/","Datasets",Database],["/quality/","Quality reports",ShieldCheck],["/reviewer-kits/","Sample kits",Archive],["/reproduce/","Reproduce locally",BookOpen],["/methodology/","Methodology",BookOpen]] as const;
 type Groups=Partial<Record<Slug,boolean>>;
 const storeKey="explorer.navigation";
 function Navigation({project,groups,toggleGroup,close,scope,visibleProjects}:{project?:Slug;groups:Groups;toggleGroup:(slug:Slug,open:boolean)=>void;close?:()=>void;scope:string;visibleProjects:readonly Slug[]}){

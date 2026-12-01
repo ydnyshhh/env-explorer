@@ -1,13 +1,14 @@
 # Reviewer guide
 
-Open the collection link supplied by the owner, choose **Continue with GitHub**, and finish sign-in in the same browser tab. GitHub sign-in identifies your account. The collection owner grants access separately. If access is denied, send your GitHub username to the owner through your usual contact channel. Reopen the collection after the owner confirms your grant.
+Open the full reviewer link supplied by the collection owner. An active share link grants access in that browser and can expire or be revoked. Treat the full link as a credential. If you were granted account access instead, choose **Continue with GitHub** and finish sign-in in the same tab.
 
 ## Inspect the collection
 
-- **Research index** lists the projects available to your account. Open an **Environment** for the scenario's purpose, expected output, scoring and related evidence.
+- **Reviewer collection** introduces the research and links to the suggested review path.
+- **Case studies** connects a research question with concrete evidence for each accessible project. **Research index** lists all accessible projects and environment definitions.
 - **Capabilities** compares documented mechanics and verification methods. Select a cell to see its scope and pinned sources. **Internals** shows each scenario's components, inputs, outputs and checks.
-- **Datasets** shows the selected task membership alongside the documented source population. Open a row for its prompt and initial observation, then choose **Open full task** for additional evidence.
-- **Explore task anatomy** follows the task from its specification through workspace state, execution, submission and grading. Select a linked run for recorded disposition and results. A recorded trace opens on the run page when approved detail is available. Summary-only runs report the available outcome and its limits.
+- **Datasets** shows the selected task membership alongside the documented source population. **Dataset composition** describes the visible membership for datasets supported by the bounded reviewer query. Open a row for its prompt and initial observation, then choose **Open full task** for additional evidence.
+- **Explore task anatomy** follows the task from its specification through workspace state, execution, submission and grading. Download the documented interface as versioned JSON from the specification stage. Select a linked run for recorded disposition and results. A recorded trace opens on the run page when approved detail is available. Summary-only runs report the available outcome and its limits.
 - **Experiments** shows published study methods, populations, measurements and limitations. **Quality reports** shows how evidence was checked, which population it covers and any approved QA report associated with the selected dataset.
 
 ## Download and reproduce

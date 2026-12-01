@@ -15,7 +15,7 @@ export function asSlug(value:string|null){
  return parsed.success?parsed.data:undefined;
 }
 export function safeNext(value:string|null){
- if(!value || value.length>2048 || !/^\/(?:share\/review|projects\/(?:policy-shift|rewardhack-gym|synthetic-workspace-gym|offsec-gym)|environment|samples|task|internals|experiments|experiment|runs?|datasets|dataset|compare|capabilities|quality|reviewer-kits|reproduce|methodology)?\/?(?:\?[^\\\r\n#]*)?$/.test(value)) return reviewerCollectionPath;
+ if(!value || value.length>2048 || !/^\/(?:share\/review|projects\/(?:policy-shift|rewardhack-gym|synthetic-workspace-gym|offsec-gym)|environment|samples|task|internals|experiments|experiment|runs?|datasets|dataset|compare|capabilities|quality|reviewer-kits|reproduce|methodology|case-studies)?\/?(?:\?[^\\\r\n#]*)?$/.test(value)) return reviewerCollectionPath;
  if(value.startsWith("//")) return reviewerCollectionPath;
  return value;
 }

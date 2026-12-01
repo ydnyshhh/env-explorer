@@ -11,6 +11,7 @@ import {useRecords} from "@/lib/use-records";
 type Item={key:string;label:string;detail:string;url:string;project?:Slug};
 const routes:Item[]=[
  {key:"home",label:"Research index",detail:"Overview",url:"/"},
+ {key:"case-studies",label:"Case studies",detail:"Review",url:"/case-studies/"},
  {key:"capabilities",label:"Environment capabilities",detail:"Explore",url:"/capabilities/"},
  {key:"quality",label:"Quality reports",detail:"Review",url:"/quality/"},
  {key:"kits",label:"Sample kits",detail:"Review",url:"/reviewer-kits/"},

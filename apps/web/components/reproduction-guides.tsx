@@ -165,6 +165,7 @@ function GuideStep({project,audited,step}:{project:Project;audited:ReproductionP
 }
 
 function VerificationReceipt({receipt}:{receipt:ReproductionVerification}){
+ const outcome=receipt.swgOutcome;
  return <Panel title="Observed local verification">
   <div className="panel-body">
    <p>{receipt.observed}</p>
@@ -172,6 +173,14 @@ function VerificationReceipt({receipt}:{receipt:ReproductionVerification}){
     ["Observed at",<time key="observed" dateTime={receipt.observedAt}>{receipt.observedAt}</time>],
     ["Runtime",`${receipt.platform} · Python ${receipt.pythonVersion} · uv ${receipt.uvVersion}`],
     ["Setup",receipt.setup],
+    ...(outcome?[
+     ["Generated instance",<code key="instance">{outcome.environmentId}</code>],
+     ["Submitted episode",<code key="episode">{outcome.episodeId}</code>],
+     ["Manifest SHA-256",<code key="digest">{outcome.manifestSha256}</code>],
+     ["Recorded actions",outcome.actions],
+     ["Reference score",outcome.referenceScore],
+     ["Standalone evaluator score",outcome.standaloneScore],
+    ] as Parameters<typeof Facts>[0]["items"]:[]),
    ]}/>
    <ul className={styles.noteList}>{receipt.commands.map(command=><li key={command.stepId}>
     <code>{command.command}</code> · Exit {command.exitCode}

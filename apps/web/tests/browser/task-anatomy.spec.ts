@@ -36,6 +36,14 @@ test("approved offline anatomy separates approved files, execution, submission a
  await expect(inspector(page).getByText("Documented contract",{exact:true})).toBeVisible();
  await expect(inspector(page).getByText("Format the toy report.",{exact:true})).toBeVisible();
  await expect(page.getByText("Approved offline evidence",{exact:true})).toBeVisible();
+ const interfaceDownload=page.waitForEvent("download");
+ await page.getByRole("button",{name:"Download task contract (JSON)"}).click();
+ const interfaceFile=await (await interfaceDownload).path();
+ const contract=JSON.parse(await readFile(interfaceFile,"utf8"));
+ expect(contract.schemaVersion).toBe("environment-explorer/task-interface/1.0");
+ expect(contract.identity).toMatchObject({project:"synthetic-workspace-gym",taskId:"toy-task-1"});
+ expect(contract.qualification.trainingReadiness).toBeNull();
+ expect(contract).not.toHaveProperty("prompt");
  const initial=stageButton(page,/Initial environment state/);
  await initial.focus();
  await initial.press("Enter");
