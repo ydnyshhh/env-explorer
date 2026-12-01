@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {useRef} from "react";
 import {ArrowRight,Search} from "lucide-react";
 import type {RecordMap} from "@/lib/contracts";
 import {LocalDataSource} from "@/lib/data";
@@ -12,9 +13,10 @@ import {Badge,Empty,Facts,Loading,Pager,Panel,Problem,Provenance} from "./common
 import {TechnicalBlock} from "./technical";
 
 export function DatasetRows({dataset,fallback}:{dataset:RecordMap["dataset"];fallback?:{id:string;title:string}}){
- const {source}=useResearch();
+ const {source,access}=useResearch();
  const {params,change}=useUrl();
  const project=dataset.project;
+ const details=useRef<HTMLElement>(null);
  const ids=source instanceof LocalDataSource?source.datasetTaskIds(dataset):dataset.taskIds??[];
  const page=pageNumber(params.get("page")),q=params.get("q")??"",size=25;
  const records=useRecords("task",{project,ids,q,page,size},ids.length>0);
@@ -22,11 +24,24 @@ export function DatasetRows({dataset,fallback}:{dataset:RecordMap["dataset"];fal
  const selectedId=params.get("row")??first;
  const selected=useRecords("task",{project,id:selectedId,size:1},!!selectedId&&ids.includes(selectedId));
  const task=selected.value?.rows[0];
- return <Panel title="Dataset rows" aside={ids.length?<Badge>{ids.length.toLocaleString()} linked task records</Badge>:undefined}>
+ function selectRow(id:string){
+  change({row:id});
+  if(window.matchMedia("(max-width: 900px)").matches)details.current?.focus();
+ }
+ return <Panel title="Dataset rows" aside={dataset.lineage?<Badge>{ids.length.toLocaleString()} {access==="authorized"?"approved subset rows":"offline subset rows"}</Badge>:ids.length?<Badge>{ids.length.toLocaleString()} linked task records</Badge>:undefined}>
   {!ids.length?<div className="panel-body">
    <p>This profile describes the source population. The selected collection has no task rows attached to this profile.</p>
    {fallback&&<Link className="button" href={href("/dataset/",{project,id:fallback.id})}>{fallback.title} <ArrowRight size={14}/></Link>}
   </div>:<>
+   <details className="dataset-fields">
+    <summary>Dataset row fields</summary>
+    <Facts items={[
+     ["Task","The dataset’s reference to an accessible task record."],
+     ["Family","The scenario group defined by the environment source."],
+     ["Instance","The recorded split, profile, seed, difficulty and condition when present."],
+     ["Qualification","The task’s recorded quality check status."],
+    ]}/>
+   </details>
    <form className="filters" key={q} onSubmit={e=>{e.preventDefault();change({q:String(new FormData(e.currentTarget).get("q")??"").trim(),page:null,row:null});}}>
     <label>Search dataset<input type="search" name="q" defaultValue={q} maxLength={80} placeholder="Task title, ID or family"/></label>
     <button className="button" type="submit"><Search size={14}/> Search rows</button>
@@ -36,14 +51,14 @@ export function DatasetRows({dataset,fallback}:{dataset:RecordMap["dataset"];fal
      <div className="table-wrap" tabIndex={0}><table aria-label="Dataset rows">
       <thead><tr><th scope="col">Task</th><th scope="col">Family</th><th scope="col">Instance</th></tr></thead>
       <tbody>{records.value.rows.map(row=><tr key={row.id} data-selected={selectedId===row.id}>
-       <td><button className="dataset-row-select" aria-pressed={selectedId===row.id} onClick={()=>change({row:row.id})}>{row.title}</button><code className="table-id" title={row.id}>{row.id}</code></td>
+       <td><button className="dataset-row-select" aria-pressed={selectedId===row.id} onClick={()=>selectRow(row.id)}>{row.title}</button><code className="table-id" title={row.id}>{row.id}</code></td>
        <td>{row.family.replaceAll("_"," ")}</td>
-       <td>{[row.split,row.seed===null?null:"Seed "+row.seed,row.difficulty===null?null:"Difficulty "+row.difficulty,row.variant].filter(Boolean).join(" · ")||row.version}</td>
+       <td>{[row.split,row.profile,row.seed===null?null:"Seed "+row.seed,row.difficulty===null?null:"Difficulty "+row.difficulty,row.variant].filter(Boolean).join(" · ")||row.version}</td>
       </tr>)}</tbody>
      </table></div>
-     <aside className="dataset-inspector" aria-label="Dataset row details">
+     <aside ref={details} className="dataset-inspector" aria-label="Dataset row details" tabIndex={-1}>
       {selected.error?<Problem text={selected.error}/>:task?<>
-       <h3>{task.title}</h3><Facts items={[["Task ID",<code key="id">{task.id}</code>],["Version",task.version],["Split",task.split],["Seed",task.seed],["Difficulty",task.difficulty],["Condition",task.variant],["Qualification",task.qa.replaceAll("_"," ")]]}/>
+       <h3>{task.title}</h3><Facts items={[["Task ID",<code key="id">{task.id}</code>],["Version",task.version],["Split",task.split],["Profile",task.profile],["Seed",task.seed],["Difficulty",task.difficulty],["Condition",task.variant],["Qualification",task.qa.replaceAll("_"," ")]]}/>
        <Link className="button" href={href("/task/",{project,id:task.id})}>Open full task <ArrowRight size={14}/></Link>
        {task.prompt&&<><h4>Agent-visible instructions</h4><TechnicalBlock value={task.prompt} label="dataset row instructions"/></>}
        {task.observation&&<><h4>Initial observation</h4><TechnicalBlock value={task.observation} label="dataset row observation"/></>}

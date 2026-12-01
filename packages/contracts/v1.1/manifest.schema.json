@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Correction": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "task",
+            "run",
+            "dataset",
+            "study",
+            "artifact",
+            "event"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "project": {
+          "pattern": "^[a-z0-9-]{1,64}$",
+          "title": "Project",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Za-z0-9_:/.-]{1,200}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "previousRecordId": {
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+          "title": "Previousrecordid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "project",
+        "id",
+        "previousRecordId"
+      ],
+      "title": "Correction",
+      "type": "object"
+    },
+    "FileDigest": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "bytes": {
+          "exclusiveMinimum": 0,
+          "maximum": 20000000,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "bytes",
+        "sha256"
+      ],
+      "title": "FileDigest",
+      "type": "object"
+    },
+    "ReviewRelease": {
+      "additionalProperties": false,
+      "properties": {
+        "snapshotId": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$",
+          "title": "Snapshotid",
+          "type": "string"
+        },
+        "snapshotSha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Snapshotsha256",
+          "type": "string"
+        },
+        "selectionSha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Selectionsha256",
+          "type": "string"
+        },
+        "corrections": {
+          "items": {
+            "$ref": "#/$defs/Correction"
+          },
+          "maxItems": 5000,
+          "title": "Corrections",
+          "type": "array"
+        }
+      },
+      "required": [
+        "snapshotId",
+        "snapshotSha256",
+        "selectionSha256",
+        "corrections"
+      ],
+      "title": "ReviewRelease",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "collection": {
+      "pattern": "^[a-z0-9-]{1,64}$",
+      "title": "Collection",
+      "type": "string"
+    },
+    "counts": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Counts",
+      "type": "object"
+    },
+    "revisions": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Revisions",
+      "type": "object"
+    },
+    "files": {
+      "items": {
+        "$ref": "#/$defs/FileDigest"
+      },
+      "maxItems": 5001,
+      "minItems": 1,
+      "title": "Files",
+      "type": "array"
+    },
+    "supersedes": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Supersedes",
+      "type": "object"
+    },
+    "schemaVersion": {
+      "const": "1.1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "adapterVersion": {
+      "const": "1.1.0",
+      "title": "Adapterversion",
+      "type": "string"
+    },
+    "reviewRelease": {
+      "$ref": "#/$defs/ReviewRelease"
+    }
+  },
+  "required": [
+    "collection",
+    "counts",
+    "revisions",
+    "files",
+    "schemaVersion",
+    "adapterVersion",
+    "reviewRelease"
+  ],
+  "title": "ReviewManifest",
+  "type": "object"
+}

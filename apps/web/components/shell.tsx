@@ -31,14 +31,14 @@ function Navigation({project,groups,toggleGroup,close,scope}:{project?:Slug;grou
    const groupId=scope+"-project-"+slug;
    return <div key={slug}>
     <div className={project===slug?"project-nav-current project-nav-group":"project-nav-group"}>
-     <Link className="nav-link project-nav" aria-label={labels[slug]} title={labels[slug]} aria-current={path==="/projects/"+slug+"/"?"page":undefined} href={"/projects/"+slug+"/"} onClick={close}><Icon size={16}/><span>{labels[slug]}</span></Link>
+     <Link prefetch={false} className="nav-link project-nav" aria-label={labels[slug]} title={labels[slug]} aria-current={path==="/projects/"+slug+"/"?"page":undefined} href={"/projects/"+slug+"/"} onClick={close}><Icon size={16}/><span>{labels[slug]}</span></Link>
      <button type="button" className="nav-expander" aria-label={(open?"Collapse ":"Expand ")+labels[slug]} aria-expanded={open} aria-controls={groupId} onClick={()=>toggleGroup(slug,!open)}>{open?<ChevronDown size={14}/>:<ChevronRight size={14}/>}</button>
     </div>
-    <div className="nested" id={groupId} hidden={!open}>{[...families].map(([id,label])=><Link key={id} onClick={close} href={href("/projects/"+slug+"/",{tab:"environments",family:id})}>{label}</Link>)}</div>
+    <div className="nested" id={groupId} hidden={!open}>{[...families].map(([id,label])=><Link prefetch={false} key={id} onClick={close} href={href("/projects/"+slug+"/",{tab:"environments",family:id})}>{label}</Link>)}</div>
    </div>;
   })}
   <p className="nav-heading">Evidence</p>
-  {pages.map(([url,label,Icon])=><Link key={url} className={path===url?"nav-link active":"nav-link"} aria-current={path===url?"page":undefined} aria-label={label} title={label} href={url} onClick={close}><Icon size={16}/><span>{label}</span></Link>)}
+  {pages.map(([url,label,Icon])=><Link prefetch={false} key={url} className={path===url?"nav-link active":"nav-link"} aria-current={path===url?"page":undefined} aria-label={label} title={label} href={url} onClick={close}><Icon size={16}/><span>{label}</span></Link>)}
  </nav>;
 }
 function Brand(){return <Link href="/" className="brand" aria-label={title} title={title}><span><Box size={18}/></span><strong>{title}</strong></Link>;}

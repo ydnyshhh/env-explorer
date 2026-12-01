@@ -1,5 +1,7 @@
 # Import coverage
 
+Release 1.1 can prepare approved task, successful run, study and bounded dataset projections with benign text attachments. R1 QA used synthetic fixtures. The work adds zero approved records or downloads to the live collection and keeps the public catalog counts.
+
 | Project | Definitions | Public studies | Dataset profiles | Approved tasks | Approved runs | Approved downloads |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | PolicyShift | 16 | 6 | 2 | 0 | 0 | 0 |

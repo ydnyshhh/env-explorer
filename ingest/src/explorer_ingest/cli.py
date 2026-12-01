@@ -13,7 +13,8 @@ import tomllib
 from pydantic import ValidationError
 
 from .adapters import ADAPTERS
-from .remote import Remote, publish, verify
+from .remote import Remote, publish, request_rows, verify
+from .review import prepare_review
 from .validation import (Approval, MAX_METADATA, bounded, canonical, confined,
                          parse_record, quota, require_approval, strict_json, validate)
 
@@ -63,6 +64,13 @@ def argument_parser():
     p.add_argument("--out",type=Path,required=True)
     p.add_argument("--collection",default="arim-labs")
     p.add_argument("--supersede-revision",help="Previously published source revision explicitly retired by this complete project snapshot.")
+    p=cmds.add_parser("prepare-review",help="Prepare an exact reviewer export offline from an explicit snapshot selection.")
+    p.add_argument("--snapshot",type=Path,required=True)
+    p.add_argument("--selection",type=Path,required=True)
+    p.add_argument("--collection",required=True)
+    p.add_argument("--attachments-root",type=Path)
+    p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--dry-run",action="store_true")
     for command in ("validate","plan","approve","publish","verify","export-offline"):
         p=cmds.add_parser(command)
         p.add_argument("--export",type=Path,required=True)
@@ -71,6 +79,8 @@ def argument_parser():
         if command in ("plan","publish"):
             p.add_argument("--db-used",type=int)
             p.add_argument("--storage-used",type=int)
+        if command=="plan":
+            p.add_argument("--show-record-ids",action="store_true",help="Include exact stored IDs for local correction review.")
         if command=="approve":
             p.add_argument("--manifest-sha256",required=True)
         if command=="publish":
@@ -94,6 +104,9 @@ def argument_parser():
 
 
 def action(a):
+    if a.command=="prepare-review":
+        return prepare_review(a.snapshot,a.selection,a.collection,a.out,
+                              dry_run=a.dry_run,attachments_root=a.attachments_root)
     if a.command=="inventory":
         roots=tomllib.loads(a.config.read_text(encoding="utf-8"))["sources"]
         rows=[]
@@ -178,9 +191,14 @@ def action(a):
         require_approval(a.export,digest,manifest.collection)
         approved=True
     if a.command=="plan" or a.dry_run:
-        return {"manifestSha256":digest,"collection":manifest.collection,"counts":manifest.counts,"supersedes":manifest.supersedes,
+        plan={"manifestSha256":digest,"collection":manifest.collection,"counts":manifest.counts,"supersedes":manifest.supersedes,
                 "approved":approved,"usageSupplied":a.db_used is not None and a.storage_used is not None,
                 "remoteConflicts":"not checked by offline plan","files":[f.model_dump() for f in manifest.files],**estimates}
+        if manifest.schemaVersion=="1.1":
+            plan["reviewRelease"]=manifest.reviewRelease.model_dump()
+        if getattr(a,"show_record_ids",False):
+            plan["records"]=[{k:row[k] for k in ("id","kind","project","key")} for row in request_rows(manifest,records)]
+        return plan
     if a.db_used is None or a.storage_used is None:
         raise ValueError("Live publication requires current owner-observed DB and storage usage in bytes")
     if a.confirm_manifest!=digest:
@@ -192,7 +210,7 @@ def main(argv=None):
     try:
         result=action(argument_parser().parse_args(argv))
     except ValidationError:
-        print("Error: manifest, approval or record does not match the versioned contract",file=sys.stderr)
+        print("Error: input does not match its versioned contract",file=sys.stderr)
         return 2
     except HTTPError as e:
         print(f"Error: remote service returned HTTP {e.code}. Inspect the local failure receipt if present.",file=sys.stderr)

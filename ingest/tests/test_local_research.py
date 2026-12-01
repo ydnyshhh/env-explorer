@@ -1,4 +1,5 @@
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 
@@ -56,3 +57,43 @@ def test_local_evidence_cannot_be_prepared_by_hosted_publisher():
     from explorer_ingest.validation import parse_record
     with pytest.raises(ValueError,match="ineligible"):
         parse_record({"kind":"study","classification":"approved_reviewer","body":{"evidence":"Local evidence"}})
+
+
+def test_workspace_split_is_tied_to_the_manifest_identity(research):
+    manifest = {
+        "family": "tabular", "seed": 84, "difficulty": 3,
+        "metadata": {"task_descriptor": {"scenario_id": "monthly_segment_report"}, "split": "validation",
+                     "split_family": "tabular", "split_scenario": "monthly_segment_report",
+                     "split_seed": 84, "split_difficulty": 3},
+    }
+    assert research.swg_manifest_split(manifest) == "validation"
+    manifest["metadata"]["split_seed"] = 85
+    with pytest.raises(ValueError, match="does not match"):
+        research.swg_manifest_split(manifest)
+
+
+def test_smoke_classification_requires_matching_episode_and_policy_receipts(research, tmp_path, monkeypatch):
+    source = research.SWG_SMOKE_SOURCE.copy()
+    policy = b"synthetic pinned split policy"
+    source["policySha256"] = hashlib.sha256(policy).hexdigest()
+    monkeypatch.setattr(research, "SWG_SMOKE_SOURCE", source)
+    evidence = research.Evidence({research.WORKSPACE: {"path": str(tmp_path), "revision": source["checkout"]}})
+    manifest_path = "smoke/manifest.json"
+    episode = "episode"
+    manifest = {
+        "env_id": source["taskId"], "family": source["family"], "seed": source["seed"],
+        "difficulty": source["difficulty"], "metadata": {"task_descriptor": {"scenario_id": source["scenario"]}},
+    }
+    raw = json.dumps(manifest).encode()
+    for name, contents in ((manifest_path, raw), (episode + "/manifest.json", raw), (source["policyPath"], policy)):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(contents)
+    summary = {"env_id": source["taskId"]}
+    manifest = evidence.json(research.WORKSPACE, manifest_path)
+    result = research.swg_smoke_receipt(evidence, manifest_path, manifest, episode, summary, None)
+    assert result == {"schemaVersion": "1.0", "manifestSha256": hashlib.sha256(raw).hexdigest(),
+                      "policySha256": source["policySha256"]}
+    assert research.swg_smoke_receipt(evidence, manifest_path, manifest, episode, summary, "heldout") is None
+    (tmp_path / episode / "manifest.json").write_bytes(b"another workspace")
+    assert research.swg_smoke_receipt(evidence, manifest_path, manifest, episode, summary, None) is None

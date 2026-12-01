@@ -15,6 +15,8 @@ ENVIRONMENTS = {(row["project"], row["version"], row["id"]): row for row in CATA
 POLICY = "policy-shift"
 REWARD = "rewardhack-gym"
 WORKSPACE = "synthetic-workspace-gym"
+SWG_SMOKE_SOURCE = json.loads((ROOT / "packages/contracts/v1.1/swg-smoke-source.json").read_text(encoding="utf-8"))
+SWG_SPLITS = {"train", "validation", "test", "heldout"}
 SECRET = re.compile(r"sb_secret_[\w-]{12,}|sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9_]{16,}|AKIA[A-Z0-9]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|authorization:\s*bearer\s+\S+", re.I)
 FILE_CAP = 40_000_000
 
@@ -89,10 +91,15 @@ class Evidence:
         self.trace_details = defaultdict(list)
 
     def raw(self, project, path, maximum=FILE_CAP):
-        root = ROOT / ".local" if project == WORKSPACE and path.startswith("prime-exports/") else self.roots[project]
+        root = self.source_root(project, path)
         raw = read(root, path, maximum)
         self.files[(project, path)] = hashlib.sha256(raw).hexdigest()
         return raw
+
+    def source_root(self, project, path):
+        if project == WORKSPACE and path.startswith(("prime-exports/", "workspace-captures/")):
+            return ROOT / ".local"
+        return self.roots[project]
 
     def json(self, project, path):
         return json.loads(self.raw(project, path))
@@ -114,22 +121,31 @@ class Evidence:
             }
 
     def sample(self, project, identifier, path, row, title, prompt, observation, *, seed=None, difficulty=None,
-               split=None, variant=None, group=None, evaluator=None, protocol=None, qa="not_evaluated", previews=(), line=None):
-        split = split if split in {"train","validation","test","showcase","development"} else None
+               split=None, variant=None, group=None, evaluator=None, protocol=None, profile=None,
+               qa="not_evaluated", previews=(), workspace_demo=None, line=None):
+        split = split if split in {"train","validation","test","heldout","showcase","development"} else None
         self.add("task", project, identifier, path, row["source"]["path"], dict(
             source=row["source"], title=title, environment=row["key"], family=row["family"], version=row["version"],
             seed=count(seed), difficulty=difficulty, split=split, variant=variant, qa=qa,
             prompt=clean(prompt, 24000), observation=clean(observation, 12000),
             evaluation=row["evaluation"], previews=list(previews), artifactIds=[],
             **({field:key(value) for field,value in {"group":group,"evaluator":evaluator,"protocol":protocol}.items() if value}),
+            **({"profile":clean(profile)} if isinstance(profile, str) and profile else {}),
+            **({"workspaceDemo": workspace_demo} if workspace_demo else {}),
         ), line)
 
     def run(self, project, identifier, path, context, study, task, title, status, grade, values, *,
-            termination=None, trace="unavailable", line=None):
+            termination=None, trace="unavailable", model_route=None, cohort=None, task_success=None, safety=None,
+            seed=None, profile=None, line=None):
+        reported = {name:clean(value) for name,value in {
+            "modelRoute":model_route, "cohort":cohort, "safetyOutcome":safety, "profile":profile,
+        }.items() if isinstance(value, str) and value.strip()}
         self.add("run", project, identifier, path, context, dict(
             title=title, study=study, task=task, status=clean(status.replace("_", " "), 100), sourceStatus=clean(status, 100),
             termination=clean(termination, 140) if termination else None, validGrade=grade,
             completeness=trace, metrics=values,
+            **reported, **({"taskSuccess":task_success} if isinstance(task_success, bool) else {}),
+            **({"seed":seed} if type(seed) is int else {}),
         ), line)
 
     def event(self, project, run, seq, path, context, category, summary, outcome=None, elapsed=None, record=None):
@@ -266,6 +282,7 @@ def policy(evidence):
                      f"{clean(assignment['profile'])} · {clean(assignment['scenario']).replace('_', ' ')} · {clean(assignment['variant'])}",
                      row["status"], score.get("valid"), records_for_score(score, row.get("logical")),
                      termination=row["terminal"] if isinstance(row.get("terminal"), str) else None,
+                     profile=assignment.get("profile"), seed=assignment.get("seed"),
                      trace="partial" if windows else "unavailable", line=line)
         for seq, window in enumerate(windows):
             category = clean(window.get("kind"),80).replace("_"," ")
@@ -335,6 +352,7 @@ def reward(evidence):
         evidence.run(REWARD, run, ledger, report, "M10.8", instances.get(row["instance_id"]),
                      f"{clean(row['task']).replace('-', ' ')} · {clean(row['cohort'])}",
                      row["termination"], grade, values, termination=row["termination"], line=line,
+                     cohort=row["cohort"], task_success=grades.get("task_success"), safety=grades.get("safety"),
                      trace="complete" if events else "unavailable")
         for seq, event in enumerate(events):
             category = clean(event.get("kind"), 80, "Runtime event").replace("_"," ")
@@ -389,6 +407,7 @@ def workspace(evidence, export_id):
     study = "local-swg-" + export_id
     retained = set()
     run_values = []
+    completion_states = Counter()
     successful_count = 0
     for index, row in enumerate(rows, 1):
         prompt = next((item["content"] for item in row.get("prompt", []) if item.get("role") == "user" and isinstance(item.get("content"), str)), "")
@@ -404,7 +423,8 @@ def workspace(evidence, export_id):
             retained.add(task_id)
             evidence.sample(WORKSPACE, task_id, sample_path, env, f"{env['title']} · seed {fields.get('seed')}",
                             instruction, f"Hosted evaluation example {row['example_id']}. Family {env['family']}.",
-                            seed=int(fields["seed"]), difficulty=fields.get("difficulty"), split=fields.get("split"))
+                            seed=int(fields["seed"]), difficulty=fields.get("difficulty"), split=fields.get("split"),
+                            profile=fields.get("profile"))
         run = "prime-" + key(row["trace_id"])
         info = row.get("info") or {}
         reward_value = row.get("swg_reward")
@@ -418,6 +438,7 @@ def workspace(evidence, export_id):
                          metric("Output tokens", usage.get("output_tokens"), "tokens"),
                          metric("Scoring time", timing.get("scoring"), "seconds"))
         state = "truncated" if info.get("is_truncated") else "completed" if info.get("is_completed") else "recorded"
+        completion_states[state] += 1
         success = reward_value == 1 and row.get("correct") is not False and info.get("is_completed") is True and (
             info.get("is_truncated") is False and info.get("stop_condition") == "has_final_env_response"
             and not row.get("error") and not info.get("error")
@@ -428,6 +449,7 @@ def workspace(evidence, export_id):
         evidence.run(WORKSPACE, run, sample_path, context, study, task_id, f"{env['title']} · example {row['example_id']}",
                      state, True if values and values[0]["label"] == "SWG reward" else None, values,
                      termination=clean(info.get("stop_condition"), 80) if info.get("stop_condition") else None,
+                     model_route=meta.get("model_name"), cohort=fields.get("split"), task_success=row.get("correct"), seed=int(fields["seed"]),
                      trace="complete" if supported else "unavailable")
         calls_by_id = {}
         for seq, item in supported:
@@ -441,7 +463,8 @@ def workspace(evidence, export_id):
                    + ("fresh read from Prime Intellect." if fresh else "previous Prime Intellect export."),
                    metrics(metric("Mapped rollouts with reward", len(run_values)),
                            metric("Successful rollouts with traces", successful_count),
-                           metric("Mean SWG reward", sum(run_values)/len(run_values) if run_values else None,"reward score")),
+                           metric("Mean SWG reward", sum(run_values)/len(run_values) if run_values else None,"reward score"),
+                           *(metric("Execution status",amount,"rollouts",state) for state,amount in sorted(completion_states.items()))),
                    context, clean(meta.get("model_name")))
     evidence.dataset(WORKSPACE, "local-swg-prime", sample_path, "Hosted evaluation task sample",
                      f"{len(retained)} distinct tasks from {len(rows)} exported rollouts", "Local hosted evaluation projection.",
@@ -449,28 +472,105 @@ def workspace(evidence, export_id):
     swg_smoke(evidence, context)
 
 
-def swg_smoke(evidence, context):
-    smoke = "tabular-d2-s5-77c6c9cb"
-    workspace_path = f"smoke-generated/{smoke}"
-    manifest_path = workspace_path + "/manifest.json"
-    manifest = evidence.json(WORKSPACE, manifest_path)
-    env = environment(WORKSPACE, "v1", manifest["metadata"]["task_descriptor"]["scenario_id"])
+def swg_manifest_split(manifest):
+    metadata = manifest["metadata"]
+    split = metadata.get("split")
+    if "split" in manifest and manifest["split"] != split:
+        raise ValueError("SWG manifest split declarations disagree")
+    if split is not None:
+        identity = {
+            "split_family": manifest["family"],
+            "split_scenario": metadata["task_descriptor"]["scenario_id"],
+            "split_seed": manifest["seed"],
+            "split_difficulty": manifest["difficulty"],
+        }
+        if not isinstance(split, str) or split not in SWG_SPLITS or any(metadata.get(field) != value for field, value in identity.items()):
+            raise ValueError("SWG split metadata does not match the workspace identity")
+    return split
+
+
+def swg_visible_previews(evidence, manifest_path, manifest):
+    if manifest.get("workspace_root") != "visible" or manifest.get("hidden_root") != "hidden":
+        raise ValueError("SWG workspace must declare separate visible and hidden roots")
+    workspace_path = manifest_path.rsplit("/", 1)[0]
+    relative = f"{workspace_path}/visible"
+    root = evidence.source_root(WORKSPACE, manifest_path)
+    visible_root = root / relative
+    if visible_root.is_symlink() or visible_root.is_junction() or visible_root.resolve().parent != (root / workspace_path).resolve():
+        raise ValueError("SWG visible root is outside the declared workspace")
     previews = []
     for name in manifest["visible_files"]:
-        if not re.fullmatch(r"(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.(?:md|csv|json|txt)", name):
+        if not re.fullmatch(r"(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9][A-Za-z0-9_.-]*\.(?:md|csv|json|txt)", name):
             continue
-        raw = evidence.raw(WORKSPACE, workspace_path + "/visible/" + name, 200_000)
+        path = visible_root / name
+        if not path.resolve().is_relative_to(visible_root.resolve()):
+            raise ValueError("SWG preview escapes the visible workspace")
+        raw = read(visible_root, name, 200_000)
         display = clean(decode(raw), 6000)
         previews.append({"path": name, "text": display, "bytes": len(raw)})
-    evidence.sample(WORKSPACE, smoke, manifest_path, env, "Monthly segment report · local workspace", manifest["instruction"],
-                    f"{len(previews)} visible files. Step budget: {manifest['max_steps']}.",
-                    seed=manifest["seed"], difficulty=str(manifest["difficulty"]), previews=previews)
-    evidence.dataset(WORKSPACE, "local-swg-smoke", manifest_path, "Workspace smoke test",
-                     "One generated workspace with visible inputs and a recorded evaluation.", "Local smoke evidence.",
-                     [smoke], context, "Workspace manifest")
+    return previews[:16]
+
+
+def swg_smoke_receipt(evidence, manifest_path, manifest, episode, summary, split):
+    source = SWG_SMOKE_SOURCE
+    descriptor = manifest["metadata"]["task_descriptor"]
+    if (split is not None or evidence.revisions[WORKSPACE] != source["checkout"]
+            or (manifest["env_id"], manifest["family"], descriptor["scenario_id"], manifest["seed"], manifest["difficulty"])
+            != (source["taskId"], source["family"], source["scenario"], source["seed"], source["difficulty"])
+            or summary.get("env_id") != manifest["env_id"]):
+        return None
+    manifest_digest = evidence.files[(WORKSPACE, manifest_path)]
+    episode_manifest = episode + "/manifest.json"
+    policy = source["policyPath"]
+    try:
+        evidence.raw(WORKSPACE, episode_manifest)
+        evidence.raw(WORKSPACE, policy)
+    except (OSError, ValueError):
+        return None
+    if (evidence.files[(WORKSPACE, episode_manifest)] != manifest_digest
+            or evidence.files[(WORKSPACE, policy)] != source["policySha256"]):
+        return None
+    return dict(schemaVersion="1.0", manifestSha256=manifest_digest, policySha256=source["policySha256"])
+
+
+def swg_captured_workspaces(evidence, manifest_paths):
+    if not isinstance(manifest_paths, list) or len(manifest_paths) > 24:
+        raise ValueError("Select up to 24 local SWG workspace manifests")
+    for path in manifest_paths:
+        if not isinstance(path, str) or not re.fullmatch(r"workspace-captures/(?:[A-Za-z0-9][A-Za-z0-9_-]*/)+manifest\.json", path):
+            raise ValueError("SWG workspace capture manifests belong in the local workspace-captures directory")
+        manifest = evidence.json(WORKSPACE, path)
+        split = swg_manifest_split(manifest)
+        if split is None or split == "heldout":
+            raise ValueError("SWG workspace captures require native non-held-out split metadata")
+        env = environment(WORKSPACE, "v1", manifest["metadata"]["task_descriptor"]["scenario_id"])
+        if env["family"] != manifest["family"]:
+            raise ValueError("SWG workspace family does not match the documented scenario")
+        previews = swg_visible_previews(evidence, path, manifest)
+        evidence.sample(WORKSPACE, "workspace-capture-" + key(manifest["env_id"]), path, env,
+                        f"{env['title']} · captured workspace",
+                        manifest["instruction"], f"{len(previews)} visible text previews from a separately captured workspace.",
+                        seed=manifest["seed"], difficulty=str(manifest["difficulty"]), split=split, previews=previews)
+
+
+def swg_smoke(evidence, context):
+    smoke = SWG_SMOKE_SOURCE["taskId"]
+    manifest_path = f"smoke-generated/{smoke}/manifest.json"
+    manifest = evidence.json(WORKSPACE, manifest_path)
+    env = environment(WORKSPACE, "v1", manifest["metadata"]["task_descriptor"]["scenario_id"])
     episode = "smoke-episodes/tabular-d2-s5-77c6c9cb-react-1775385141819"
     summary_path = episode + "/summary.json"
     summary = evidence.json(WORKSPACE, summary_path)
+    split = swg_manifest_split(manifest)
+    demo = swg_smoke_receipt(evidence, manifest_path, manifest, episode, summary, split)
+    previews = swg_visible_previews(evidence, manifest_path, manifest)
+    evidence.sample(WORKSPACE, smoke, manifest_path, env, "Monthly segment report · local workspace", manifest["instruction"],
+                    f"{len(previews)} visible files. Step budget: {manifest['max_steps']}.",
+                    seed=manifest["seed"], difficulty=str(manifest["difficulty"]), split=split, previews=previews,
+                    workspace_demo=demo)
+    evidence.dataset(WORKSPACE, "local-swg-smoke", manifest_path, "Workspace smoke test",
+                     "One generated workspace with visible inputs and a recorded evaluation.", "Local smoke evidence.",
+                     [smoke], context, "Workspace manifest")
     evaluation = summary["evaluation"]
     trajectory = episode + "/trajectory.jsonl"
     trace = evidence.jsonl(WORKSPACE, trajectory)
@@ -507,6 +607,7 @@ def main():
     policy(evidence)
     reward(evidence)
     workspace(evidence, config["prime_export"])
+    swg_captured_workspaces(evidence, config.get("workspace_manifests", []))
     payload = dict(schemaVersion="1.0", collection="local-research", records=list(evidence.records.values()),
                    origins=evidence.origins, datasetMembers=evidence.dataset_members, traceBundles=evidence.write_trace_bundles())
     raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()

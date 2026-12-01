@@ -4,7 +4,7 @@ import Link from "next/link";
 import type {RecordMap} from "@/lib/contracts";
 import {environmentGuide} from "@/lib/environment-guides";
 import {rangeMeasurementTable} from "@/lib/range-measurements";
-import {href,metricText,sourceHref} from "@/lib/routing";
+import {href,metricAvailability,metricText,sourceHref} from "@/lib/routing";
 import {useRecords} from "@/lib/use-records";
 import {Badge,Empty,Loading,Panel,Problem,Provenance} from "./common";
 
@@ -53,7 +53,7 @@ export function PublishedRangeMeasurements({study,query="",view}:{study?:string;
    <table aria-label="OffSecGym published measurements"><thead><tr>{["Study","Condition","Measurement","Result","Population","Source"].map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead>
    {matched.map(({study:s,metrics})=><tbody key={s.id}>{metrics.map(({metric:m,ref},i)=><tr key={i}>
     <td><Link className="table-title" href={href("/experiment/",{project,id:s.id})}>{s.id}</Link><small className="table-id">{s.title}</small></td>
-    <td>{m.group}</td><td>{m.label}</td><td>{m.value===null?m.missingReason??"Not applicable":metricText(m.value,m.unit)}{m.value!==null&&m.unit!=="fraction"&&<small className="table-id">{m.unit}</small>}</td><td>{population(m)}</td>
+    <td>{m.group}</td><td>{m.label}</td><td>{m.value===null?metricAvailability(m):metricText(m.value,m.unit)}{m.value!==null&&m.unit!=="fraction"&&<small className="table-id">{m.unit}</small>}</td><td>{population(m)}</td>
     <td>{revision&&<a className="quiet-link" href={sourceHref(project,revision,ref)} target="_blank" rel="noreferrer">Report</a>}</td>
    </tr>)}</tbody>)}
    </table>

@@ -67,4 +67,6 @@ def identity(kind: str, body:dict) -> tuple[str,str,str]:
 
 
 def record_id(kind:str, body:dict, revision:str, collection:str) -> str:
-    return str(uuid.uuid5(NAMESPACE,"\n".join(("1.0",collection,revision,*identity(kind,body)))))
+    lineage = body.get("lineage")
+    scope = ("1.1", collection, revision, lineage["snapshotId"]) if lineage else ("1.0", collection, revision)
+    return str(uuid.uuid5(NAMESPACE, "\n".join((*scope, *identity(kind, body)))))

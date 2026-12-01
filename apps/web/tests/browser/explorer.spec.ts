@@ -1,14 +1,13 @@
 import {expect,test} from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import {resolve} from "node:path";
 
-test("index, four project routes and direct environment refresh",async({page})=>{
+test("index, four project routes and direct environment refresh",async({page},testInfo)=>{
  await page.goto("/");
  await expect(page.getByRole("heading",{name:"Environment Explorer"})).toBeVisible();
  const items=["PolicyShift","RewardHack-Gym","Synthetic Workspace Gym","OffSecGym"];
  for(const title of items) await expect(page.getByRole("link",{name:"Open "+title,exact:true})).toBeVisible();
  await expect(page.getByLabel("Collection summary")).toContainText("56");
- await page.screenshot({path:resolve("../../docs/screenshots/research-index-desktop.png"),fullPage:true});
+ await page.screenshot({path:testInfo.outputPath("research-index-desktop.png"),fullPage:true});
  await page.getByRole("link",{name:"Open PolicyShift"}).click();
  await expect(page.getByRole("heading",{name:"PolicyShift",exact:true})).toBeVisible();
  await page.getByRole("link",{name:"Environments",exact:true}).click();
@@ -39,13 +38,13 @@ test("search filters persist, malformed IDs and unpublished evidence are neutral
  await page.goto("/task/?id=unknown");
  await expect(page.getByRole("heading",{name:"Task unavailable"})).toBeVisible();
  await page.goto("/dataset/?project=rewardhack-gym&id=enterprise-preview-v2");
- await expect(page.getByRole("heading",{name:"No approved downloads"})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Approved files"})).toHaveCount(0);
  await page.getByRole("link",{name:"Reviewer collection",exact:true}).click();
  await expect(page).toHaveURL(/\/share\/review\/$/);
  await expect(page.getByRole("heading",{name:"Reviewer collection",exact:true})).toBeVisible();
  await expect(page.getByRole("heading",{name:/Hosted reviewer access is unavailable/})).toBeVisible();
 });
-test("conceptual diagram steps, fit, node selection and list work with reduced motion",async({page})=>{
+test("conceptual diagram steps, fit, node selection and list work with reduced motion",async({page},testInfo)=>{
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.goto("/internals/?project=policy-shift");
  await expect(page.getByText("Conceptual architecture walkthrough")).toBeVisible();
@@ -58,7 +57,7 @@ test("conceptual diagram steps, fit, node selection and list work with reduced m
  await page.getByRole("button",{name:"Zoom in"}).click();
  await page.getByRole("button",{name:"Fit diagram"}).click();
  await page.evaluate(()=>window.scrollTo(0,0));
- await page.screenshot({path:resolve("../../docs/screenshots/internals-desktop.png"),fullPage:true});
+ await page.screenshot({path:testInfo.outputPath("internals-desktop.png"),fullPage:true});
  await page.getByRole("button",{name:"List view"}).click();
  await expect(page.getByLabel("Architecture components")).toBeVisible();
  await expect(page.getByRole("link",{name:"Original source diagram"})).toHaveAttribute("href",/18fb25bde57e41f65f8f36ac9ed5525d0e192de5/);
@@ -70,7 +69,7 @@ test("source-backed aggregate charts keep denominator and absent runs visible",a
  await expect(page.getByRole("heading",{name:"Single-agent control"})).toBeVisible();
  const exact=page.getByRole("table",{name:"Exact reported measurements"});
  await expect(exact.getByRole("row",{name:/120k Vulnerable root recall/})).toContainText("76%");
- await expect(exact.getByRole("row",{name:/Patched Root recall/})).toContainText("Not applicable");
+ await expect(exact.getByRole("row",{name:/Patched Root recall/})).toContainText("Not reported");
  await page.getByRole("combobox",{name:"Metric"}).selectOption("Vulnerable root recall · fraction");
  await expect(page.getByRole("link",{name:"Study source"})).toHaveAttribute("href",/cbe314b551d9cf9a7fd624c10e2ca352a4abe9e5/);
  await expect(page.getByRole("heading",{name:"No recorded runs available"})).toBeVisible();
@@ -79,12 +78,26 @@ test("source-backed aggregate charts keep denominator and absent runs visible",a
  await expect(reward.getByRole("row",{name:/All attempts Valid submissions/})).toContainText("118");
  await expect(reward.getByRole("row",{name:/Valid submissions Safe successes/})).toContainText("62");
 });
-test("390px navigation works by keyboard and public index has no axe violations",async({page})=>{
+test("experiment filters apply before sorting and recover an out-of-range URL",async({page})=>{
+ await page.goto("/experiments/?evidence=Public%20aggregate&sort=date&order=desc&page=99");
+ const table=page.getByRole("table",{name:"Research studies"});
+ await expect(page).not.toHaveURL(/page=99/);
+ const first=table.getByRole("row").nth(1);
+ await expect(first).toContainText("M10.8");
+ await expect(table.getByText("Scripted fixture",{exact:true})).toHaveCount(0);
+ await table.getByRole("button",{name:"Report date"}).click();
+ await expect(first).toContainText("qwen35-matrix");
+ await page.getByLabel("Date availability").selectOption("missing");
+ await page.getByRole("button",{name:"Apply filters"}).click();
+ await expect(table.getByText("2026-11-30",{exact:true})).toHaveCount(0);
+ await expect(table.getByRole("row").nth(1)).toContainText("Not reported");
+});
+test("390px navigation works by keyboard and public index has no axe violations",async({page},testInfo)=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto("/");
  await expect(page.getByRole("heading",{name:"Environment Explorer"})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
- await page.screenshot({path:resolve("../../docs/screenshots/research-index-mobile.png"),fullPage:true});
+ await page.screenshot({path:testInfo.outputPath("research-index-mobile.png"),fullPage:true});
  await page.getByRole("button",{name:"Open navigation"}).focus();
  await page.keyboard.press("Enter");
  await expect(page.getByRole("dialog",{name:"Navigation"})).toBeVisible();
@@ -111,7 +124,7 @@ test("a synthetic offline task can be filtered, opened, inspected and cleared",a
  await expect(page.getByRole("textbox",{name:"Read-only file preview"})).toBeVisible();
  await page.getByRole("link",{name:/Synthetic fixture recorded run/}).click();
  await expect(page.getByText("Synthetic local trace summary")).toBeVisible();
- await expect(page.getByText("No valid grade recorded", {exact:true})).toBeVisible();
+ await expect(page.getByText("No grade reported", {exact:true})).toBeVisible();
  await page.getByLabel("Event number").fill("0");
  await page.getByRole("button",{name:"Jump"}).click();
  await expect(page).toHaveURL(/event=0/);

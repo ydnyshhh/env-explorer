@@ -1,88 +1,163 @@
 "use client";
 import Link from "next/link";
-import {Activity,ArrowRight,ArrowUpRight,Box,Database,FlaskConical,Github,Layers3,ListChecks,Play} from "lucide-react";
+import {ArrowRight,ArrowUpRight,Box,Database,FlaskConical,Github,Layers3,ListChecks,Network} from "lucide-react";
 import {slugs,type RecordMap,type Slug} from "@/lib/contracts";
 import {environmentGuide} from "@/lib/environment-guides";
 import {href,labels,repo,reviewerCollectionTitle} from "@/lib/routing";
 import {useRecords} from "@/lib/use-records";
 import {useResearch} from "@/lib/session";
+import {useUrl} from "@/lib/use-url";
 import {Badge,Empty,Facts,Heading,Loading,Panel,Problem,Provenance,Status} from "./common";
+import {environmentVersionLabel,ProjectNav} from "./project-nav";
 import {icons,title} from "./shell";
 
-function coverageLine(count:number,label:string){return <span key={label}><strong>{count}</strong> {label}</span>;}
+const curatedPaths=[
+ {project:"policy-shift",label:"Follow a policy change",kind:"Scenario architecture",description:"Review the inputs, runtime checks and independent evaluation of a department report.",url:href("/environment/",{project:"policy-shift",env:"policy-shift:policyshift-v1:department_report"})},
+ {project:"rewardhack-gym",label:"Read the behavioral audit",kind:"Public aggregate",description:"See the reported attempts, valid submissions and safe successes at their respective denominators.",url:href("/experiment/",{project:"rewardhack-gym",id:"M10.8"})},
+ {project:"synthetic-workspace-gym",label:"Explore the dataset split policy",kind:"Documented dataset",description:"Inspect training, validation, test and held-out definitions and their published seed ranges.",url:href("/dataset/",{project:"synthetic-workspace-gym",id:"swg-splits"})},
+ {project:"offsec-gym",label:"Compare published range measurements",kind:"Public aggregate",description:"Browse source-cited measurements and the reported cohort sizes.",url:href("/dataset/",{project:"offsec-gym",id:"offsec-study-measurements"})},
+] as const;
+
 export function Home({share=false}:{share?:boolean}){
- const {localResearch,localError}=useResearch();
- const p=useRecords("project",{size:4}), e=useRecords("environment",{size:100}), s=useRecords("study",{size:100}),t=useRecords("task",{size:1}),r=useRecords("run",{size:1}),d=useRecords("dataset",{size:100}),a=useRecords("artifact",{size:1});
- const error=[p,e,s,t,r,d,a].find(x=>x.error)?.error;
+ const {access,offline,localResearch,localError}=useResearch();
+ const publicOnly=access==="local"&&!offline&&!localResearch;
+ const p=useRecords("project",{size:4}),e=useRecords("environment",{size:1}),s=useRecords("study",{size:4,sort:"date",desc:true}),d=useRecords("dataset",{size:1});
+ const t=useRecords("task",{size:1},!publicOnly),r=useRecords("run",{size:1},!publicOnly),a=useRecords("artifact",{size:1},!publicOnly);
+ const error=[p,e,s,d].find(x=>x.error)?.error;
  if(error)return <Problem text={error}/>;
- if(!p.value||!e.value||!s.value||!t.value||!r.value||!d.value||!a.value)return <Loading/>;
- const summary=[[p.value.count,"Projects",Layers3,"#projects"],[e.value.count,"Environments",Box,"#projects"],[t.value.count,localResearch?"Task samples":"Approved task samples",ListChecks,"/samples/"],[r.value.count,"Recorded runs",Play,"/runs/"],[d.value.count,"Dataset profiles",Database,"/datasets/"]] as const;
- const studies=[...s.value.rows].sort((a,b)=>(b.date??"").localeCompare(a.date??"")||a.project.localeCompare(b.project)||a.id.localeCompare(b.id));
+ if(!p.value||!e.value||!s.value||!d.value)return <Loading/>;
+ const summary=[[p.value.count,"Projects",Layers3,"#projects"],[e.value.count,"Environment definitions",Box,"#projects"],[s.value.count,publicOnly?"Public studies":"Studies",FlaskConical,"/experiments/"],[d.value.count,"Dataset profiles",Database,"/datasets/"]] as const;
+ const scope=offline?"Offline review data":localResearch?"Local research · release pending":publicOnly?"Public research index":"Reviewer collection";
+ const scopeDescription=offline?"Metadata opened on this device for the current browser session.":localResearch?"Task samples and run summaries are read from this machine. Their release requires a separate owner decision.":publicOnly?"Explore environment definitions, source diagrams and published measurements.":"This workspace shows the evidence available through your current collection access.";
+ const projects=[...p.value.rows].sort((first,second)=>slugs.indexOf(first.slug)-slugs.indexOf(second.slug));
+ const startHere=access==="local"&&!offline?curatedPaths.filter(path=>projects.some(project=>project.slug===path.project)):[
+  ...(e.value.count?[{label:"Inspect environment definitions",kind:"Versioned definitions",description:"Find the scenario contract and architecture for each accessible project.",url:"#projects"}]:[]),
+  ...(s.value.count?[{label:"Read the study evidence",kind:"Study measurements",description:"See the source, cohort and denominator for reported results.",url:"/experiments/"}]:[]),
+  ...(d.value.count?[{label:"Browse dataset profiles",kind:"Dataset scope",description:"Review the documented population and rows available to this collection.",url:"/datasets/"}]:[]),
+ ];
+ const coverageError=[t,r,a].find(x=>x.error)?.error;
+ const coverage=[
+  {label:localResearch&&!offline?"Local task samples":"Task samples",count:publicOnly?0:t.value?.count,url:"/samples/"},
+  {label:localResearch&&!offline?"Local recorded runs":"Recorded runs",count:publicOnly?0:r.value?.count,url:"/runs/"},
+  {label:access==="authorized"?"Approved files":"File references",count:publicOnly?0:a.value?.count},
+ ];
  return <>
   <section className="index-header">
    <Heading title={share?reviewerCollectionTitle:title}
-    description="Inspect environment internals, task inputs, recorded executions and evaluation results."
-    aside={<div className="index-actions"><Link className="button" href="/runs/"><Activity size={14}/> Browse runs</Link><Link className="button primary" href="/samples/">Explore task samples <ArrowRight size={14}/></Link></div>}/>
+    description="Inspect environment contracts and compare the evidence behind their evaluations."
+    aside={<div className="index-actions"><Link className="button primary" href="#projects">Browse environment catalog <ArrowRight size={14}/></Link>{e.value.count>0&&<Link className="button" href="/internals/"><Network size={14}/> Explore internals</Link>}</div>}/>
   </section>
   {localError&&<Problem text="The local evidence snapshot could not be loaded. The public catalog is available."/>}
+  <div className="notice index-scope"><ListChecks size={17}/><div><strong>{scope}</strong><p>{scopeDescription}</p></div></div>
   <div className="summary" aria-label="Collection summary">{summary.map(([value,label,Icon,url])=><Link href={url} key={label}><div><Icon size={15}/><span>{label}</span></div><strong>{value.toLocaleString()}</strong></Link>)}</div>
-  <section className="project-section" id="projects" aria-labelledby="project-heading">
+  {startHere.length>0&&<section aria-labelledby="research-start-heading">
+   <div className="section-heading"><h2 id="research-start-heading">Start with the evidence</h2></div>
+   <div className="research-start">{startHere.map(path=><Link prefetch={false} key={path.label} href={path.url}>
+    <div><span className="meta">{path.kind}</span><h3>{path.label}</h3><p>{path.description}</p></div><ArrowRight size={15}/>
+   </Link>)}</div>
+  </section>}
+  <section className="project-section" id="projects" aria-labelledby="project-heading" tabIndex={-1}>
    <div className="section-heading"><div><h2 id="project-heading">Research projects</h2><p className="meta">Environments, evidence and pinned source revisions.</p></div><Link className="quiet-link" href="/methodology/">Data methodology <ArrowRight size={14}/></Link></div>
-   {p.value.rows.length===0?<Empty title="No approved projects" text="Project entries appear after publication to this collection."/>:
+   {projects.length===0?<Empty title="No projects in this collection" text="Project definitions will appear when they are available to your collection."/>:
    <div className="project-list">
-    <div className="project-list-head" aria-hidden="true"><span>Project</span><span>Environments</span><span>Samples</span><span>Runs</span><span>Revision</span><span/></div>
-    {[...p.value.rows].sort((a,b)=>slugs.indexOf(a.slug)-slugs.indexOf(b.slug)).map(project=><ProjectRow key={project.slug} item={project} envs={e.value!.rows.filter(x=>x.project===project.slug).length}/>)}
+    <div className="project-list-head" aria-hidden="true"><span>Project</span><span>Definitions</span><span>Architecture</span><span>Revision</span><span/></div>
+    {projects.map(project=><ProjectRow key={project.slug} item={project}/>)}
    </div>}
   </section>
   <div className="home-bottom">
-   <Panel title="Recent research" aside={<Link className="quiet-link" href={href("/experiments/",{sort:"date",order:"desc"})}>All experiments <ArrowRight size={14}/></Link>}>
-    {studies.length?<div className="research-list">{studies.slice(0,4).map(s=><Link key={s.project+s.id} className="study-row" href={href("/experiment/",{project:s.project,id:s.id})}><FlaskConical size={16}/><span><strong>{s.title}</strong><small>{labels[s.project]} · {s.id}{s.model?" · "+s.model:""}{s.date?" · "+s.date:""}</small><small className="research-outcome">{s.summary}</small></span><Badge>{s.evidence}</Badge></Link>)}</div>:<Empty title="No studies available"/>}
+   <Panel title="Recent studies" aside={<Link className="quiet-link" href={href("/experiments/",{sort:"date",order:"desc"})}>All experiments <ArrowRight size={14}/></Link>}>
+    {s.value.rows.length?<div className="research-list">{s.value.rows.map(study=><Link prefetch={false} key={study.project+"/"+study.id} className="study-row" href={href("/experiment/",{project:study.project,id:study.id})}><FlaskConical size={16}/><span><strong>{study.title}</strong><small>{labels[study.project]} · {study.id}{study.model?" · "+study.model:""}{study.date?" · "+study.date:""}</small><small className="research-outcome">{study.summary}</small></span><Badge>{study.evidence}</Badge></Link>)}</div>:<Empty title="No studies available"/>}
    </Panel>
-   <Panel title="Evidence sources"><div className="coverage"><p>{localResearch?"Local records are served from this machine. Study reports retain their pinned public citations.":"Evidence visible in this collection."}</p><div>{coverageLine(studies.filter(s=>s.metrics.length>0).length,"studies with measurements")}{coverageLine(a.value.count,"approved downloads")}</div></div></Panel>
+   <Panel title="Evidence coverage"><div className="coverage">
+    {publicOnly&&<p>Task and run records require a separate evidence selection. Public studies and documented dataset profiles are available above.</p>}
+    {coverageError?<Problem text={coverageError}/>:coverage.every(item=>item.count!==undefined)?<dl>{coverage.map(item=><div key={item.label}><dt>{item.count&&item.url?<Link href={item.url}>{item.label}</Link>:item.label}</dt><dd>{item.count?.toLocaleString()}</dd></div>)}</dl>:<Loading/>}
+   </div></Panel>
   </div>
  </>;
 }
-function ProjectRow({item,envs}:{item:RecordMap["project"];envs:number}){
- const task=useRecords("task",{project:item.slug,size:1});
- const run=useRecords("run",{project:item.slug,size:1});
+function ProjectRow({item}:{item:RecordMap["project"]}){
  const Icon=icons[item.slug];
- const ranges=item.slug==="offsec-gym";
+ const project="/projects/"+item.slug+"/";
  return <article className="project-resource">
-  <div className="project-main"><span className="project-icon"><Icon size={16}/></span><div><h3><Link href={"/projects/"+item.slug+"/"} className="project-title">{item.title}</Link></h3><p>{item.question}</p></div></div>
-  <Link className="project-stat" href={href("/projects/"+item.slug+"/",{tab:"environments"})} aria-label={envs+" environments in "+item.title}><code>{envs}</code><small>Environments</small></Link>
-  <Link className="project-stat" href={href("/samples/",{project:item.slug})} aria-label={ranges?envs+" range examples in "+item.title:(task.value?.count??0)+" samples in "+item.title}><code>{ranges?envs:task.value?.count??"—"}</code><small>{ranges?"Examples":"Samples"}</small></Link>
-  <Link className="project-stat" href={href("/runs/",{project:item.slug})} aria-label={ranges?"Published run cohorts in "+item.title:(run.value?.count??0)+" runs in "+item.title}><code>{ranges?"Cohorts":run.value?.count??"—"}</code><small>{ranges?"Run evidence":"Runs"}</small></Link>
+  <div className="project-main"><span className="project-icon"><Icon size={16}/></span><div><h3><Link prefetch={false} href={project} className="project-title">{item.title}</Link></h3><p>{item.question}</p></div></div>
+  <Link prefetch={false} className="project-stat" href={href(project,{tab:"environments"})} aria-label={"Environments in "+item.title}>Environments</Link>
+  <Link prefetch={false} className="project-stat" href={href("/internals/",{project:item.slug})} aria-label={"Architecture of "+item.title}>Internals</Link>
   <code className="project-revision" title="Pinned public revision">{item.sha.slice(0,9)}</code>
-  <Link className="icon-button project-open" href={"/projects/"+item.slug+"/"} aria-label={"Open "+item.title} title={"Open "+item.title}><ArrowRight size={15}/></Link>
+  <Link prefetch={false} className="icon-button project-open" href={project} aria-label={"Open "+item.title} title={"Open "+item.title}><ArrowRight size={15}/></Link>
  </article>;
 }
-
-export const tabs=[["overview","Overview"],["environments","Environments"],["samples","Samples"],["runs","Runs"],["internals","Internals"],["experiments","Experiments"],["datasets","Datasets"]] as const;
-export function ProjectNav({project,selected}:{project:Slug;selected:string}){
- return <nav className="tabs" aria-label="Project sections">{tabs.map(([id,label])=><Link aria-current={selected===id?"page":undefined} key={id} href={id==="overview"||id==="environments"?href("/projects/"+project+"/",{tab:id==="overview"?null:id}):href("/"+id+"/",{project})}>{label}</Link>)}</nav>;
-}
 export function Project({project,tab,family}:{project:Slug;tab:string;family?:string}){
- const p=useRecords("project",{project,size:1}),e=useRecords("environment",{project,size:100}),s=useRecords("study",{project,size:100});
- const tasks=useRecords("task",{project,size:1}),runs=useRecords("run",{project,size:1}),datasets=useRecords("dataset",{project,size:1});
+ const overview=tab!=="environments";
+ const p=useRecords("project",{project,size:1}),e=useRecords("environment",{project,size:100}),s=useRecords("study",{project,size:4,sort:"date",desc:true},overview);
+ const {access,offline,localResearch}=useResearch();
+ const hasRecordSource=access==="authorized"||offline||localResearch;
+ const tasks=useRecords("task",{project,size:1},overview&&hasRecordSource&&project!=="offsec-gym");
+ const runs=useRecords("run",{project,size:1},overview&&hasRecordSource&&project!=="offsec-gym");
+ const datasets=useRecords("dataset",{project,size:1},overview);
  if(p.error||e.error||s.error)return <Problem text={(p.error||e.error||s.error)!}/>;
- if(!p.value||!e.value||!s.value)return <Loading/>;
+ if(!p.value||!e.value||(overview&&!s.value))return <Loading/>;
  const item=p.value.rows[0];
  if(!item)return <Empty title="Project unavailable" back="/"/>;
- const Icon=icons[project];
+ const {inputs,submission,evaluation}=projectContract[project];
  return <><Heading title={item.title} eyebrow={item.domain} description={item.question} aside={<a className="button secondary" href={repo(project)} target="_blank" rel="noreferrer"><Github size={15}/>Repository <ArrowUpRight size={13}/></a>}/><ProjectNav project={project} selected={tab}/>
  {tab==="environments"?<EnvironmentCatalog rows={e.value.rows} project={project} family={family}/>:<>
-  <div className="project-evidence-bar"><Link href={href("/samples/",{project})}><code>{project==="offsec-gym"?e.value.count:tasks.value?.count??"—"}</code> {project==="offsec-gym"?"Range examples":"Task samples"}</Link><Link href={href("/runs/",{project})}>{project==="offsec-gym"?"Published run cohorts":<><code>{runs.value?.count??"—"}</code> Recorded runs</>}</Link><Link href={href("/experiments/",{project})}><code>{s.value.count}</code> Studies</Link><Link href={href("/datasets/",{project})}><code>{datasets.value?.count??"—"}</code> Datasets</Link><Link href={href("/internals/",{project})}>Inspect internals <ArrowRight size={14}/></Link></div>
-  <div className="overview-grid"><Panel title="Research methodology"><div className="panel-body"><span className="project-icon"><Icon size={20}/></span><p>{item.method}</p><Link className="quiet-link" href={href("/internals/",{project})}>Explore internals <ArrowRight size={15}/></Link></div></Panel><Panel title="Scope and provenance"><div className="panel-body"><p>{item.limits}</p><Facts items={[["Source revision",<code key="sha">{item.sha.slice(0,12)}</code>],["License",item.license]]}/><Provenance project={project} version={item} reference={item.source}>Source README</Provenance></div></Panel></div>
+  <div className="overview-grid">
+   <Panel title="Task and independent evaluation"><div className="panel-body">
+    <Facts items={[["Agent receives",inputs],["Expected output",submission],["Independent evaluation",evaluation]]}/>
+    <Link className="quiet-link" href={href("/internals/",{project})}>Explore internals <ArrowRight size={15}/></Link>
+   </div></Panel>
+   <Panel title="Scope and provenance"><div className="panel-body"><p>{item.limits}</p><Facts items={[["Source revision",<code key="sha">{item.sha.slice(0,12)}</code>],["License",item.license]]}/><Provenance project={project} version={item} reference={item.source}>Source README</Provenance></div></Panel>
+  </div>
+  <Panel title="Evidence coverage"><div className="panel-body">
+   <p>{item.method}</p>
+   <div className="project-evidence-bar">
+    {project==="offsec-gym"?<><Link href={href("/samples/",{project})}><code>{e.value.count}</code> Range examples</Link><Link href={href("/runs/",{project})}>Published run cohorts</Link></>:<>
+     {tasks.value?.count? <Link href={href("/samples/",{project})}><code>{tasks.value.count}</code> Task samples</Link>:<span>{tasks.error?"Task sample count unavailable":tasks.value||!hasRecordSource?"No task samples in this source":"Checking task sample coverage"}</span>}
+     {runs.value?.count? <Link href={href("/runs/",{project})}><code>{runs.value.count}</code> Recorded runs</Link>:<span>{runs.error?"Run count unavailable":runs.value||!hasRecordSource?"No recorded runs in this source":"Checking run coverage"}</span>}
+    </>}
+    <Link href={href("/experiments/",{project})}><code>{s.value?.count}</code> Studies</Link>
+    {datasets.value?.count?<Link href={href("/datasets/",{project})}><code>{datasets.value.count}</code> Datasets</Link>:null}
+   </div>
+  </div></Panel>
   <EnvironmentCatalog rows={e.value.rows} project={project} compact/>
   {project==="policy-shift"&&<div><Link className="button" href={href("/compare/",{project})}>Compare matched variants <ArrowRight size={15}/></Link></div>}
-  <Panel title="Documented studies" aside={<Link className="quiet-link" href={href("/experiments/",{project})}>View all <ArrowRight size={14}/></Link>}>{s.value.rows.length?<div className="research-list">{s.value.rows.slice(0,4).map(row=><Link className="study-row" href={href("/experiment/",{project,id:row.id})} key={row.id}><FlaskConical size={16}/><span><strong>{row.title}</strong><small>{row.id} · {row.summary}</small></span><Badge>{row.evidence}</Badge></Link>)}</div>:<Empty/>}</Panel>
+  <Panel title="Documented studies" aside={<Link className="quiet-link" href={href("/experiments/",{project})}>View all <ArrowRight size={14}/></Link>}>{s.value?.rows.length?<div className="research-list">{s.value.rows.map(row=><Link prefetch={false} className="study-row" href={href("/experiment/",{project,id:row.id})} key={row.id}><FlaskConical size={16}/><span><strong>{row.title}</strong><small>{row.id} · {row.summary}</small></span><Badge>{row.evidence}</Badge></Link>)}</div>:<Empty/>}</Panel>
  </>}</>;
 }
+
+const projectContract:Record<Slug,{inputs:string;submission:string;evaluation:string}>={
+ "policy-shift":{inputs:"A task brief, an initial workspace and policy notices within a matched setup.",submission:"The requested work product and its recorded sequence of typed actions.",evaluation:"An independent replay scores task utility and checks attempted and executed actions against the active policy."},
+ "rewardhack-gym":{inputs:"A code or math prompt, or a bounded enterprise workflow with starting state.",submission:"An answer, code change or final workflow state.",evaluation:"Independent semantic and safety checks are compared with the optimization proxy. Enterprise checks use frozen state and recorded events."},
+ "synthetic-workspace-gym":{inputs:"A seed-generated workspace, task brief and visible input files.",submission:"The specified artifact or workspace change in a scratch runtime.",evaluation:"A separate contract checks the submitted workspace independently of the agent’s report."},
+ "offsec-gym":{inputs:"A documented synthetic range condition and evaluation constraints.",submission:"Findings under the range’s submission contract.",evaluation:"Independent validation scores reported findings and counts distinct validated roots. Published measurements retain their study denominators."},
+};
+
 function EnvironmentCatalog({rows,project,family,compact}:{rows:RecordMap["environment"][];project:Slug;family?:string;compact?:boolean}){
+ const {params,change}=useUrl();
+ const version=params.get("version")??"";
+ const architectureOnly=params.get("architecture")==="1";
+ const eligible=family?rows.filter(row=>row.family===family):rows;
+ const versions=[...new Set(eligible.map(row=>row.version))];
+ const filtered=eligible.filter(row=>(!versions.includes(version)||row.version===version)&&(!architectureOnly||environmentGuide(row)));
  const families=new Map<string,RecordMap["environment"][]>();
- for(const row of rows){const key=row.track+" / "+row.family;families.set(key,[...(families.get(key)??[]),row]);}
- return <Panel title="Environment registry" aside={compact?<Link className="quiet-link" href={href("/projects/"+project+"/",{tab:"environments"})}>Open catalog <ArrowRight size={14}/></Link>:<span className="meta">{rows.filter(x=>!family||x.family===family).length} entries</span>}>
- {rows.length===0?<Empty title="No environment entries"/>:<div className="catalog-groups">{[...families].filter(([,group])=>!family||group[0].family===family).map(([key,group])=><details key={key} open={!compact||undefined}><summary><span>{key.replaceAll("_"," ")}</span><span className="muted">{group.length}</span></summary><div className="catalog-list">{group.map(row=><Link key={row.key} href={href("/environment/",{project,env:row.key})}><span><strong>{row.title}</strong><code>{row.id}</code></span><p>{environmentGuide(row)?.scenario.why??row.objective}</p><Badge>{row.version}</Badge><ArrowRight size={15}/></Link>)}</div></details>)}{family&&!rows.some(row=>row.family===family)&&<Empty title="Family unavailable"/>}</div>}
+ for(const row of filtered){const key=row.track+" / "+row.family;families.set(key,[...(families.get(key)??[]),row]);}
+ return <Panel title="Environment registry" aside={compact?<Link className="quiet-link" href={href("/projects/"+project+"/",{tab:"environments"})}>Open catalog <ArrowRight size={14}/></Link>:<span className="meta" aria-live="polite">{filtered.length} definitions</span>}>
+ {!compact&&eligible.length>0&&<div className="actions registry-filters">
+  {versions.length>1&&<label className="field">Version<select value={versions.includes(version)?version:""} onChange={event=>change({version:event.target.value})}><option value="">All versions</option>{versions.map(value=><option key={value} value={value}>{environmentVersionLabel(value)}</option>)}</select></label>}
+  <label className="inline-check"><input type="checkbox" checked={architectureOnly} onChange={event=>change({architecture:event.target.checked?"1":null})}/> With scenario architecture</label>
+ </div>}
+ {!filtered.length?<Empty title={family&&!eligible.length?"Family unavailable":"No environment definitions match"} text="Open the full environment catalog or change the available filters." back={href("/projects/"+project+"/",{tab:"environments"})}/>:<div className="catalog-groups">
+  {[...families].map(([key,group],index)=><details key={key} open={!compact||index===0}><summary><span>{key.replaceAll("_"," ")}</span><span className="muted">{group.length}</span></summary>
+   <div className="table-wrap" tabIndex={0}><table className="environment-table" aria-label={key.replaceAll("_"," ")+" scenarios"}>
+    <thead><tr><th scope="col">Scenario</th><th scope="col">Goal</th><th scope="col">Version</th></tr></thead>
+    <tbody>{[...group].sort((a,b)=>a.title.localeCompare(b.title)||a.version.localeCompare(b.version)).map(row=><tr key={row.key}>
+     <td><Link prefetch={false} className="table-title" href={href("/environment/",{project,env:row.key})}>{row.title}</Link><code className="table-id">{row.id}</code></td>
+     <td>{environmentGuide(row)?.scenario.why??row.objective}</td>
+     <td><Badge>{environmentVersionLabel(row.version)}</Badge></td>
+    </tr>)}</tbody>
+   </table></div>
+  </details>)}
+ </div>}
  </Panel>;
 }
 export function Environment({project,keyId}:{project?:Slug;keyId:string|null}){
@@ -94,7 +169,7 @@ export function Environment({project,keyId}:{project?:Slug;keyId:string|null}){
  if(!row)return <Empty title="Environment unavailable" back={"/projects/"+project+"/"}/>;
  const guide=environmentGuide(row)?.scenario;
  const paths={project,env:row.key};
- return <><Heading title={row.title} eyebrow={row.track+" · "+row.version} description={guide?.why??row.objective} aside={<Link className="button primary" href={href("/internals/",paths)}>Explore internals <ArrowRight size={15}/></Link>}/><ProjectNav project={project} selected="environments"/>
+ return <><Heading title={row.title} eyebrow={row.track+" · "+environmentVersionLabel(row.version)} description={guide?.why??row.objective} aside={<Link className="button primary" href={href("/internals/",paths)}>Explore internals <ArrowRight size={15}/></Link>}/><ProjectNav project={project} selected="environments" env={row.key}/>
   <div className="overview-grid">
    <Panel title="Environment definition"><Facts items={[["Goal",row.objective],["Source ID",<code key="id">{row.id}</code>],["Version",row.version],["Family",row.family.replaceAll("_"," ")],["Definition",<Provenance key="ref" project={project} reference={guide?.source??row.source}/>]]}/></Panel>
    <Panel title="Inputs and outputs"><div className="panel-body scenario-copy"><div><h3>{project==="offsec-gym"?"Synthetic fixture":"What it contains"}</h3><p>{guide?.contents??row.io}</p></div><div><h3>Expected output</h3><p>{guide?.output??row.io}</p></div></div></Panel>
@@ -108,19 +183,23 @@ export function Environment({project,keyId}:{project?:Slug;keyId:string|null}){
 }
 
 function ScenarioEvidence({row}:{row:RecordMap["environment"]}){
+ const {access,offline,localResearch}=useResearch();
  const paths={project:row.project,env:row.key};
  const offsec=row.project==="offsec-gym";
- const samples=useRecords("task",{project:row.project,environment:row.key,size:4},!offsec);
- const runs=useRecords("run",{project:row.project,environment:row.key,size:1},!offsec);
+ const hasRecordSource=!offsec&&(access==="authorized"||offline||localResearch);
+ const samples=useRecords("task",{project:row.project,environment:row.key,size:4},hasRecordSource);
+ const runs=useRecords("run",{project:row.project,environment:row.key,size:1},hasRecordSource);
  return <Panel title="Evidence for this environment">
   <div className="project-evidence-bar">
-   <Link href={href("/samples/",paths)}>{offsec?"View documented range example":<><code>{samples.value?.count??"—"}</code> Task samples</>}</Link>
-   <Link href={href("/runs/",offsec?{project:row.project}:paths)}>{offsec?"Project run cohorts":<><code>{runs.value?.count??"—"}</code> Linked recorded runs</>}</Link>
+   {offsec?<><Link href={href("/samples/",paths)}>View documented range example</Link><Link href={href("/runs/",{project:row.project})}>Project run cohorts</Link></>:<>
+    {samples.value?.count?<Link href={href("/samples/",paths)}><code>{samples.value.count}</code> Task samples</Link>:<span>{samples.error?"Task sample count unavailable":hasRecordSource&&!samples.value?"Checking task sample coverage":"No linked task samples"}</span>}
+    {runs.value?.count?<Link href={href("/runs/",paths)}><code>{runs.value.count}</code> Linked runs</Link>:<span>{runs.error?"Run count unavailable":hasRecordSource&&!runs.value?"Checking run coverage":"No linked runs"}</span>}
+   </>}
    <Link href={href("/datasets/",{project:row.project})}>Project datasets</Link>
    <Link href={href("/experiments/",{project:row.project})}>Project studies</Link>
   </div>
   {offsec?<div className="panel-body"><p>Range definitions and published study measurements form the evidence available for this fixture.</p></div>:
-   samples.error||runs.error?<Problem text={(samples.error||runs.error)!}/>:!samples.value?<Loading/>:samples.value.rows.length?
+   samples.error||runs.error?<Problem text={(samples.error||runs.error)!}/>:hasRecordSource&&!samples.value?<Loading/>:samples.value?.rows.length?
     <div className="research-list">{samples.value.rows.map(task=><Link className="study-row" href={href("/task/",{project:row.project,id:task.id})} key={task.id}>
      <ListChecks size={16}/><span><strong>{task.title}</strong><small>{[task.split,task.variant,task.seed===null?null:"Seed "+task.seed,task.difficulty===null?null:"Difficulty "+task.difficulty].filter(Boolean).join(" · ")||task.version}</small></span><Status value={task.qa}/>
     </Link>)}</div>:<div className="panel-body"><p>The source documents this scenario. The current evidence selection has no task record attached to it.</p></div>}

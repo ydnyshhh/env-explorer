@@ -1,2 +1,5 @@
 packages:
   - apps/*
+overrides:
+  postcss: 8.5.18
+  "next>sharp": 0.35.5

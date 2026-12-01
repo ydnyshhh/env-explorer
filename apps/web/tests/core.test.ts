@@ -50,7 +50,7 @@ test("redirects stay on declared internal routes",()=>{
  assert.equal(pageNumber("18"),18);
 });
 test("missing denominator and source citation remain explicit",()=>{
- assert.equal(metricText(null,"fraction"),"Not applicable");
+ assert.equal(metricText(null,"fraction"),"Not reported");
  assert.equal(metricText(.76,"fraction"),"76%");
  assert.equal(metric.safeParse({label:"x",group:"x",value:0,unit:"fraction",numerator:0,denominator:0}).success,false);
  assert.match(sourceHref("policy-shift","a".repeat(40),{path:"docs/file name.md",start:2,end:4}),/file%20name.md#L2-L4$/);

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import {ArrowUpRight,ChevronLeft,ChevronRight,FileQuestion,HardDrive,Info} from "lucide-react";
 import type {ReactNode} from "react";
-import type {Kind,RecordMap,Slug,Source} from "@/lib/contracts";
+import type {Kind,RecordMap,ReviewLineage,Slug,Source} from "@/lib/contracts";
 import {LocalDataSource} from "@/lib/data";
 import {useResearch} from "@/lib/session";
 import {sourceHref} from "@/lib/routing";
@@ -37,6 +37,22 @@ export function LocalReceipt({kind,project,id}:{kind:Kind;project:Slug;id:string
  if(!origin)return null;
  return <Panel title="Local source receipt" aside={<Badge>Local only</Badge>}>
   <div className="panel-body receipt"><HardDrive size={16}/><div><code>{origin.path}{origin.line?"#L"+origin.line:""}</code><p className="meta">SHA-256 <code>{origin.sha256}</code></p><p className="meta">Checkout <code>{origin.checkout}</code></p></div><CopyButton value={origin.sha256} label="source digest"/></div>
+ </Panel>;
+}
+export function ReviewReceipt({lineage}:{lineage?:ReviewLineage}){
+ if(!lineage)return null;
+ return <Panel title="Source evidence receipt">
+  <Facts items={[
+   ["Data snapshot",<code key="snapshot">{lineage.snapshotId}</code>],
+   ["Source artifact",<code key="artifact">{lineage.artifactId}</code>],
+   ["Recorded source checkout",<code key="checkout">{lineage.sourceCheckout}</code>],
+   ["Protocol",<code key="protocol">{lineage.protocol}</code>],
+   ["Projection",<code key="projection">{lineage.projectionVersion}</code>],
+  ]}/>
+  <div className="panel-body receipt"><div>
+   <p className="meta">Artifact SHA-256 <code>{lineage.artifactSha256}</code></p>
+   <p className="meta">Snapshot SHA-256 <code>{lineage.snapshotSha256}</code></p>
+  </div><CopyButton value={lineage.artifactSha256} label="source digest"/></div>
  </Panel>;
 }
 export function Provenance({project,reference,version,children}:{project:Slug;reference:Source;version?:RecordMap["project"];children?:ReactNode}){

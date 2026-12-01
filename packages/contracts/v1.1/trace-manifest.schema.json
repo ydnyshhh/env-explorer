@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "run": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9_:/.-]+$"
+    },
+    "artifactId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9_:/.-]+$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "bytes": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 2000000
+    },
+    "firstSequence": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999999999
+    },
+    "lastSequence": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999999999
+    },
+    "eventCount": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 500
+    },
+    "completeness": {
+      "type": "string",
+      "enum": [
+        "complete",
+        "partial"
+      ]
+    },
+    "projectionVersion": {
+      "type": "string",
+      "const": "review-trace/1.0"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "run",
+    "artifactId",
+    "sha256",
+    "bytes",
+    "firstSequence",
+    "lastSequence",
+    "eventCount",
+    "completeness",
+    "projectionVersion"
+  ],
+  "additionalProperties": false
+}
