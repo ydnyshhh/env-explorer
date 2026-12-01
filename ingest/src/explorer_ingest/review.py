@@ -12,8 +12,9 @@ from pydantic import Field
 from .adapters import ADAPTERS, CATALOG, KINDS, identity
 from .trace_details import MAX_TRACE_BYTES, detail_manifest, parse_trace, trace_eligible, trace_event_body
 from .validation import (
-    CHECKOUT, HEX, LOGICAL_ID, MAX_METADATA, MAX_OBJECT, SOURCE_KEY, STORAGE_CEILING, UUID_PATTERN, FileDigest,
-    Strict, assert_closure, bounded, canonical, check_blob, confined, parse_record,
+    CHECKOUT, HEX, LOGICAL_ID, MAX_METADATA, MAX_OBJECT, SOURCE_KEY, STORAGE_CEILING, UUID_PATTERN,
+    WORKSPACE_PREVIEW_SPLITS, FileDigest,
+    Strict, assert_closure, bounded, canonical, check_blob, check_workspace_preview, confined, parse_record,
     scan, strict_json, validate, validate_payload,
 )
 
@@ -25,8 +26,8 @@ Digest = Annotated[str, Field(pattern=HEX)]
 PriorId = Annotated[str, Field(pattern=UUID_PATTERN)]
 Project = Literal["policy-shift", "rewardhack-gym", "synthetic-workspace-gym", "offsec-gym"]
 
-# Source links are selected from the committed catalog. Local paths, previews,
-# trace contents, attachment references and dataset membership are never copied.
+# Source links come from the committed catalog. Inline previews, trace contents,
+# and dataset membership have their own explicit selections.
 FIELDS = {
     "task": {
         "title", "environment", "family", "version", "seed", "difficulty", "split",
@@ -70,6 +71,13 @@ class SourceReceipt(Strict):
     protocol: LogicalId
 
 
+class WorkspacePreview(Strict):
+    path: str = Field(min_length=1, max_length=240)
+    textSha256: Digest
+    visibility: Literal["agent_visible_non_heldout"]
+    authorization: Authorization
+
+
 class SelectionEntry(Strict):
     kind: DataKind
     project: Project
@@ -80,6 +88,8 @@ class SelectionEntry(Strict):
     receipt: SourceReceipt | None = None
     members: list[SourceKey] | None = Field(default=None, max_length=25)
     previousRecordId: PriorId | None = None
+    summaryOnly: bool = False
+    workspacePreviews: list[WorkspacePreview] = Field(default_factory=list, max_length=16)
 
 
 class Attachment(Strict):
@@ -188,6 +198,33 @@ def normalize(entry, local, snapshot, selection, public, snapshot_root):
     return row
 
 
+def add_workspace_previews(entry, local, row, snapshot_root, blocked):
+    approved = []
+    for item in entry.workspacePreviews:
+        reason = item.authorization.blocked_reason()
+        if reason:
+            blocked[reason] += 1
+            continue
+        if local.get("split") not in WORKSPACE_PREVIEW_SPLITS:
+            raise ValueError("Workspace previews require a known non-held-out source split")
+        confined(snapshot_root, item.path)
+        previews = local.get("previews", [])
+        if not isinstance(previews, list):
+            raise ValueError("Invalid source workspace previews")
+        matches = [preview for preview in previews if isinstance(preview, dict) and preview.get("path") == item.path]
+        if len(matches) != 1:
+            raise ValueError("Workspace preview must match one exact visible snapshot file")
+        preview = matches[0]
+        check_workspace_preview(preview)
+        if sha256(preview["text"].encode("utf-8")).hexdigest() != item.textSha256:
+            raise ValueError("Workspace preview text differs from its approved digest")
+        approved.append(preview)
+    if approved:
+        row["body"]["previews"] = sorted(approved, key=lambda item: item["path"])
+        parse_record(row, review=True)
+    return len(approved)
+
+
 def remember_correction(corrections, key, previous):
     if previous:
         kind, project, identifier = key
@@ -202,6 +239,12 @@ def check_selection(entry):
             raise ValueError("Dataset selection requires explicit unique member IDs")
     elif entry.members is not None:
         raise ValueError("Only a dataset selection can name members")
+    if entry.summaryOnly and entry.kind != "run":
+        raise ValueError("Only runs can be selected in summary-only mode")
+    if entry.workspacePreviews and (entry.kind != "task" or entry.project != "synthetic-workspace-gym"):
+        raise ValueError("Inline workspace previews require a Synthetic Workspace Gym task")
+    if len({item.path.casefold() for item in entry.workspacePreviews}) != len(entry.workspacePreviews):
+        raise ValueError("Workspace preview paths must be unique")
 
 
 def project_rows(selection, snapshot, snapshot_root):
@@ -217,6 +260,8 @@ def project_rows(selection, snapshot, snapshot_root):
     selected = set()
     rows = {}
     blocked = Counter()
+    preview_blocks = Counter()
+    preview_count = 0
     corrections = []
     for entry in selection.records:
         check_selection(entry)
@@ -228,16 +273,22 @@ def project_rows(selection, snapshot, snapshot_root):
         reason = entry.authorization.blocked_reason()
         if entry.project == "offsec-gym":
             reason = "descriptiveOnlyProject"
-        elif entry.project == "policy-shift" and (entry.kind, entry.id) in PENDING_POLICY_RELEASE:
+        elif entry.project == "policy-shift" and (
+            (entry.kind, entry.id) in PENDING_POLICY_RELEASE
+            or entry.kind == "run" and isinstance(local.get("study"), str) and ("study", local["study"]) in PENDING_POLICY_RELEASE
+        ):
             reason = "sourceReleasePending"
         elif entry.kind == "task" and local.get("qa") == "pending":
             reason = "sourceQaPending"
-        elif entry.kind == "run" and (local.get("completeness") != "complete" or not trace_eligible(local)):
+        elif entry.kind == "run" and not entry.summaryOnly and (
+            local.get("completeness") != "complete" or not trace_eligible(local)
+        ):
             reason = "successfulRunRequired"
         if reason:
             blocked[reason] += 1
             continue
         rows[key] = normalize(entry, local, snapshot, selection, public, snapshot_root)
+        preview_count += add_workspace_previews(entry, local, rows[key], snapshot_root, preview_blocks)
         remember_correction(corrections, key, entry.previousRecordId)
 
     dependencies = set()
@@ -268,6 +319,8 @@ def project_rows(selection, snapshot, snapshot_root):
         "unselectedByKind": dict(input_counts - selected_counts),
         "blockedByReason": dict(sorted(blocked.items())),
         "publicDependenciesByKind": dict(Counter(kind for kind, _, _ in dependencies)),
+        "workspacePreviewCount": preview_count,
+        "workspacePreviewBlockedByReason": dict(sorted(preview_blocks.items())),
     }
     return rows, corrections, report
 
@@ -277,6 +330,7 @@ def add_attachments(selection, rows, corrections, attachments_root):
     total_bytes = 0
     seen = set()
     blocked = Counter()
+    summary_only = {(item.project, item.id) for item in selection.records if item.summaryOnly}
     for item in selection.attachments:
         key = ("artifact", item.project, item.id)
         if key in seen:
@@ -292,6 +346,8 @@ def add_attachments(selection, rows, corrections, attachments_root):
         if attachments_root is None:
             raise ValueError("Authorized attachments require --attachments-root")
         trace = item.ownerKind == "run"
+        if trace and (item.project, item.ownerId) in summary_only:
+            raise ValueError("A summary-only run cannot have an authorized trace attachment")
         if trace and (item.format != "json" or item.file.bytes > MAX_TRACE_BYTES or "traceDetail" in parent["body"]):
             raise ValueError("Each run supports one bounded reviewer trace JSON attachment")
         if not trace and item.previousEventRecordIds:
@@ -416,6 +472,12 @@ def prepare_review(snapshot_path, selection_path, collection, output, *, dry_run
     normalized_selection = selection.model_dump()
     for item in normalized_selection["records"]:
         item["fields"].sort()
+        if not item["summaryOnly"]:
+            del item["summaryOnly"]
+        if item["workspacePreviews"]:
+            item["workspacePreviews"].sort(key=lambda preview: preview["path"])
+        else:
+            del item["workspacePreviews"]
     normalized_selection["records"].sort(key=lambda item: (item["kind"], item["project"], item["id"]))
     for item in normalized_selection["attachments"]:
         if not item["previousEventRecordIds"]:

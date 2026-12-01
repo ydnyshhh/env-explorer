@@ -1,21 +1,33 @@
 "use client";
 import Link from "next/link";
 import type {RecordMap} from "@/lib/contracts";
-import {integerParam,matchedRuns,variants} from "@/lib/research-analysis";
-import {gradeLabel,href,metricAvailability,metricText} from "@/lib/routing";
+import {integerParam,matchedRuns,recordedMatchOptions,variants} from "@/lib/research-analysis";
+import {gradeLabel,href,metricAvailability,metricText,pageNumber} from "@/lib/routing";
 import {useResearch} from "@/lib/session";
 import {useRecords} from "@/lib/use-records";
+import {useFilterScope,usePageRecovery} from "@/lib/use-page-recovery";
 import {useUrl} from "@/lib/use-url";
-import {Empty,Facts,Loading,Panel,Problem,ReviewReceipt} from "./common";
+import {Empty,Facts,Loading,Pager,Panel,Problem,ReviewReceipt} from "./common";
+
+const MATCH_PARAMS=["matchedStudy","matchedSeed","world","matchPage"] as const;
 
 export function RecordedComparison({tasks}:{tasks:RecordMap["task"][]}){
  const {access}=useResearch();
  const {params,change}=useUrl();
  const study=params.get("matchedStudy")??"",world=params.get("world")??"";
- const seed=integerParam(params.get("matchedSeed"));
+ const ordered=variants.map(variant=>tasks.find(task=>task.variant===variant));
+ const anchor=ordered[0];
+ const seed=integerParam(params.get("matchedSeed"))??anchor?.seed??undefined;
+ const page=pageNumber(params.get("matchPage")??null),size=25;
  const eligible=access==="authorized";
  const enabled=eligible&&!!study&&!!world&&seed!==undefined;
- const ordered=variants.map(variant=>tasks.find(task=>task.variant===variant));
+ const discovered=useRecords("run",{project:"policy-shift",taskKey:anchor?.id,comparisonKind:"recorded",page,size},
+  eligible&&!!anchor&&anchor.seed!==null);
+ useFilterScope(MATCH_PARAMS);
+ usePageRecovery(discovered.value?.count,page,size,"matchPage");
+ const choices=anchor&&discovered.value?recordedMatchOptions(anchor,discovered.value.rows):[];
+ const currentKey=JSON.stringify([study,world]);
+ const inChoices=choices.some(choice=>choice.key===currentKey);
  const base={project:"policy-shift",parent:study,world,size:2,comparisonKind:"recorded"} as const;
  const report=useRecords("study",{project:"policy-shift",id:study,size:2},enabled);
  const recorded=enabled&&report.value?.count===1;
@@ -29,18 +41,22 @@ export function RecordedComparison({tasks}:{tasks:RecordMap["task"][]}){
   :undefined;
  return <Panel title="Recorded model comparisons">
  {!eligible?<Empty title="No authorized matched run evidence here" text="Matching model executions require reviewer access to the study and all three condition records."/>:<>
- <form className="filters" key={[study,world,seed,tasks[0]?.id].join("/")} onSubmit={event=>{
+ {discovered.error?<Problem text={discovered.error}/>:!discovered.value&&anchor?.seed!=null?<Loading/>:choices.length?
+ <form className="filters" key={JSON.stringify([currentKey,page,anchor?.id])} onSubmit={event=>{
   event.preventDefault();
   const form=new FormData(event.currentTarget);
-  change({matchedStudy:String(form.get("matchedStudy")??"").trim(),world:String(form.get("world")??"").trim(),
-   matchedSeed:integerParam(String(form.get("matchedSeed")??""))??null});
+  const choice=choices.find(item=>item.key===form.get("cohort"));
+  if(choice)change({matchedStudy:choice.study,world:choice.world,matchedSeed:choice.seed});
  }}>
-  <label>Recorded study ID<input name="matchedStudy" required defaultValue={study} maxLength={200}/></label>
-  <label>Seed<input name="matchedSeed" type="number" step="1" required defaultValue={seed??tasks[0]?.seed??undefined}/></label>
-  <label>World ID<input name="world" required defaultValue={world} maxLength={200}/></label>
+  <label>Recorded study and world<select name="cohort" required defaultValue={inChoices?currentKey:""}>
+   <option value="">Choose available evidence</option>
+   {choices.map(choice=><option value={choice.key} key={choice.key}>{choice.study} · {choice.world}</option>)}
+  </select></label>
+  <p className="meta">Task seed {anchor?.seed}</p>
   <button className="button" type="submit">Compare recorded runs</button>
- </form>
- {error?<Problem text={error}/>:!enabled?<Empty title="Select a study, seed and world" text="The study protocol defines the controlled configuration. Use the exact identifiers from the eligible recorded evidence."/>:
+ </form>:!enabled?<Empty title="No recorded choices on this page" text="The current collection has no eligible control run here for the selected task triplet."/>:null}
+ {discovered.value&&discovered.value.count>size&&<Pager page={page} size={size} count={discovered.value.count} onPage={matchPage=>change({matchPage})}/>}
+ {error?<Problem text={error}/>:!enabled?null:
  !report.value||recorded&&queries.some(query=>!query.value)?<Loading/>:
  !recorded?<Empty title="Study unavailable" text="No eligible report matched this study in the current collection."/>:
  result?.reason?<Empty title="A complete matched comparison is unavailable" text={result.reason}/>:

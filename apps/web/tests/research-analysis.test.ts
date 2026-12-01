@@ -4,7 +4,7 @@ import {createClient} from "@supabase/supabase-js";
 import {LocalDataSource,SupabaseResearchDataSource,type Filters} from "../lib/data";
 import {metric,run,type RecordMap} from "../lib/contracts";
 import {gradeLabel,metricAvailability,metricText} from "../lib/routing";
-import {groupedMeasurements,integerParam,matchedRuns,measurementDomain,pairedSummaries,studyCsv,tokenBudgetSeries,variants} from "../lib/research-analysis";
+import {groupedMeasurements,integerParam,matchedRuns,measurementDomain,pairedSummaries,recordedMatchOptions,studyCsv,tokenBudgetSeries,variants} from "../lib/research-analysis";
 import catalog from "../lib/public-catalog.json";
 
 type Study=RecordMap["study"];
@@ -112,6 +112,21 @@ test("recorded comparisons preserve exact cohorts and reject missing, duplicate 
  assert.match(matchedRuns(tasks,[eligible[0],eligible[1],[{...expected[2],comparison:{...expected[2].comparison!,kind:"reference"}}]],selection).reason!,/differ/);
  assert.match(matchedRuns(tasks,[eligible[0],eligible[1],[{...expected[2],comparison:{...expected[2].comparison!,world:"other-world"}}]],selection).reason!,/world/);
  assert.match(matchedRuns([tasks[0],tasks[0],tasks[2]],eligible,selection).reason!,/triplet/);
+});
+
+test("recorded choices preserve seed zero and exclude mismatched control runs",()=>{
+ const control=taskFixture("control"),candidate=runFixture(control);
+ const alternate={...candidate,study:"toy-alternate",comparison:{...candidate.comparison!,world:"alternate-world"}};
+ const choices=recordedMatchOptions(control,[candidate,candidate,alternate,
+  runFixture(taskFixture("restricted")),{...candidate,study:"wrong-seed",seed:1},
+  {...candidate,study:"wrong-protocol",protocol:"other"},
+  {...candidate,study:"reference",comparison:{...candidate.comparison!,kind:"reference"}},
+ ]);
+ assert.deepEqual(choices.map(({study,world,seed})=>({study,world,seed})),[
+  {study:"toy-alternate",world:"alternate-world",seed:0},
+  {study:"toy-recorded-study",world:"toy-world",seed:0},
+ ]);
+ assert.deepEqual(recordedMatchOptions({...control,seed:null},[candidate]),[]);
 });
 
 test("study CSV preserves values, zero, absent results and source metadata",()=>{

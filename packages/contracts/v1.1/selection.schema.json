@@ -269,6 +269,19 @@
           ],
           "default": null,
           "title": "Previousrecordid"
+        },
+        "summaryOnly": {
+          "default": false,
+          "title": "Summaryonly",
+          "type": "boolean"
+        },
+        "workspacePreviews": {
+          "items": {
+            "$ref": "#/$defs/WorkspacePreview"
+          },
+          "maxItems": 16,
+          "title": "Workspacepreviews",
+          "type": "array"
         }
       },
       "required": [
@@ -313,6 +326,38 @@
         "protocol"
       ],
       "title": "SourceReceipt",
+      "type": "object"
+    },
+    "WorkspacePreview": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "textSha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Textsha256",
+          "type": "string"
+        },
+        "visibility": {
+          "const": "agent_visible_non_heldout",
+          "title": "Visibility",
+          "type": "string"
+        },
+        "authorization": {
+          "$ref": "#/$defs/Authorization"
+        }
+      },
+      "required": [
+        "path",
+        "textSha256",
+        "visibility",
+        "authorization"
+      ],
+      "title": "WorkspacePreview",
       "type": "object"
     }
   },

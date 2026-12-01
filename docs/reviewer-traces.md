@@ -4,7 +4,7 @@ The first reviewer release uses a maximum of 25 explicitly selected members per 
 
 ## Prepare a trace
 
-1. Select a successful run and any required study and task in `prepare-review`. Keep its full local capture in owner custody.
+1. For a trace, select an eligible successful run and any required study and task in `prepare-review`. Keep its full local capture in owner custody. An explicitly approved `summaryOnly` run can retain its outcome and metrics without a trace, including when it failed, truncated, or received no grade.
 2. Author a separate [trace bundle](../packages/contracts/v1.1/trace-bundle.schema.json) from reviewed excerpts. List its project and run, keep original sequence numbers in order, and label coverage as partial or complete for the projected sequence. The 1.0 contract caps the input at 2 MB and 500 events.
 3. Select that file as a JSON attachment with `ownerKind` set to `run`. Supply its exact size and digest and a separate authorization reference. Review every requested field and excerpt.
 4. Validate the output and follow the [local approval workflow](operator-runbook.md#prepare-a-reviewer-release-offline). No trace bytes are prepared when the attachment is withheld. The run remains summary-only.

@@ -8,7 +8,7 @@ import pytest
 from explorer_ingest.trace_details import parse_trace
 from explorer_ingest.remote import request_rows
 from explorer_ingest.validation import canonical, strict_json, validate
-from test_prepare_review import AUTHORIZED, COLLECTION, PROJECT, fixture, prepare
+from test_prepare_review import AUTHORIZED, COLLECTION, PROJECT, fixture, prepare, selection_row
 
 RUN_ID = "toy-run-1"
 TRACE_ID = "toy-run-1-trace"
@@ -64,6 +64,15 @@ def write_local_metadata(directory, records, bundle):
         records=[dict(kind=row.kind, body=row.body) for row in records if row.kind in {"task","study","dataset","run","event"}],
     )
     (directory / "local-evidence.json").write_bytes(canonical(snapshot))
+
+
+def test_summary_only_run_cannot_receive_a_trace_even_with_a_separate_include(tmp_path):
+    snapshot, selection, bundle = trace_fixture(tmp_path)
+    selection_row(selection, RUN_ID)["summaryOnly"] = True
+    write_trace(tmp_path, selection, bundle)
+    with pytest.raises(ValueError, match="summary-only run cannot have"):
+        prepare(tmp_path, snapshot, selection)
+    assert not (tmp_path / "review").exists()
 
 
 def test_release_records_and_approved_trace_are_bound(tmp_path):

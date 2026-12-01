@@ -203,6 +203,13 @@ def parse_record(value, *, review: bool = False) -> Record:
         confined(Path.cwd(),preview["path"])
         if len(preview["text"].encode())>preview["bytes"]:
             raise ValueError("Preview exceeds its declared bytes")
+    if review and body.get("previews"):
+        if body.get("project") != "synthetic-workspace-gym" or body.get("split") not in WORKSPACE_PREVIEW_SPLITS:
+            raise ValueError("Workspace previews require a known non-held-out Synthetic Workspace Gym task")
+        if len({preview["path"].casefold() for preview in body["previews"]}) != len(body["previews"]):
+            raise ValueError("Workspace preview paths must be unique")
+        for preview in body["previews"]:
+            check_workspace_preview(preview)
     if any(window["lastTick"] < window["firstTick"] for window in body.get("policyWindows", [])):
         raise ValueError("Invalid policy version window")
     return row
@@ -275,6 +282,27 @@ def check_blob(data:bytes, fmt:str):
     if "\x00" in decoded or re.search(r"<(?:!doctype|html|svg|script)\b",decoded,re.I):
         raise ValueError("Executable or active document format unavailable")
     scan(decoded)
+
+
+WORKSPACE_PREVIEW_SPLITS = {"train", "validation", "test", "showcase", "development"}
+PRIVATE_PREVIEW_PATH = re.compile(
+    r"(?:^|[/_.-])(?:hidden|private|trusted|reviewer|reference|answers?|solutions?|"
+    r"expected|golden?|oracle|graders?|evaluators?|secrets?|held[-_]?out)(?=$|[/_.-])", re.I,
+)
+
+
+def check_workspace_preview(preview):
+    if (set(preview) != {"path", "text", "bytes"} or not isinstance(preview["path"], str)
+            or not isinstance(preview["text"], str) or type(preview["bytes"]) is not int):
+        raise ValueError("Invalid workspace preview")
+    path = PurePosixPath(preview["path"])
+    confined(Path.cwd(), preview["path"])
+    if path.suffix.lower() not in {".csv", ".json", ".md", ".txt"} or PRIVATE_PREVIEW_PATH.search(path.as_posix()):
+        raise ValueError("Workspace preview path is outside the visible text projection")
+    data = preview["text"].encode("utf-8")
+    if len(data) > min(32_000, preview["bytes"]) or not 0 <= preview["bytes"] <= 200_000:
+        raise ValueError("Workspace preview exceeds its byte bounds")
+    check_blob(data, "txt")
 
 
 def validate(folder:Path):

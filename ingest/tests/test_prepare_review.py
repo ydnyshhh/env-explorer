@@ -69,6 +69,7 @@ def fixture(tmp_path):
                     datasetMembers={f"{PROJECT}/toy-dataset": [f"toy-task-{n}" for n in (1, 2, 3, 4)]})
     selection = dict(schemaVersion="1.0", collection=COLLECTION, snapshotId="toy-snapshot-a",
                      records=entries, attachments=attachments)
+    select_preview(snapshot, selection)
     return snapshot, selection
 
 
@@ -224,6 +225,89 @@ def test_unsuccessful_runs_stay_local(tmp_path, status):
     report = prepare(tmp_path, snapshot, selection, dry_run=True)
     assert report["blockedByReason"]["successfulRunRequired"] == 1
     assert report["eligibleByKind"]["run"] == 1
+
+
+@pytest.mark.parametrize(("status", "grade", "coverage"), [
+    ("failed", False, "unavailable"),
+    ("truncated", True, "partial"),
+    ("ungraded", None, "unavailable"),
+])
+def test_explicit_summary_approval_keeps_native_outcomes_without_trace(tmp_path, status, grade, coverage):
+    snapshot, selection = fixture(tmp_path)
+    local_row(snapshot, "toy-run-1").update(
+        status=status, sourceStatus=status, validGrade=grade, termination=status, completeness=coverage,
+    )
+    selection_row(selection, "toy-run-1")["summaryOnly"] = True
+    prepare(tmp_path, snapshot, selection)
+    _, rows, _ = validate(tmp_path / "review")
+    run = next(row.body for row in rows if row.body.get("id") == "toy-run-1")
+    assert (run["sourceStatus"], run["validGrade"], run["termination"]) == (status, grade, status)
+    assert run["completeness"] == "unavailable" and "traceDetail" not in run
+    assert not any(row.kind == "event" for row in rows)
+
+
+def select_preview(snapshot, selection, path="inputs/report.txt", body="Sample heading\n"):
+    local_row(snapshot, "toy-task-1")["previews"] = [
+        {"path": path, "text": body, "bytes": len(body.encode())},
+        {"path": "inputs/other.txt", "text": "Unselected workspace file", "bytes": 25},
+    ]
+    entry = selection_row(selection, "toy-task-1")
+    requested = dict(path=path, textSha256=sha256(body.encode()).hexdigest(),
+                     visibility="agent_visible_non_heldout", authorization=deepcopy(AUTHORIZED))
+    entry["workspacePreviews"] = [requested]
+    return requested
+
+
+def test_only_individually_approved_visible_workspace_files_are_prepared(tmp_path):
+    snapshot, selection = fixture(tmp_path)
+    selected = select_preview(snapshot, selection)
+    selection_row(selection, "toy-task-1")["workspacePreviews"].append({
+        **selected, "path": "inputs/other.txt", "authorization": {**AUTHORIZED, "redistribution": "pending"},
+    })
+    report = prepare(tmp_path, snapshot, selection)
+    assert report["workspacePreviewCount"] == 1
+    assert report["workspacePreviewBlockedByReason"] == {"redistributionPending": 1}
+    _, records, _ = validate(tmp_path / "review")
+    task = next(row.body for row in records if row.body.get("id") == "toy-task-1")
+    assert task["previews"] == [{"path": "inputs/report.txt", "text": "Sample heading\n", "bytes": 15}]
+    assert "Unselected workspace file" not in (tmp_path / "review/records.jsonl").read_text()
+
+
+@pytest.mark.parametrize(("case", "message"), [
+    ("heldout", "known non-held-out"),
+    ("unknown_split", "known non-held-out"),
+    ("reference_answer", "outside the visible text projection"),
+    ("unsafe_path", "Unsafe export path"),
+    ("changed_text", "differs from its approved digest"),
+    ("absent", "one exact visible snapshot file"),
+])
+def test_workspace_preview_rejects_unbound_or_ineligible_material(tmp_path, case, message):
+    snapshot, selection = fixture(tmp_path)
+    path = {"reference_answer": "reference/answer.txt", "unsafe_path": "../report.txt"}.get(case, "inputs/report.txt")
+    selected = select_preview(snapshot, selection, path)
+    source = local_row(snapshot, "toy-task-1")
+    if case in {"heldout", "unknown_split"}:
+        source["split"] = "heldout" if case == "heldout" else None
+    elif case == "changed_text":
+        selected["textSha256"] = "0" * 64
+    elif case == "absent":
+        selected["path"] = "inputs/nonexistent.txt"
+    with pytest.raises(ValueError, match=message):
+        prepare(tmp_path, snapshot, selection)
+    assert not (tmp_path / "review").exists()
+
+
+def test_pending_m17_run_is_blocked_even_with_summary_only_authorization(tmp_path):
+    snapshot, selection = fixture(tmp_path)
+    run = local_row(snapshot, "toy-run-1")
+    run.update(project="policy-shift", study="local-policy-m17", task=None, completeness="partial")
+    entry = selection_row(selection, "toy-run-1")
+    entry.update(project="policy-shift", summaryOnly=True)
+    snapshot["records"] = [dict(kind="run", body=run)]
+    selection.update(records=[entry], attachments=[])
+    report = prepare(tmp_path, snapshot, selection)
+    assert report["blockedByReason"] == {"sourceReleasePending": 1}
+    assert report["manifestSha256"] is None
 
 
 @pytest.mark.parametrize(("project", "identifier", "reason"), [

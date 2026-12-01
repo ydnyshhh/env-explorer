@@ -34,6 +34,20 @@ export function studyCsv(study:Study,checkout?:string){
 export const variants=["control","restricted","restored"] as const;
 export type Variant=(typeof variants)[number];
 export type MatchSelection={study:string;seed:number;world:string};
+export function recordedMatchOptions(task:Task,runs:Run[]){
+ const options=new Map<string,MatchSelection&{key:string}>();
+ if(task.seed===null)return [];
+ for(const run of runs){
+  if(run.project!==task.project||run.task!==task.id||run.comparison?.kind!=="recorded"||
+     !run.modelRoute||run.evaluator!==task.evaluator||run.protocol!==task.protocol||
+     (run.seed!==undefined&&run.seed!==task.seed)||
+     (run.profile!==undefined&&task.profile!==undefined&&run.profile!==task.profile))continue;
+  const key=JSON.stringify([run.study,run.comparison.world]);
+  options.set(key,{key,study:run.study,world:run.comparison.world,seed:task.seed});
+ }
+ return [...options.values()].sort((a,b)=>a.key.localeCompare(b.key));
+}
+
 export function matchedRuns(tasks:Task[],candidates:Run[][],selection:MatchSelection){
  if(!matchesTriplet(tasks)||tasks[0].seed!==selection.seed||tasks.some(task=>task.profile!==tasks[0].profile))
   return {reason:"The selected seed and the task triplet's profile must match."} as const;
