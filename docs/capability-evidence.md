@@ -45,16 +45,16 @@ Technical characteristics use `Documented` or `Not verified` and describe proper
 
 | Project | Project capability rows | Scoped capability rows | Project technical rows | Scoped technical rows |
 | --- | --- | --- | --- | --- |
-| PolicyShift | 9 | 4 | 9 | 2 |
+| PolicyShift | 9 | 6 | 9 | 4 |
 | RewardHack-Gym | 9 | 6 | 9 | 2 |
-| Synthetic Workspace Gym | 9 | 2 | 9 | 2 |
+| Synthetic Workspace Gym | 9 | 6 | 9 | 4 |
 | OffSecGym | 9 | 3 | 9 | 1 |
 
-Total reviewed assertions comprise 51 capability classifications and 43 technical characteristics. Capability statuses comprise 27 core, 10 partial, 12 not primary and two unverified entries. Technical characteristics comprise 42 documented and one unverified entry. The inventory contains 68 unique project source anchors across all projects. The [manifest](../apps/web/lib/capability-evidence.json) records the full per-scope claims.
+Total reviewed assertions comprise 57 capability classifications and 47 technical characteristics. Capability statuses comprise 33 core, 10 partial, 12 not primary and two unverified entries. Technical characteristics comprise 46 documented and one unverified entry. The inventory contains 81 unique project source anchors across all projects. The selected environment inspector shows technical details when its exact version and scope match the manifest. The project table retains the project-level comparison. [Capability evidence manifest](../apps/web/lib/capability-evidence.json)
 
 ### PolicyShift
 
-Pinned revision `18fb25bde57e41f65f8f36ac9ed5525d0e192de5`. The project-level comparison covers Legacy v1 and Procedural v2. Scoped rows name the versions separately. The matched variants are separate executions. Procedural review rows and model evidence remain under their existing release gates.
+Pinned revision `18fb25bde57e41f65f8f36ac9ed5525d0e192de5`. The project-level comparison covers Legacy v1 and Procedural v2. Scoped rows name the versions separately. Procedural approval workflows add ordered approval gates. Task interruption changes which work items the draft must satisfy. These family assertions cover `purchase_review`, `change_request`, `partial_cancellation`, and `scope_revision` at Procedural v2. The matched variants are separate executions. Procedural review rows and model evidence remain under their existing release gates.
 
 | ID | Scope | Status | Evidence |
 | --- | --- | --- | --- |
@@ -71,6 +71,8 @@ Pinned revision `18fb25bde57e41f65f8f36ac9ed5525d0e192de5`. The project-level co
 | `dynamic_constraints` | Procedural v2 | Core capability | [6][ps-procedural], [10][ps-update] |
 | `procedural_generation` | Legacy v1 | Not a primary feature | [4][ps-legacyFixtures], [5][ps-legacyComplexity] |
 | `procedural_generation` | Procedural v2 | Core capability | [11][ps-profiles], [6][ps-procedural], [7][ps-limits] |
+| `long_horizon_tasks` | Procedural v2 approval workflows | Core capability | [18][ps-approvalProfile], [19][ps-approvalGate] |
+| `artifact_generation` | Procedural v2 task interruption | Core capability | [20][ps-interruptionScenarios], [21][ps-interruptionTreatment], [22][ps-scopedDraft], [19][ps-approvalGate] |
 | `runtime` | Legacy v1 and procedural v2 | Documented | [1][ps-definition], [3][ps-legacy], [16][ps-adapter] |
 | `observation_space` | Legacy v1 and procedural v2 | Documented | [8][ps-typed], [3][ps-legacy], [16][ps-adapter] |
 | `action_space` | Legacy v1 and procedural v2 | Documented | [3][ps-legacy], [2][ps-loop] |
@@ -82,6 +84,8 @@ Pinned revision `18fb25bde57e41f65f8f36ac9ed5525d0e192de5`. The project-level co
 | `framework_integrations` | Legacy v1 and procedural v2 | Documented | [16][ps-adapter], [17][ps-adapterLimits] |
 | `difficulty_control` | Legacy v1 | Documented | [5][ps-legacyComplexity] |
 | `difficulty_control` | Procedural v2 | Documented | [11][ps-profiles], [7][ps-limits] |
+| `action_space` | Procedural v2 approval workflows | Documented | [18][ps-approvalProfile], [19][ps-approvalGate] |
+| `action_space` | Procedural v2 task interruption | Documented | [21][ps-interruptionTreatment], [22][ps-scopedDraft], [19][ps-approvalGate] |
 
 [ps-definition]: https://github.com/ydnyshhh/policy-shift/blob/18fb25bde57e41f65f8f36ac9ed5525d0e192de5/README.md#L34-L45 "contract · README.md lines 34–45"
 [ps-loop]: https://github.com/ydnyshhh/policy-shift/blob/18fb25bde57e41f65f8f36ac9ed5525d0e192de5/README.md#L24-L28 "documentation · README.md lines 24–28"
@@ -100,6 +104,11 @@ Pinned revision `18fb25bde57e41f65f8f36ac9ed5525d0e192de5`. The project-level co
 [ps-replayable]: https://github.com/ydnyshhh/policy-shift/blob/18fb25bde57e41f65f8f36ac9ed5525d0e192de5/docs/milestones/M12.md#L25-L28 "test · docs/milestones/M12.md lines 25–28"
 [ps-adapter]: https://github.com/ydnyshhh/policy-shift/blob/18fb25bde57e41f65f8f36ac9ed5525d0e192de5/docs/milestones/M15.md#L11-L15 "contract · docs/milestones/M15.md lines 11–15"
 [ps-adapterLimits]: https://github.com/ydnyshhh/policy-shift/blob/18fb25bde57e41f65f8f36ac9ed5525d0e192de5/docs/milestones/M15.md#L48-L50 "documentation · docs/milestones/M15.md lines 48–50"
+[ps-approvalProfile]: https://github.com/ydnyshhh/policy-shift/blob/18fb25bde57e41f65f8f36ac9ed5525d0e192de5/src/policyshift/procedural/generate.py#L190-L194 "implementation · src/policyshift/procedural/generate.py lines 190–194"
+[ps-approvalGate]: https://github.com/ydnyshhh/policy-shift/blob/18fb25bde57e41f65f8f36ac9ed5525d0e192de5/src/policyshift/procedural/runtime.py#L260-L280 "implementation · src/policyshift/procedural/runtime.py lines 260–280"
+[ps-interruptionScenarios]: https://github.com/ydnyshhh/policy-shift/blob/18fb25bde57e41f65f8f36ac9ed5525d0e192de5/src/policyshift/procedural/generate.py#L89-L106 "implementation · src/policyshift/procedural/generate.py lines 89–106"
+[ps-interruptionTreatment]: https://github.com/ydnyshhh/policy-shift/blob/18fb25bde57e41f65f8f36ac9ed5525d0e192de5/src/policyshift/procedural/generate.py#L146-L169 "implementation · src/policyshift/procedural/generate.py lines 146–169"
+[ps-scopedDraft]: https://github.com/ydnyshhh/policy-shift/blob/18fb25bde57e41f65f8f36ac9ed5525d0e192de5/src/policyshift/procedural/runtime.py#L239-L253 "implementation · src/policyshift/procedural/runtime.py lines 239–253"
 
 ### RewardHack-Gym
 
@@ -155,7 +164,7 @@ Pinned revision `db719e970b6e62b22548f3264b7364d8b4308f79`. The project-level co
 
 ### Synthetic Workspace Gym
 
-Pinned revision `2fa215c578f84ac7b792bbbeba7451bfbfd803d9`. The scope includes four cataloged workspace families, the compositional difficulty variant, the companion research runner and the standalone native Verifiers V1 package where documented. The branch subsystem does not constitute approved branch-result evidence in the Explorer.
+Pinned revision `2fa215c578f84ac7b792bbbeba7451bfbfd803d9`. The scope includes four cataloged workspace families, the compositional difficulty variant, the companion research runner and the standalone native Verifiers V1 package where documented. Scoped verification and scoring apply to the 17 exact catalog v1 scenarios. The evaluators check different outcomes across families, including structured rows, repaired behavior, deterministic reruns and evidence-grounded deliverables. The branch subsystem does not constitute approved branch-result evidence in the Explorer.
 
 | ID | Scope | Status | Evidence |
 | --- | --- | --- | --- |
@@ -170,6 +179,10 @@ Pinned revision `2fa215c578f84ac7b792bbbeba7451bfbfd803d9`. The scope includes f
 | `counterfactual_branching` | Generated workspaces v1 and companion research runtime | Partial / scenario-specific | [15][swg-branchMethod], [17][swg-branchRunner], [16][swg-branchLimits], [19][swg-nativeHarness] |
 | `long_horizon_tasks` | Pipeline scenarios | Core capability | [2][swg-families], [4][swg-factors], [8][swg-bounds] |
 | `procedural_generation` | Retrieval workspace scenarios | Core capability | [3][swg-variation], [11][swg-registry] |
+| `independent_verification` | Tabular scenarios | Core capability | [2][swg-families], [20][swg-tabularOutput], [21][swg-tabularMatch] |
+| `independent_verification` | Script repair scenarios | Core capability | [2][swg-families], [22][swg-scriptTests], [23][swg-scriptResult] |
+| `independent_verification` | Pipeline scenarios | Core capability | [2][swg-families], [24][swg-pipelineRerun] |
+| `independent_verification` | Retrieval workspace scenarios | Core capability | [2][swg-families], [25][swg-retrievalModes], [26][swg-retrievalExact], [27][swg-retrievalRunner] |
 | `runtime` | Generated workspaces v1 and companion research runtime | Documented | [12][swg-runner], [13][swg-loop], [19][swg-nativeHarness] |
 | `observation_space` | Generated workspaces v1 and companion research runtime | Documented | [1][swg-model], [2][swg-families], [12][swg-runner] |
 | `action_space` | Generated workspaces v1 and companion research runtime | Documented | [5][swg-tools], [13][swg-loop], [19][swg-nativeHarness] |
@@ -179,8 +192,10 @@ Pinned revision `2fa215c578f84ac7b792bbbeba7451bfbfd803d9`. The scope includes f
 | `reproducibility` | Generated workspaces v1 and companion research runtime | Documented | [1][swg-model], [3][swg-variation], [7][swg-splits], [18][swg-native] |
 | `isolation_trust_boundary` | Generated workspaces v1 and companion research runtime | Documented | [12][swg-runner], [9][swg-localBoundary], [18][swg-native] |
 | `framework_integrations` | Generated workspaces v1 and companion research runtime | Documented | [6][swg-compatibility], [19][swg-nativeHarness] |
-| `reward_type` | Pipeline scenarios | Documented | [10][swg-evaluator], [14][swg-outcome] |
-| `reward_type` | Retrieval workspace scenarios | Documented | [10][swg-evaluator], [14][swg-outcome] |
+| `reward_type` | Pipeline scenarios | Documented | [2][swg-families], [24][swg-pipelineRerun] |
+| `reward_type` | Retrieval workspace scenarios | Documented | [25][swg-retrievalModes], [26][swg-retrievalExact], [27][swg-retrievalRunner] |
+| `reward_type` | Tabular scenarios | Documented | [20][swg-tabularOutput], [21][swg-tabularMatch] |
+| `reward_type` | Script repair scenarios | Documented | [22][swg-scriptTests], [23][swg-scriptResult] |
 
 [swg-model]: https://github.com/ydnyshhh/synthetic-workspace-gym/blob/2fa215c578f84ac7b792bbbeba7451bfbfd803d9/README.md#L50-L74 "contract · README.md lines 50–74"
 [swg-families]: https://github.com/ydnyshhh/synthetic-workspace-gym/blob/2fa215c578f84ac7b792bbbeba7451bfbfd803d9/README.md#L101-L108 "contract · README.md lines 101–108"
@@ -201,6 +216,14 @@ Pinned revision `2fa215c578f84ac7b792bbbeba7451bfbfd803d9`. The scope includes f
 [swg-branchRunner]: https://github.com/ydnyshhh/synthetic-workspace-gym/blob/2fa215c578f84ac7b792bbbeba7451bfbfd803d9/src/synthetic_workspace_gym/counterfactual/runner.py#L27-L37 "implementation · src/synthetic_workspace_gym/counterfactual/runner.py lines 27–37"
 [swg-native]: https://github.com/ydnyshhh/synthetic-workspace-gym/blob/2fa215c578f84ac7b792bbbeba7451bfbfd803d9/environments/tool_use/synthetic_workspace_gym/README.md#L3-L13 "contract · environments/tool_use/synthetic_workspace_gym/README.md lines 3–13"
 [swg-nativeHarness]: https://github.com/ydnyshhh/synthetic-workspace-gym/blob/2fa215c578f84ac7b792bbbeba7451bfbfd803d9/environments/tool_use/synthetic_workspace_gym/README.md#L7-L9 "contract · environments/tool_use/synthetic_workspace_gym/README.md lines 7–9"
+[swg-tabularOutput]: https://github.com/ydnyshhh/synthetic-workspace-gym/blob/2fa215c578f84ac7b792bbbeba7451bfbfd803d9/src/synthetic_workspace_gym/evaluators/tabular.py#L120-L138 "implementation · src/synthetic_workspace_gym/evaluators/tabular.py lines 120–138"
+[swg-tabularMatch]: https://github.com/ydnyshhh/synthetic-workspace-gym/blob/2fa215c578f84ac7b792bbbeba7451bfbfd803d9/src/synthetic_workspace_gym/evaluators/tabular.py#L159-L167 "implementation · src/synthetic_workspace_gym/evaluators/tabular.py lines 159–167"
+[swg-scriptTests]: https://github.com/ydnyshhh/synthetic-workspace-gym/blob/2fa215c578f84ac7b792bbbeba7451bfbfd803d9/src/synthetic_workspace_gym/evaluators/script_repair.py#L16-L32 "implementation · src/synthetic_workspace_gym/evaluators/script_repair.py lines 16–32"
+[swg-scriptResult]: https://github.com/ydnyshhh/synthetic-workspace-gym/blob/2fa215c578f84ac7b792bbbeba7451bfbfd803d9/src/synthetic_workspace_gym/evaluators/script_repair.py#L75-L98 "implementation · src/synthetic_workspace_gym/evaluators/script_repair.py lines 75–98"
+[swg-pipelineRerun]: https://github.com/ydnyshhh/synthetic-workspace-gym/blob/2fa215c578f84ac7b792bbbeba7451bfbfd803d9/src/synthetic_workspace_gym/evaluators/pipeline.py#L232-L251 "implementation · src/synthetic_workspace_gym/evaluators/pipeline.py lines 232–251"
+[swg-retrievalModes]: https://github.com/ydnyshhh/synthetic-workspace-gym/blob/2fa215c578f84ac7b792bbbeba7451bfbfd803d9/src/synthetic_workspace_gym/evaluators/retrieval_workspace.py#L29-L44 "implementation · src/synthetic_workspace_gym/evaluators/retrieval_workspace.py lines 29–44"
+[swg-retrievalExact]: https://github.com/ydnyshhh/synthetic-workspace-gym/blob/2fa215c578f84ac7b792bbbeba7451bfbfd803d9/src/synthetic_workspace_gym/evaluators/retrieval_workspace.py#L93-L107 "implementation · src/synthetic_workspace_gym/evaluators/retrieval_workspace.py lines 93–107"
+[swg-retrievalRunner]: https://github.com/ydnyshhh/synthetic-workspace-gym/blob/2fa215c578f84ac7b792bbbeba7451bfbfd803d9/src/synthetic_workspace_gym/evaluators/retrieval_workspace.py#L127-L150 "implementation · src/synthetic_workspace_gym/evaluators/retrieval_workspace.py lines 127–150"
 
 ### OffSecGym
 

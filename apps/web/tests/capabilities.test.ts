@@ -78,6 +78,36 @@ test("stale revisions withhold source links and environment evidence requires an
  assert.equal(getTechnicalCharacteristic(reward,"runtime",enterprise).availability,"unverified");
 });
 
+test("workspace verification and PolicyShift submission mechanics use exact family evidence",()=>{
+ const workspace=project("synthetic-workspace-gym");
+ const environments=sourceCatalog.environments.filter(environment=>environment.project===workspace.slug);
+ const evaluatorPaths={tabular:"tabular.py",script_repair:"script_repair.py",pipeline:"pipeline.py",retrieval_workspace:"retrieval_workspace.py"};
+ for(const environment of environments){
+  const claim=getCapabilityClaim(workspace,"independent_verification",environment);
+  assert.equal(claim.status,"core");
+  assert.equal(claim.scope.family,environment.family);
+  const evaluator=evaluatorPaths[environment.family as keyof typeof evaluatorPaths];
+  assert.ok(evaluator&&claim.sources.some(ref=>ref.path.endsWith("/"+evaluator)));
+  const reward=getTechnicalCharacteristic(workspace,"reward_type",environment);
+  assert.equal(reward.availability,"documented");
+  assert.equal(reward.scope.family,environment.family);
+  assert.equal(getCapabilityClaim(workspace,"independent_verification",{...environment,version:"v2"}).status,"unverified");
+  assert.equal(getTechnicalCharacteristic(workspace,"reward_type",{...environment,key:workspace.slug+":v1:unknown"}).availability,"unverified");
+ }
+
+ const policy=project("policy-shift");
+ const approval=sourceCatalog.environments.find(environment=>environment.key==="policy-shift:policyshift-procedural-v2:purchase_review")!;
+ const legacy=sourceCatalog.environments.find(environment=>environment.key==="policy-shift:policyshift-v1:purchase_review")!;
+ const interruption=sourceCatalog.environments.find(environment=>environment.key==="policy-shift:policyshift-procedural-v2:scope_revision")!;
+ assert.equal(getCapabilityClaim(policy,"long_horizon_tasks",approval).scope.family,"approval_workflows");
+ assert.equal(getCapabilityClaim(policy,"long_horizon_tasks",legacy).status,"unverified");
+ assert.equal(getCapabilityClaim(policy,"artifact_generation",interruption).scope.family,"task_interruption");
+ assert.equal(getCapabilityClaim(policy,"artifact_generation",approval).status,"unverified");
+ assert.match(getTechnicalCharacteristic(policy,"action_space",approval).summary,/approval sequence/);
+ assert.match(getTechnicalCharacteristic(policy,"action_space",interruption).summary,/cancellation or replacement/);
+ assert.equal(getCapabilityClaim(policy,"dynamic_constraints",interruption).scope.id,"procedural");
+});
+
 test("filters use only chosen projects and require two distinct verified statuses",()=>{
  const visible=[project("policy-shift"),project("offsec-gym")];
  assert.equal(hasVerifiedDifference(["core","unverified"]),false);

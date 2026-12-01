@@ -50,8 +50,8 @@ export function allowTrace(run:Run){
 }
 
 export function allowLocalTrace(run:Run){
- // The legacy builder indexes policy windows only for submitted, correctly
- // graded assignments with full reward. Its native status is kept separately.
+ // The local M17 importer indexes policy windows and matched action summaries
+ // only for submitted assignments with a valid grade and full reward.
  return allowTrace(run)||(run.project==="policy-shift"&&run.study==="local-policy-m17"&&run.completeness==="partial"&&
   run.validGrade===true&&run.termination==="submitted");
 }

@@ -72,6 +72,10 @@ function EvidenceInspector({section,project,definition,environment,environmentPe
  onClose:()=>void;
 }){
  const scoped=environment?getCapabilityClaim(project,definition.id,environment):undefined;
+ const documented=environment?technicalProperties.flatMap(property=>{
+  const characteristic=getTechnicalCharacteristic(project,property.id,environment);
+  return characteristic.availability==="documented"?[{property,characteristic}]:[];
+ }):[];
  const {access,offline,localResearch}=useResearch();
  const samples=useRecords("task",{project:project.slug,environment:environment?.key,size:1},
   !!environment&&project.slug!=="offsec-gym"&&(access==="authorized"||offline||localResearch));
@@ -101,6 +105,15 @@ function EvidenceInspector({section,project,definition,environment,environmentPe
    {environment&&scoped&&<div className={styles.scoped}>
     <h3>{environment.title} · {environmentVersionLabel(environment.version)}</h3>
     <ClaimEvidence claim={scoped}/>
+    {documented.length>0&&<details className={styles.sourceDetails}>
+     <summary>Technical details for this environment</summary>
+     {documented.map(({property,characteristic})=><div className={styles.claim} key={property.id}>
+      <h4>{property.label}</h4>
+      <p>{characteristic.summary}</p>
+      <p className="meta">{characteristic.limitations}</p>
+      <SourceLinks project={project.slug} sources={characteristic.sources}/>
+     </div>)}
+    </details>}
    </div>}
    <div className={styles.claim}>
     <h3>Project classification</h3>

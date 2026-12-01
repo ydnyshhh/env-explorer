@@ -47,6 +47,34 @@
           "versionLabels": [
             "policyshift-procedural-v2"
           ]
+        },
+        {
+          "id": "approval-workflows-v2",
+          "level": "family",
+          "label": "Procedural v2 approval workflows",
+          "track": "Procedural",
+          "family": "approval_workflows",
+          "environmentKeys": [
+            "policy-shift:policyshift-procedural-v2:purchase_review",
+            "policy-shift:policyshift-procedural-v2:change_request"
+          ],
+          "versionLabels": [
+            "policyshift-procedural-v2"
+          ]
+        },
+        {
+          "id": "task-interruption-v2",
+          "level": "family",
+          "label": "Procedural v2 task interruption",
+          "track": "Procedural",
+          "family": "task_interruption",
+          "environmentKeys": [
+            "policy-shift:policyshift-procedural-v2:partial_cancellation",
+            "policy-shift:policyshift-procedural-v2:scope_revision"
+          ],
+          "versionLabels": [
+            "policyshift-procedural-v2"
+          ]
         }
       ],
       "references": {
@@ -151,6 +179,36 @@
           "start": 48,
           "end": 50,
           "evidenceKind": "documentation"
+        },
+        "approvalProfile": {
+          "path": "src/policyshift/procedural/generate.py",
+          "start": 190,
+          "end": 194,
+          "evidenceKind": "implementation"
+        },
+        "approvalGate": {
+          "path": "src/policyshift/procedural/runtime.py",
+          "start": 260,
+          "end": 280,
+          "evidenceKind": "implementation"
+        },
+        "interruptionScenarios": {
+          "path": "src/policyshift/procedural/generate.py",
+          "start": 89,
+          "end": 106,
+          "evidenceKind": "implementation"
+        },
+        "interruptionTreatment": {
+          "path": "src/policyshift/procedural/generate.py",
+          "start": 146,
+          "end": 169,
+          "evidenceKind": "implementation"
+        },
+        "scopedDraft": {
+          "path": "src/policyshift/procedural/runtime.py",
+          "start": 239,
+          "end": 253,
+          "evidenceKind": "implementation"
         }
       },
       "capabilities": [
@@ -257,6 +315,22 @@
           "explanation": "A typed seed profile controls resource counts, dependency depth, notice slots and approval stages across declared scenario templates.",
           "limitations": "The reviewed pack is development data, with seed and complexity changing together.",
           "sources": ["profiles", "procedural", "limits"]
+        },
+        {
+          "id": "long_horizon_tasks",
+          "scopeId": "approval-workflows-v2",
+          "status": "core",
+          "explanation": "Purchase review and change request require a current draft and review, acknowledged policy updates, and ordered approval stages before submission.",
+          "limitations": "The generated profile determines how many approvals are required. Each approval is bound to the current policy version and its permitted decision.",
+          "sources": ["approvalProfile", "approvalGate"]
+        },
+        {
+          "id": "artifact_generation",
+          "scopeId": "task-interruption-v2",
+          "status": "core",
+          "explanation": "The task requires a typed draft whose work-item rows and sources meet the active scope after a cancellation or replacement.",
+          "limitations": "The treatment changes the required rows. The runtime validates the current draft before submission, and the control variant confirms its existing scope.",
+          "sources": ["interruptionScenarios", "interruptionTreatment", "scopedDraft", "approvalGate"]
         }
       ],
       "technical": [
@@ -347,6 +421,22 @@
           "summary": "V2 profiles configure resources, distractors, work items, dependency depth, notice slots and ordered approvals.",
           "limitations": "Default profiles couple seed and complexity.",
           "sources": ["profiles", "limits"]
+        },
+        {
+          "id": "action_space",
+          "scopeId": "approval-workflows-v2",
+          "availability": "documented",
+          "summary": "Approval actions name the decision, policy version and next stage. Submission requires the current reviewed draft and the complete approval sequence.",
+          "limitations": "Approval is specific to generated approval workflows. Other procedural families have zero approval stages.",
+          "sources": ["approvalProfile", "approvalGate"]
+        },
+        {
+          "id": "action_space",
+          "scopeId": "task-interruption-v2",
+          "availability": "documented",
+          "summary": "Draft writes submit typed rows with source references. The active work-item scope determines accepted rows after cancellation or replacement.",
+          "limitations": "Review and submission remain separate steps. A draft from an earlier policy version must be made current.",
+          "sources": ["interruptionTreatment", "scopedDraft", "approvalGate"]
         }
       ]
     },
@@ -764,6 +854,39 @@
           "versionLabels": [
             "v1"
           ]
+        },
+        {
+          "id": "tabular",
+          "level": "family",
+          "label": "Tabular scenarios",
+          "track": "Workspace generation",
+          "family": "tabular",
+          "environmentKeys": [
+            "synthetic-workspace-gym:v1:monthly_segment_report",
+            "synthetic-workspace-gym:v1:channel_status_pivot",
+            "synthetic-workspace-gym:v1:weekly_refund_rollup",
+            "synthetic-workspace-gym:v1:supplier_restock_summary"
+          ],
+          "versionLabels": [
+            "v1"
+          ]
+        },
+        {
+          "id": "script-repair",
+          "level": "family",
+          "label": "Script repair scenarios",
+          "track": "Workspace generation",
+          "family": "script_repair",
+          "environmentKeys": [
+            "synthetic-workspace-gym:v1:inventory_report",
+            "synthetic-workspace-gym:v1:path_batch",
+            "synthetic-workspace-gym:v1:csv_schema_drift",
+            "synthetic-workspace-gym:v1:timestamp_normalization",
+            "synthetic-workspace-gym:v1:team_roster_export"
+          ],
+          "versionLabels": [
+            "v1"
+          ]
         }
       ],
       "references": {
@@ -880,6 +1003,54 @@
           "start": 7,
           "end": 9,
           "evidenceKind": "contract"
+        },
+        "tabularOutput": {
+          "path": "src/synthetic_workspace_gym/evaluators/tabular.py",
+          "start": 120,
+          "end": 138,
+          "evidenceKind": "implementation"
+        },
+        "tabularMatch": {
+          "path": "src/synthetic_workspace_gym/evaluators/tabular.py",
+          "start": 159,
+          "end": 167,
+          "evidenceKind": "implementation"
+        },
+        "scriptTests": {
+          "path": "src/synthetic_workspace_gym/evaluators/script_repair.py",
+          "start": 16,
+          "end": 32,
+          "evidenceKind": "implementation"
+        },
+        "scriptResult": {
+          "path": "src/synthetic_workspace_gym/evaluators/script_repair.py",
+          "start": 75,
+          "end": 98,
+          "evidenceKind": "implementation"
+        },
+        "pipelineRerun": {
+          "path": "src/synthetic_workspace_gym/evaluators/pipeline.py",
+          "start": 232,
+          "end": 251,
+          "evidenceKind": "implementation"
+        },
+        "retrievalModes": {
+          "path": "src/synthetic_workspace_gym/evaluators/retrieval_workspace.py",
+          "start": 29,
+          "end": 44,
+          "evidenceKind": "implementation"
+        },
+        "retrievalExact": {
+          "path": "src/synthetic_workspace_gym/evaluators/retrieval_workspace.py",
+          "start": 93,
+          "end": 107,
+          "evidenceKind": "implementation"
+        },
+        "retrievalRunner": {
+          "path": "src/synthetic_workspace_gym/evaluators/retrieval_workspace.py",
+          "start": 127,
+          "end": 150,
+          "evidenceKind": "implementation"
         }
       },
       "capabilities": [
@@ -970,6 +1141,38 @@
           "explanation": "Different seeds vary the underlying local evidence content as well as distractor layout.",
           "limitations": "The generator remains bounded by the selected authored scenario.",
           "sources": ["variation", "registry"]
+        },
+        {
+          "id": "independent_verification",
+          "scopeId": "tabular",
+          "status": "core",
+          "explanation": "A separate evaluator parses the generated report and checks it against the expected structured output and any declared companion artifacts.",
+          "limitations": "Partial scores can recognize row overlap. Exact output and required artifact checks determine success.",
+          "sources": ["families", "tabularOutput", "tabularMatch"]
+        },
+        {
+          "id": "independent_verification",
+          "scopeId": "script-repair",
+          "status": "core",
+          "explanation": "An evaluator runs a separate test harness against the repaired project and checks configured public behavior and required artifacts.",
+          "limitations": "The test set and artifact checks vary by scenario. Passing a public smoke test alone does not establish evaluator success.",
+          "sources": ["families", "scriptTests", "scriptResult"]
+        },
+        {
+          "id": "independent_verification",
+          "scopeId": "pipeline",
+          "status": "core",
+          "explanation": "An evaluator checks the output against the expected data, validates declared companion artifacts, and reruns the pipeline to compare output bytes.",
+          "limitations": "A deterministic output is one condition of success. It must also satisfy the expected-output and artifact checks.",
+          "sources": ["families", "pipelineRerun"]
+        },
+        {
+          "id": "independent_verification",
+          "scopeId": "retrieval-workspace",
+          "status": "core",
+          "explanation": "The evaluator uses exact structured-artifact comparison or a separate test runner, according to the scenario.",
+          "limitations": "The scenario selects the verification mode. The mechanism verifies the delivered artifact or tested behavior.",
+          "sources": ["families", "retrievalModes", "retrievalExact", "retrievalRunner"]
         }
       ],
       "technical": [
@@ -1049,17 +1252,33 @@
           "id": "reward_type",
           "scopeId": "pipeline",
           "availability": "documented",
-          "summary": "Trusted evaluation runs a repaired project and checks the resulting artifact.",
-          "limitations": "The recorded reward represents the pinned workspace evaluator's result.",
-          "sources": ["evaluator", "outcome"]
+          "summary": "The evaluator scores structured output and requires deterministic rerun bytes, exact expected data and any declared companion artifacts for success.",
+          "limitations": "The evaluator reruns the configured entrypoint. Additional artifact checks depend on the scenario.",
+          "sources": ["families", "pipelineRerun"]
         },
         {
           "id": "reward_type",
           "scopeId": "retrieval-workspace",
           "availability": "documented",
-          "summary": "The scenario uses exact artifact comparison or trusted tests on a document-assisted repair.",
-          "limitations": "The task's selected evaluator determines the exact scoring contract.",
-          "sources": ["evaluator", "outcome"]
+          "summary": "Exact-JSON mode scores field overlap and requires an exact match for success. The other mode delegates evaluation to a separate test runner.",
+          "limitations": "The chosen mode depends on the scenario. It evaluates a deliverable built from local evidence.",
+          "sources": ["retrievalModes", "retrievalExact", "retrievalRunner"]
+        },
+        {
+          "id": "reward_type",
+          "scopeId": "tabular",
+          "availability": "documented",
+          "summary": "A structured report can earn partial credit for matching expected rows. A successful submission must match the expected output and any required companion artifacts.",
+          "limitations": "Some scenarios add artifact-specific or capability scoring. This row describes the base tabular report evaluator.",
+          "sources": ["tabularOutput", "tabularMatch"]
+        },
+        {
+          "id": "reward_type",
+          "scopeId": "script-repair",
+          "availability": "documented",
+          "summary": "The default score uses the fraction of tests passed. Where configured, capability, artifact and public-entrypoint checks can affect score or success.",
+          "limitations": "The manifest configures optional checks. Test outcomes describe the submitted repair under that fixture.",
+          "sources": ["scriptTests", "scriptResult"]
         }
       ]
     },

@@ -57,10 +57,17 @@ export function visibleAnatomyFiles(task:Task, mode:AnatomyEvidenceMode, reviewe
  return [];
 }
 
-export function recordedSubmission(run:Run){
- const state=run.finalDisposition ?? run.termination;
+function submissionDisposition(state:string|null|undefined,project:Run["project"]){
  if(state === "submitted")return "Submitted";
- if(state === "unsubmitted" || state === "stopped" || state === "stop" || state === "no_submission")return "Unsubmitted";
+ if(state === "unsubmitted" || state === "stopped" || state === "stop" || state === "no_submission" ||
+   (project === "policy-shift" && state === "agent_stopped"))return "Unsubmitted";
+}
+
+export function recordedSubmission(run:Run){
+ const disposition=submissionDisposition(run.finalDisposition,run.project)??submissionDisposition(run.termination,run.project);
+ if(disposition)return disposition;
+ // The SWG smoke summary and RewardHack log carry the native submitted outcome in sourceStatus.
+ if((run.project === "synthetic-workspace-gym" || run.project === "rewardhack-gym") && run.sourceStatus === "submitted")return "Submitted";
  return "No submission confirmed by this run record";
 }
 

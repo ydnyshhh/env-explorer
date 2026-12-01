@@ -1,5 +1,6 @@
 """Build a bounded local-only research snapshot from known source projections."""
 import argparse
+import ast
 from collections import Counter, defaultdict
 import hashlib
 import json
@@ -17,6 +18,10 @@ REWARD = "rewardhack-gym"
 WORKSPACE = "synthetic-workspace-gym"
 SWG_SMOKE_SOURCE = json.loads((ROOT / "packages/contracts/v1.1/swg-smoke-source.json").read_text(encoding="utf-8"))
 SWG_SPLITS = {"train", "validation", "test", "heldout"}
+SWG_PRIVATE_PREVIEW_PATH = re.compile(
+    r"(?:^|[/_.-])(?:hidden|private|trusted|reviewer|reference|answers?|solutions?|"
+    r"expected|golden?|oracle|graders?|evaluators?|secrets?|held[-_]?out)(?=$|[/_.-])", re.I,
+)
 SECRET = re.compile(r"sb_secret_[\w-]{12,}|sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9_]{16,}|AKIA[A-Z0-9]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|authorization:\s*bearer\s+\S+", re.I)
 FILE_CAP = 40_000_000
 
@@ -303,12 +308,12 @@ def policy(evidence):
                            f"Recorded policy window from tick {window['first_tick']} to {window['last_tick']}.{detail}",
                            clean(window.get("status"),80).replace("_"," "),
                            record=window_detail(seq, window))
-        for seq, step in enumerate(actions, len(windows)):
+        for seq, (step, origin) in enumerate(actions, len(windows)):
             operation = clean(step.get("operation"), 80)
             outcome = clean(step.get("result"), 80)
-            evidence.event(POLICY, run, seq, ledger, context, "Recorded model action",
+            evidence.event(POLICY, run, seq, origin["path"], context, "Recorded model action",
                            f"{operation} · tick {step['tick']} · {outcome}", outcome,
-                           record=policy_model_step(step, seq))
+                           record={**policy_model_step(step, seq), "actionOrigin": origin})
 
 
 def policy_model_steps(evidence):
@@ -319,8 +324,13 @@ def policy_model_steps(evidence):
         if not all((evidence.roots[POLICY] / path).is_file() for path in (episode_path, action_path)):
             continue
         steps = defaultdict(list)
-        for _, action in evidence.jsonl(POLICY, action_path):
-            steps[key(action["assignment_id"])].append(action)
+        for line, action in evidence.jsonl(POLICY, action_path):
+            assignment_id = key(action["assignment_id"])
+            steps[assignment_id].append((action, {
+                "path": action_path, "sha256": evidence.files[(POLICY, action_path)],
+                "checkout": evidence.revisions[POLICY], "line": line,
+                "assignmentId": assignment_id, "tick": action.get("tick"),
+            }))
         for _, episode in evidence.jsonl(POLICY, episode_path):
             assignment_id = key(episode["assignment"]["assignment_id"])
             matches[assignment_id].append((episode, steps[assignment_id]))
@@ -335,7 +345,7 @@ def matching_policy_model_steps(record, candidates):
             or episode.get("status") != record["status"] or episode.get("terminal_reason") != record["terminal"]
             or episode.get("logical_actions") != record["logical"] or len(actions) != record["logical"]
             or any(type(step.get("tick")) is not int or step["tick"] != index
-                   for index, step in enumerate(actions, 1))):
+                   for index, (step, _) in enumerate(actions, 1))):
         return []
     return actions
 
@@ -535,7 +545,7 @@ def swg_manifest_split(manifest):
     return split
 
 
-def swg_visible_previews(evidence, manifest_path, manifest):
+def swg_visible_previews(evidence, manifest_path, manifest, qualified_files=None):
     if manifest.get("workspace_root") != "visible" or manifest.get("hidden_root") != "hidden":
         raise ValueError("SWG workspace must declare separate visible and hidden roots")
     workspace_path = manifest_path.rsplit("/", 1)[0]
@@ -545,15 +555,24 @@ def swg_visible_previews(evidence, manifest_path, manifest):
     if visible_root.is_symlink() or visible_root.is_junction() or visible_root.resolve().parent != (root / workspace_path).resolve():
         raise ValueError("SWG visible root is outside the declared workspace")
     previews = []
+    extensions = "md|csv|json|txt" if qualified_files is None else "md|csv|json|txt|py"
     for name in manifest["visible_files"]:
-        if not re.fullmatch(r"(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9][A-Za-z0-9_.-]*\.(?:md|csv|json|txt)", name):
+        if qualified_files is not None and name not in qualified_files:
+            continue
+        if qualified_files is not None and SWG_PRIVATE_PREVIEW_PATH.search(name):
+            raise ValueError("SWG demonstration receipt selects material outside the visible projection")
+        if not re.fullmatch(rf"(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9][A-Za-z0-9_.-]*\.(?:{extensions})", name):
             continue
         path = visible_root / name
         if not path.resolve().is_relative_to(visible_root.resolve()):
             raise ValueError("SWG preview escapes the visible workspace")
         raw = read(visible_root, name, 200_000)
+        if qualified_files is not None and hashlib.sha256(raw).hexdigest() != qualified_files[name]:
+            raise ValueError("SWG demonstration file digest does not match native qualification receipt")
         display = clean(decode(raw), 6000)
         previews.append({"path": name, "text": display, "bytes": len(raw)})
+    if qualified_files is not None and set(qualified_files) != {preview["path"] for preview in previews}:
+        raise ValueError("SWG qualification receipt may only select supported native visible files")
     return previews[:16]
 
 
@@ -597,6 +616,60 @@ def swg_captured_workspaces(evidence, manifest_paths):
                         f"{env['title']} · captured workspace",
                         manifest["instruction"], f"{len(previews)} visible text previews from a separately captured workspace.",
                         seed=manifest["seed"], difficulty=str(manifest["difficulty"]), split=split, previews=previews)
+
+
+def swg_demonstrations(evidence, index_path):
+    if index_path is None:
+        return
+    if not isinstance(index_path, str) or not re.fullmatch(r"workspace-captures/[A-Za-z0-9][A-Za-z0-9_-]*/index\.json", index_path):
+        raise ValueError("SWG demonstration index belongs in the local workspace-captures directory")
+    index = evidence.json(WORKSPACE, index_path)
+    source = SWG_SMOKE_SOURCE
+    policy = evidence.raw(WORKSPACE, source["policyPath"])
+    if (index.get("schemaVersion") != "1.0" or index.get("sourceCheckout") != evidence.revisions[WORKSPACE]
+            or index.get("sourceCheckout") != source["checkout"] or index.get("splitPolicySha256") != source["policySha256"]
+            or hashlib.sha256(policy).hexdigest() != source["policySha256"]):
+        raise ValueError("SWG demonstration receipt does not match the pinned checkout and split policy")
+    distribution = next(ast.literal_eval(node.value) for node in ast.parse(decode(policy)).body
+                        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name)
+                        and node.target.id == "IN_DISTRIBUTION_SCENARIOS")
+    captures = index.get("captures")
+    if not isinstance(captures, list) or not 1 <= len(captures) <= 24:
+        raise ValueError("Select up to 24 independently qualified SWG demonstrations")
+
+    base = index_path.rsplit("/", 1)[0]
+    task_ids = []
+    for capture in captures:
+        path = capture.get("manifest")
+        if not isinstance(path, str) or not re.fullmatch(re.escape(base) + r"/[A-Za-z0-9][A-Za-z0-9_-]*/manifest\.json", path):
+            raise ValueError("SWG demonstration manifests belong beside their local qualification index")
+        manifest = evidence.json(WORKSPACE, path)
+        metadata = manifest["metadata"]
+        scenario = metadata["task_descriptor"]["scenario_id"]
+        split = swg_manifest_split(manifest)
+        if (split != "train" or scenario not in distribution.get(manifest["family"], [])
+                or not 0 <= manifest["seed"] < 80 or manifest["difficulty"] not in (1, 2, 3)
+                or metadata.get("task_id") != f"swg.train.{manifest['family']}.{scenario}.d{manifest['difficulty']}.s{manifest['seed']}"):
+            raise ValueError("SWG demonstrations require a native training assignment")
+        env = environment(WORKSPACE, "v1", scenario)
+        visible = capture.get("visibleSha256")
+        if (capture.get("nativeReferencePassed") is not True or env["family"] != manifest["family"]
+                or capture.get("manifestSha256") != evidence.files[(WORKSPACE, path)]
+                or capture.get("taskId") != metadata["task_id"]
+                or not capture.get("evaluatorVersion")
+                or capture["evaluatorVersion"] != metadata.get("release_provenance", {}).get("evaluator_version")
+                or not isinstance(visible, dict) or not 1 <= len(visible) <= 16):
+            raise ValueError("SWG demonstration does not match its native qualification receipt")
+        previews = swg_visible_previews(evidence, path, manifest, visible)
+        identifier = "workspace-demo-" + key(manifest["env_id"])
+        evidence.sample(WORKSPACE, identifier, path, env, f"{env['title']} · qualified demonstration",
+                        manifest["instruction"], f"{len(previews)} initial files captured after native reference validation.",
+                        seed=manifest["seed"], difficulty=str(manifest["difficulty"]), split=split, qa="pass", previews=previews)
+        task_ids.append(identifier)
+
+    evidence.dataset(WORKSPACE, "local-swg-demonstrations", index_path, "Qualified workspace demonstrations",
+                     f"{len(task_ids)} source-bound training workspaces with visible files.",
+                     "Native reference checks passed. This set documents initial workspaces.", task_ids, "README.md", "Local demonstration index")
 
 
 def swg_smoke(evidence, context):
@@ -654,6 +727,7 @@ def main():
     reward(evidence)
     workspace(evidence, config["prime_export"])
     swg_captured_workspaces(evidence, config.get("workspace_manifests", []))
+    swg_demonstrations(evidence, config.get("workspace_demonstrations"))
     payload = dict(schemaVersion="1.0", collection="local-research", records=list(evidence.records.values()),
                    origins=evidence.origins, datasetMembers=evidence.dataset_members, traceBundles=evidence.write_trace_bundles())
     raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()

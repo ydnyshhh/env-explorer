@@ -44,6 +44,8 @@ The final-state inspector shows the expected submission and a confirmed disposit
 
 These runs used local Chromium and loopback infrastructure. The branch workflow is wired to run the same new specs. Production hosting and OAuth were outside these runs.
 
+On the pushed feature revision `3edcec4cc27873683915d24e53481f40235108ba`, the full GitHub reviewer workflow passed both the browser and disposable authenticated integration jobs using synthetic fixtures. [GitHub reviewer verification](https://github.com/ydnyshhh/env-explorer/actions/runs/46596091363)
+
 A separate Chromium smoke check opened the running loopback matrix and an existing local SWG task. The initial-state inspector showed all three expected visible workspace files. The check captured no real evidence in screenshots or test artifacts.
 
 Local screenshots are under `.local/qa/capability-anatomy/screenshots/`. The set covers the desktop matrix, dark mobile scrolling, selected evidence, technical characteristics, an approved synthetic workspace, a summary-only run, a missing final artifact and dark mobile anatomy. The screenshot folder is ignored by Git.
@@ -64,3 +66,13 @@ The cold-index ranges overlap at both widths. The warm capability navigation tra
 ## Release boundaries
 
 Real reviewer evidence requires the existing source and exact-digest approval workflow. The offline held-out and workspace-file checks apply only to the data in the current source, and the hosted record and Storage policies still decide access. The production OAuth callback and Pages origin remain subject to their existing release verification. [Reviewer guide](reviewer-guide.md) · [Operator runbook](operator-runbook.md)
+
+## Review follow-up
+
+- Task Anatomy reads explicit native submission outcomes for SWG and RewardHack. Explicit dispositions and termination records take precedence. Scores and grade validity remain separate.
+- The local demonstration dataset contains 12 SWG training workspaces, three per family, and 73 original initial files. Native reference validation ran on scratch copies. The ignored local receipt binds the selected input bytes and manifests to the pinned generator and split policy.
+- The capability inventory now contains 57 claims and 47 technical characteristics across 81 pinned source anchors. The additions cover six family claims and four technical characteristics with exact environment matches.
+- All 1,678 local M17 action receipts were compared with their exact ledger digests and source rows. Each receipt identifies its checkout, assignment, tick and line separately from the run summary's assignment ledger.
+- Run-owned before-and-after files still require separate approval. Task Anatomy continues to show the recorded submission status and availability of final contents separately.
+
+The follow-up passed 31 frontend tests, 73 Python tests, five static audit tests, 38 public and offline Chromium tests, and four authenticated Chromium tests. The authenticated loopback release verified all 101 synthetic records and both objects. Both static audits reported zero violations. The builds reported 220 kB of first-load JavaScript for both feature routes. The live loopback smoke check opened one visible workspace per family, an explicit submitted run and a matched M17 action receipt.

@@ -110,3 +110,18 @@ test("recorded submission and grade meanings remain independent from trace cover
  assert.equal(gradeLabel(null),"No grade reported");
  assert.equal(gradeLabel(false),"Invalid");
 });
+
+test("submission uses the recorded disposition and recognized source outcomes",()=>{
+ const nativeSubmission={...run,sourceStatus:"submitted",termination:null,validGrade:null,completeness:"unavailable"} as const;
+ assert.equal(recordedSubmission(nativeSubmission),"Submitted");
+ assert.equal(recordedSubmission({...nativeSubmission,project:"rewardhack-gym"}),"Submitted");
+ assert.equal(recordedSubmission({...nativeSubmission,finalDisposition:"unsubmitted",termination:"submitted"}),"Unsubmitted");
+ assert.equal(recordedSubmission({...nativeSubmission,termination:"stopped"}),"Unsubmitted");
+ assert.equal(recordedSubmission({...run,project:"policy-shift",sourceStatus:"score_valid",termination:"agent_stopped"}),"Unsubmitted");
+ assert.equal(recordedSubmission({...run,project:"policy-shift",sourceStatus:"score_valid",termination:"submitted"}),"Submitted");
+ const unknown="No submission confirmed by this run record";
+ const completion={...run,taskSuccess:true,metrics:[{group:"Outcome",label:"Reward",value:1,unit:"fraction",numerator:null,denominator:null}]};
+ assert.equal(recordedSubmission({...completion,sourceStatus:"completed",termination:"has_final_env_response"}),unknown);
+ assert.equal(recordedSubmission({...completion,project:"policy-shift",sourceStatus:"score_valid",termination:null}),unknown);
+ assert.equal(recordedSubmission({...completion,project:"policy-shift",sourceStatus:"reference_replayed",termination:null}),unknown);
+});

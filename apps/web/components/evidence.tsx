@@ -272,6 +272,13 @@ function Timeline({run}:{run:RecordMap["run"]}){
    {results.length===1?"View recorded result":"View result "+result.sequence}
   </button>)}</div>}
   {policy&&payload}
+  {record?.actionOrigin&&<details className="trace-payload panel-body">
+   <summary>Action source receipt</summary>
+   <Facts items={[["Action ledger",<code key="ledger">{record.actionOrigin.path}</code>],
+    ["Source line",record.actionOrigin.line],["Assignment",<code key="assignment">{record.actionOrigin.assignmentId}</code>],
+    ["Source tick",record.actionOrigin.tick],["Ledger SHA-256",<code key="digest">{record.actionOrigin.sha256}</code>],
+    ["Source checkout",<code key="checkout">{record.actionOrigin.checkout}</code>]]}/>
+  </details>}
  {trace.error?<div className="notice problem" role="alert"><p>{trace.error} Event summaries are still available.</p><button className="button" type="button" onClick={trace.retry}>Retry event details</button></div>:trace.present&&!trace.value?<Loading/>:null}
  </>}</div></div>:<Empty title="No events available"/>}
  {!policy&&payload}

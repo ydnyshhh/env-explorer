@@ -113,6 +113,25 @@ test("exact scenario deep links retain version context and ignore a mismatched e
  await expect(profile).toHaveCount(0);
 });
 
+test("shows distinct verifier and scoring evidence for selected workspace families",async({page})=>{
+ const workspace="synthetic-workspace-gym";
+ const tabular=workspace+":v1:monthly_segment_report";
+ await page.goto(route+"?project="+workspace+"&capability=independent_verification&env="+encodeURIComponent(tabular));
+ const evidence=page.getByRole("region",{name:"Independent verification · Synthetic Workspace Gym"});
+ await expect(evidence.getByLabel("Evidence scope")).toHaveValue(tabular);
+ await expect(evidence.getByText(/parses the generated report/)).toBeVisible();
+ await evidence.getByText("Technical details for this environment",{exact:true}).click();
+ await expect(evidence.getByText(/partial credit for matching expected rows/)).toBeVisible();
+
+ const pipeline=workspace+":v1:sales_csv_pipeline";
+ await evidence.getByLabel("Evidence scope").selectOption(pipeline);
+ await expect(page).toHaveURL(/env=synthetic-workspace-gym%3Av1%3Asales_csv_pipeline/);
+ await expect(evidence.getByText(/reruns the pipeline to compare output bytes/)).toBeVisible();
+ await expect(evidence.getByText(/requires deterministic rerun bytes/)).toBeVisible();
+ await expect(evidence.getByRole("link",{name:/evaluators\/pipeline\.py/}).first()).toHaveAttribute("href",/#L232-L251$/);
+ await expect(evidence.getByText(/parses the generated report/)).toHaveCount(0);
+});
+
 for(const [width,colorScheme] of [[390,"dark"],[640,"dark"],[768,"light"],[1280,"light"],[1440,"dark"]] as const){
  test("keeps classifications keyboard accessible at "+width+"px in "+colorScheme,async({page},testInfo)=>{
   await page.setViewportSize({width,height:850});

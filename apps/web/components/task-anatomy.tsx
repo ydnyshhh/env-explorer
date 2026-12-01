@@ -174,7 +174,7 @@ function Disposition({run}:{run:Run}){
 function FinalState({run}:{run?:Run}){
  return <div className={styles.section}>
   {run?<><div className={styles.sectionHeader}><h3>Submission for {run.title}</h3><Badge>Recorded evidence</Badge></div>
-   <Facts items={[["Recorded submission",recordedSubmission(run)],["Termination",run.termination],["Final disposition",run.finalDisposition]]}/></>:<p className="meta">Select a linked run to check its recorded submission status.</p>}
+   <Facts items={[["Recorded submission",recordedSubmission(run)],["Source status",run.sourceStatus],["Termination",run.termination],["Final disposition",run.finalDisposition]]}/></>:<p className="meta">Select a linked run to check its recorded submission status.</p>}
   <div className={styles.sectionHeader}><Badge>Not available</Badge><p>Final artifact contents not available in this projection.</p></div>
  </div>;
 }
