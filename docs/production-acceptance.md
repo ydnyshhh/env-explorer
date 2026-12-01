@@ -1,0 +1,81 @@
+# Production acceptance
+
+**Status: offline integration complete. External staging and production are blocked on owner action.** Accepted code and actual deployed revisions are separate. No production reviewer URL has been verified.
+
+| Release item | Observed state |
+| --- | --- |
+| Exact locally tested code | `52ceb4ce8e48dfa329b76f5ddfc1e468a737a9d1` on `codex/production-integration` |
+| Source and PR | Current `origin/main` and `22c1c48` are in the branch history. Local quality, kit and reproduction work is integrated. The branch is local and a production PR requires authorization. [Inventory](production-release-inventory.md) |
+| GitHub CI | Run `46607358032` passed at `22c1c48`, and the full reviewer workflow `46596091363` passed at `3edcec4`. The new candidate has no remote run. [Standard run](https://github.com/ydnyshhh/env-explorer/actions/runs/46607358032) · [Reviewer run](https://github.com/ydnyshhh/env-explorer/actions/runs/46596091363) |
+| Staging origin and provider targets | No owner-approved Pages origin or Supabase ref supplied. Dashboard sign-in is required. |
+| Production origin and reviewer URL | Pending approved target, deploy, OAuth, exact publication and ordinary-reviewer acceptance. |
+| Migration history | All six versions applied in order on a fresh disposable Supabase project. The schema and privilege probe passed there. Remote migration history awaits the exact staging target. [Schema probe](../supabase/tests/deployment_schema.sql) |
+| Published research | No cloud publication performed. Four public catalog candidates and a withheld real shortlist were prepared offline. |
+| Actual quotas | Cloud database, Storage, cached and uncached egress and Free project slots are unmeasured. The public provider allowances are documented in the runbook. |
+
+## Local verification
+
+The checks used Node `22.23.5`, pnpm `10.30.3`, locked Python `3.12.11` and Supabase CLI `3.4.0`. Node and pnpm came from the workspace’s pinned tooling because the managed Corepack shim uses a shared system path.
+
+| Check | Results and executed commands |
+| --- | --- |
+| Dependencies, lint, types and unit tests | Frozen pnpm install, `pnpm lint` and `pnpm typecheck` passed. `pnpm test` passed 42. `node --test scripts/audit-static.test.mjs scripts/build-config.test.mjs scripts/smoke-hosted.test.mjs` passed 12. |
+| Python | `uv sync --project ingest --locked --python 3.12` and `uv run --project ingest --locked --python 3.12 pytest -q` passed. 101 tests. |
+| Source pins | The capability, quality and reproduction validators ran with `--check-pinned-sources`. The four public catalog extracts validated at their reviewed pins. |
+| Exports and byte audits | `pnpm build:local` passed with 126 files and 5,524,791 bytes. `pnpm build` with inert HTTPS placeholder configuration passed with 125 files and 5,461,004 bytes. `pnpm --filter explorer-web build:integration` passed with 125 files and 5,461,011 bytes. All three exact output audits passed. The largest file in each was 2,469,664 bytes. Inventories were written outside the deployable directories. |
+| Dependency advisories | `pnpm audit --prod --audit-level=high` passed with seven low and 18 moderate advisories. No high or critical advisories were reported. |
+| Disposable access and readback | The SQL schema probe, `node --test supabase/tests/access.test.mjs`, CLI roundtrip, trace SQL, study parity, review-release, research-query and collection-revision checks passed. |
+| Synthetic release and retry | Against the disposable `127.0.0.1` API, the CLI published the synthetic test batch once, verified 108 records and nine objects, retried with `reused: true`, and verified the same counts and bytes again. |
+| Browser | `pnpm test:browser --workers 1` passed all 46 public and approved-offline checks, with one hosted-only skip. The unchanged 390 px capability matrix case passed after an initial timeout in the two-worker run. The separate authenticated run passed five checks, with two offline-only skips. `explorer-ingest verify-kit` confirmed the seven-file browser ZIP against the fixture digest. |
+
+The unapproved cloud staging candidate is independently materialized from the same synthetic generator. Its batch digest is `e90536b4951ae60cd6af08dcd92ae0f7b7fe827e7e97e4f6b7b9a1c695968ef5`. The nine objects total 16,249 bytes. The estimated incremental database size is 351,339 bytes. The kit index digest is `92ba80f4da947c3f83fe86eae2215db66987021199c48c049670aaa6dcd139d5` for seven content files and 3,864 uncompressed content bytes. The offline staging candidate has no approval receipt. The reviewed digest, intended staging project and measured quotas must appear in the owner’s approval.
+
+## Real release preparation
+
+| Catalog candidate | Records | Manifest SHA-256 |
+| --- | ---: | --- |
+| PolicyShift | 27 | `3851f631e876d86a164889b194962a30f0e5da34c20f6f15ba6036c979071231` |
+| RewardHack-Gym | 26 | `c52906a9fad1a233aa86974664bfba90cdff6fc94ce8b43c58c6fc4314f39a2b` |
+| Synthetic Workspace Gym | 22 | `2f1e7bdb2dcefd06145c195a7f2665c86b6ed5a3b3d2fe9c5ba7c5d0f8fc4062` |
+| OffSecGym | 12 | `562995019768efb7ff00d7bb704492b28fdf5487ad9192ec6d783d7da201735b` |
+
+The four unapproved public exports contain 87 metadata records, including 56 environment definitions, 14 studies, six dataset profiles, seven graphs and four projects. They contain zero Storage objects. The sum of offline DB estimates is 296,226 bytes. The offline dependency audit matched all 74 public rows used by reviewer preparation. The local inventory found 453 tasks, 653 run summaries, 8,422 event projections and 386 local trace bundles. These totals describe the local snapshot.
+
+The owner-only shortlist includes 20 SWG tasks, 12 RewardHack-Gym enterprise tasks, 22 run summaries, three datasets, one local study and 51 individually proposed SWG text previews. All selections are withheld until review. Existing PolicyShift M17 source gates and OffSecGym’s descriptive scope apply. The full-coverage dry run reported 148 source-release blocks, 24 source-QA blocks and 944 withheld identities. The compact dry run reported 58 withheld identities. Both exported zero records, generated no manifest digest and issued no approval. Local trace envelopes still require an exact owner-reviewed event and field selection in the approved trace format. Real QA reports and kits require their own authorized members and bytes.
+
+## PR01–PR25
+
+| ID | Status | Evidence or required next action |
+| --- | --- | --- |
+| PR01 | Passed locally | Remote history rechecked. The clean integration code revision includes capability, anatomy, quality, kits and reproduction. [Baseline inventory](production-release-inventory.md) |
+| PR02 | Blocked on authorized push | Locked standard checks ran locally. Run GitHub standard CI on the approved candidate and final `main` revision. |
+| PR03 | Passed locally | Full disposable release workflow equivalent, including the new browser features and exact readback. Run IDs await the authorized GitHub handoff. |
+| PR04 | Partial | Candidate exports audited with placeholder and disposable public configuration. Audit the exact provider build with its approved public settings before activation. |
+| PR05 | Partial | Public Free allowances verified. Owner must verify the actual plan, slots, region and usage in the intended accounts. |
+| PR06 | Blocked on staging target | Applied six migrations to the disposable project. Link to the exact authorized staging ref, run list and dry-run, then obtain approval to apply. |
+| PR07 | Partial | Private bucket, RLS, reviewer reads and admin-only operations passed on loopback. Repeat the structural probe and ordinary-role tests on staging. |
+| PR08 | Blocked on staging deploy | Record stable HTTPS origin, exact revision and deployment ID after approval. |
+| PR09 | Blocked on staging OAuth | Configure GitHub and Supabase callbacks for that origin. Verify with the owner-controlled GitHub identity and exact deep-link return. |
+| PR10 | Partial | Anonymous and unassigned users were denied in local tests. Repeat with actual hosted REST, Storage and UI. |
+| PR11 | Partial | Disposable reviewer completed the walkthrough. Repeat with the scoped staging grant and an ordinary account. |
+| PR12 | Partial | 108 synthetic records and nine objects verified across an exact loopback retry. Perform the authorized staging publish, retry and readback. |
+| PR13 | Partial | Disposable browser tests cover record and membership revocation and active evidence clearing. Repeat on authorized external staging test material. |
+| PR14 | Blocked on evidence decisions | Source receipts and a withheld selection draft exist. Owner must decide exact fields, artifacts and redistribution. |
+| PR15 | Partial | Four catalog exports validate at the published pins, and the local hosted build excludes the catalog fallback. Verify live counts and pinned links after approved public batches. |
+| PR16 | Partial | Offline shortlist and current gate checks document the omissions. Re-run validation with the exact owner-reviewed selection before producing any real digest. |
+| PR17 | Blocked on exact authorization | Owner approval of production target and each reviewed digest is required. |
+| PR18 | Blocked on production activation | Await staging pass, approved `main` revision, separate production target and OAuth/build configuration. |
+| PR19 | Blocked on publication | Record successful verification of each approved production batch and every object after publication. |
+| PR20 | Blocked on real reviewer | Verify actual task, anatomy, run and QA evidence through an authorized ordinary production reviewer session. |
+| PR21 | Blocked on approved production evidence | Verify exact downloaded bytes and any approved production kit from that session, including denial of withheld content. |
+| PR22 | Passed locally | Exact source validators and browser checks cover public reproduction guides. One benign SWG guide has a recorded local execution receipt. [Reproduction guide inventory](reproduction-guides.md) |
+| PR23 | Partial | Desktop, mobile, keyboard, sign-out and disconnect tests ran locally. Repeat on the actual hosted origin with the owner-controlled account. |
+| PR24 | Partial | Hosted candidate emits baseline headers and report-only CSP. The smoke runner inspects actual Pages responses once the origin is available. |
+| PR25 | Partial | Backup, pause, rollback and handoff are documented. Actual provider usage, revision, deployment receipts and stable reviewer URL await authorization and live checks. |
+
+## Approvals in order
+
+1. Confirm the intended Free Supabase staging ref and region, the Cloudflare account or Pages project, and two owner-controlled GitHub test identities. Sign in using the provider UI and the official CLI. Keep credentials in the provider or the dedicated admin shell.
+2. Authorize the exact local candidate branch push and PR, and the staging project/configuration, migrations, synthetic batch, reviewer grant and revocation on the named resources. The integration uses a separate local worktree. It preserves the source checkout and its local evidence.
+3. After staging passes, review the ignored shortlist, independently clear the chosen fields and artifacts, and approve each exact manifest for the exact production project. Authorize merger and deploy activation separately where required.
+4. Verify real readback and the production journey with the ordinary owner-controlled reviewer before sharing the stable URL. [Production runbook](production-deployment.md) · [Reviewer guide](reviewer-guide.md)

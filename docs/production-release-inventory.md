@@ -19,7 +19,7 @@ The build and workflow pins are Node `22.23.5`, pnpm `10.30.3`, Supabase CLI `3.
 
 ## Database migrations
 
-The ordered SHA-256 values below were measured from the Windows integration input files. The disposable migration history uses these six versions. The production integration adds a read-only structural and grant probe. [Schema probe](../supabase/tests/deployment_schema.sql)
+The ordered SHA-256 values below use the canonical Git blob bytes. Windows checkouts with CRLF conversion have different file byte digests. The disposable migration history uses these six versions. The production integration adds a read-only structural and grant probe. [Schema probe](../supabase/tests/deployment_schema.sql)
 
 | Migration | SHA-256 |
 | --- | --- |
