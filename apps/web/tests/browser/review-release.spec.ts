@@ -22,7 +22,8 @@ test("opens a prepared synthetic dataset and its source receipt",async({page,bas
  await expect(page.getByText("2 offline subset rows")).toBeVisible();
  await expect(page.getByText("Four synthetic tasks.",{exact:true})).toBeVisible();
  await expect(page.getByRole("heading",{name:"Source evidence receipt"})).toBeVisible();
- await expect(page.getByText("toy-snapshot-a",{exact:true})).toBeVisible();
+ const receipt=page.locator("section.panel").filter({has:page.getByRole("heading",{name:"Source evidence receipt"})});
+ await expect(receipt.getByText("toy-snapshot-a",{exact:true})).toBeVisible();
  await expect(page.locator("body")).not.toContainText("local-capture");
  if(process.env.EXPLORER_TEST_REVIEW_SCREENSHOTS){
   await page.screenshot({path:testInfo.outputPath("after-fixture-load.png"),fullPage:true,animations:"disabled"});

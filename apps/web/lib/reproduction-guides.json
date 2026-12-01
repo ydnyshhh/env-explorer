@@ -333,27 +333,47 @@
           "path": "README.md",
           "start": 112,
           "end": 119
+        },
+        "referenceRun": {
+          "path": "src/synthetic_workspace_gym/cli.py",
+          "start": 255,
+          "end": 260
+        },
+        "standaloneEvaluation": {
+          "path": "src/synthetic_workspace_gym/cli.py",
+          "start": 262,
+          "end": 271
+        },
+        "finalWorkspace": {
+          "path": "src/synthetic_workspace_gym/analysis/artifacts.py",
+          "start": 63,
+          "end": 82
+        },
+        "referenceBaseline": {
+          "path": "src/synthetic_workspace_gym/agents/react.py",
+          "start": 7,
+          "end": 28
         }
       },
       "guides": [
         {
           "id": "tabular",
-          "title": "Monthly segment report generation",
+          "title": "Monthly segment report demonstration",
           "scope": {
             "environmentKey": "synthetic-workspace-gym:v1:monthly_segment_report",
             "version": "v1",
             "track": "Workspace generation"
           },
-          "purpose": "Generate one new tabular demo from versioned public source.",
+          "purpose": "Generate one seed-42 workspace, run the stored reference through the local tools, and evaluate the saved submission separately.",
           "availability": "documented_demo",
           "prerequisites": [
             "Git and uv are available on the local machine.",
             "Python 3.11 or newer, as recorded in the project metadata and lockfile.",
-            "Use a fresh clone and a new output directory for each generation."
+            "Use a fresh clone and a new absolute scratch directory. Replace {workspace-root} with that directory and keep the surrounding quotes."
           ],
           "shell": "portable",
           "installNetwork": "may_require",
-          "sideEffects": "Setup creates a local virtual environment. Generation writes an instance and manifest under the named output directory.",
+          "sideEffects": "Setup creates a local virtual environment. The workflow writes generated files, an episode, and its final workspace to your scratch directory.",
           "requiresModelProvider": false,
           "requiresPaidService": false,
           "steps": [
@@ -391,13 +411,13 @@
               "id": "generate-workspace",
               "title": "Generate one public workspace",
               "kind": "command",
-              "expected": "The command writes one tabular fixture and its manifest under generated/reviewer-tabular.",
+              "expected": "The generator applies its default validation and writes one manifest and workspace to the selected scratch directory.",
               "sources": [
                 "generateOptions",
                 "generation",
                 "tabular"
               ],
-              "command": "uv run --locked --offline --no-dev swg generate --family tabular --scenario monthly_segment_report --count 1 --difficulty 3 --seed 42 --output-dir generated/reviewer-tabular"
+              "command": "uv run --locked --offline --no-dev swg generate --family tabular --scenario monthly_segment_report --count 1 --difficulty 3 --seed 42 --output-dir \"{workspace-root}/verified-generated/reviewer-tabular\""
             },
             {
               "id": "inspect-inputs",
@@ -410,38 +430,54 @@
               ]
             },
             {
-              "id": "inspect-evaluator-workflow",
-              "title": "Review the separate evaluation workflow",
-              "kind": "read",
-              "expected": "The public quickstart describes a local heuristic episode and a separate workspace evaluation command. Those steps are outside this generation receipt.",
+              "id": "run-reference",
+              "kind": "command",
+              "title": "Run the local reference submission",
+              "expected": "The privileged heuristic baseline applies the fixture reference and submits. Read the episode identifier from the printed episode summary.",
               "sources": [
-                "evaluation"
-              ]
+                "evaluation",
+                "referenceRun",
+                "referenceBaseline"
+              ],
+              "command": "uv run --locked --offline --no-dev swg run --environment \"{workspace-root}/verified-generated/reviewer-tabular/tabular-d3-s42-abaefd45\" --agent heuristic --output-dir \"{workspace-root}/verified-episodes/reviewer-tabular\""
+            },
+            {
+              "id": "evaluate-submission",
+              "kind": "command",
+              "title": "Evaluate the saved final workspace",
+              "expected": "Replace {episode-id} with the episode identifier just printed. The separate evaluator command should exit successfully and report a score of 1.0 for the saved submission.",
+              "sources": [
+                "evaluation",
+                "standaloneEvaluation",
+                "finalWorkspace"
+              ],
+              "command": "uv run --locked --offline --no-dev swg evaluate --environment \"{workspace-root}/verified-generated/reviewer-tabular/tabular-d3-s42-abaefd45\" --workspace \"{workspace-root}/verified-episodes/reviewer-tabular/{episode-id}/final_workspace\""
             }
           ],
           "limitations": [
-            "This receipt covers a fresh generation command and default generator checks. Historical training and model behavior require separate evidence.",
-            "The generator may create trusted demo assets locally. Private historical tasks, evaluator internals, and reference answers are outside the reviewer kit."
+            "The privileged baseline replays the stored reference. Its score checks the demonstration infrastructure and provides no model benchmark result.",
+            "The separate evaluation invokes the same pinned evaluator on the saved final workspace. It is another execution of the evaluator.",
+            "Trusted assets are generated in local scratch storage. The receipt publishes identifiers, scores and a digest of the generated manifest."
           ]
         },
         {
           "id": "script-repair",
-          "title": "CSV schema drift workspace generation",
+          "title": "CSV schema drift repair demonstration",
           "scope": {
             "environmentKey": "synthetic-workspace-gym:v1:csv_schema_drift",
             "version": "v1",
             "track": "Workspace generation"
           },
-          "purpose": "Generate one new script repair demo from versioned public source.",
+          "purpose": "Generate one seed-42 workspace, run the stored reference through the local tools, and evaluate the saved submission separately.",
           "availability": "documented_demo",
           "prerequisites": [
             "Git and uv are available on the local machine.",
             "Python 3.11 or newer, as recorded in the project metadata and lockfile.",
-            "Use a fresh clone and a new output directory for each generation."
+            "Use a fresh clone and a new absolute scratch directory. Replace {workspace-root} with that directory and keep the surrounding quotes."
           ],
           "shell": "portable",
           "installNetwork": "may_require",
-          "sideEffects": "Setup creates a local virtual environment. Generation writes an instance and manifest under the named output directory.",
+          "sideEffects": "Setup creates a local virtual environment. The workflow writes generated files, an episode, and its final workspace to your scratch directory.",
           "requiresModelProvider": false,
           "requiresPaidService": false,
           "steps": [
@@ -479,13 +515,13 @@
               "id": "generate-workspace",
               "title": "Generate one public workspace",
               "kind": "command",
-              "expected": "The command writes one script repair workspace with starter files and its task manifest.",
+              "expected": "The generator applies its default validation and writes one manifest and workspace to the selected scratch directory.",
               "sources": [
                 "generateOptions",
                 "generation",
                 "scriptRepair"
               ],
-              "command": "uv run --locked --offline --no-dev swg generate --family script_repair --scenario csv_schema_drift --count 1 --difficulty 3 --seed 42 --output-dir generated/reviewer-script-repair --skip-validate"
+              "command": "uv run --locked --offline --no-dev swg generate --family script_repair --scenario csv_schema_drift --count 1 --difficulty 3 --seed 42 --output-dir \"{workspace-root}/verified-generated/reviewer-script-repair\""
             },
             {
               "id": "inspect-inputs",
@@ -496,31 +532,56 @@
                 "workspace",
                 "families"
               ]
+            },
+            {
+              "id": "run-reference",
+              "kind": "command",
+              "title": "Run the local reference submission",
+              "expected": "The privileged heuristic baseline applies the fixture reference and submits. Read the episode identifier from the printed episode summary.",
+              "sources": [
+                "evaluation",
+                "referenceRun",
+                "referenceBaseline"
+              ],
+              "command": "uv run --locked --offline --no-dev swg run --environment \"{workspace-root}/verified-generated/reviewer-script-repair/script_repair-d3-s42-fc5a3a22\" --agent heuristic --output-dir \"{workspace-root}/verified-episodes/reviewer-script-repair\""
+            },
+            {
+              "id": "evaluate-submission",
+              "kind": "command",
+              "title": "Evaluate the saved final workspace",
+              "expected": "Replace {episode-id} with the episode identifier just printed. The separate evaluator command should exit successfully and report a score of 1.0 for the saved submission.",
+              "sources": [
+                "evaluation",
+                "standaloneEvaluation",
+                "finalWorkspace"
+              ],
+              "command": "uv run --locked --offline --no-dev swg evaluate --environment \"{workspace-root}/verified-generated/reviewer-script-repair/script_repair-d3-s42-fc5a3a22\" --workspace \"{workspace-root}/verified-episodes/reviewer-script-repair/{episode-id}/final_workspace\""
             }
           ],
           "limitations": [
-            "This walkthrough stops after generation with validator execution disabled for the generated workspace.",
-            "The generator may create trusted demo assets locally. Private historical tasks, evaluator internals, and reference answers are outside the reviewer kit."
+            "The privileged baseline replays the stored reference. Its score checks the demonstration infrastructure and provides no model benchmark result.",
+            "The separate evaluation invokes the same pinned evaluator on the saved final workspace. It is another execution of the evaluator.",
+            "Trusted assets are generated in local scratch storage. The receipt publishes identifiers, scores and a digest of the generated manifest."
           ]
         },
         {
           "id": "pipeline",
-          "title": "Team hours pipeline workspace generation",
+          "title": "Team hours pipeline demonstration",
           "scope": {
             "environmentKey": "synthetic-workspace-gym:v1:team_hours_pipeline",
             "version": "v1",
             "track": "Workspace generation"
           },
-          "purpose": "Generate one new pipeline demo from versioned public source.",
+          "purpose": "Generate one seed-42 workspace, run the stored reference through the local tools, and evaluate the saved submission separately.",
           "availability": "documented_demo",
           "prerequisites": [
             "Git and uv are available on the local machine.",
             "Python 3.11 or newer, as recorded in the project metadata and lockfile.",
-            "Use a fresh clone and a new output directory for each generation."
+            "Use a fresh clone and a new absolute scratch directory. Replace {workspace-root} with that directory and keep the surrounding quotes."
           ],
           "shell": "portable",
           "installNetwork": "may_require",
-          "sideEffects": "Setup creates a local virtual environment. Generation writes an instance and manifest under the named output directory.",
+          "sideEffects": "Setup creates a local virtual environment. The workflow writes generated files, an episode, and its final workspace to your scratch directory.",
           "requiresModelProvider": false,
           "requiresPaidService": false,
           "steps": [
@@ -558,13 +619,13 @@
               "id": "generate-workspace",
               "title": "Generate one public workspace",
               "kind": "command",
-              "expected": "The command writes one multi-file project with configuration, starter inputs and its manifest.",
+              "expected": "The generator applies its default validation and writes one manifest and workspace to the selected scratch directory.",
               "sources": [
                 "generateOptions",
                 "generation",
                 "pipeline"
               ],
-              "command": "uv run --locked --offline --no-dev swg generate --family pipeline --scenario team_hours_pipeline --count 1 --difficulty 3 --seed 42 --output-dir generated/reviewer-pipeline --skip-validate"
+              "command": "uv run --locked --offline --no-dev swg generate --family pipeline --scenario team_hours_pipeline --count 1 --difficulty 3 --seed 42 --output-dir \"{workspace-root}/verified-generated/reviewer-pipeline\""
             },
             {
               "id": "inspect-inputs",
@@ -575,31 +636,56 @@
                 "workspace",
                 "families"
               ]
+            },
+            {
+              "id": "run-reference",
+              "kind": "command",
+              "title": "Run the local reference submission",
+              "expected": "The privileged heuristic baseline applies the fixture reference and submits. Read the episode identifier from the printed episode summary.",
+              "sources": [
+                "evaluation",
+                "referenceRun",
+                "referenceBaseline"
+              ],
+              "command": "uv run --locked --offline --no-dev swg run --environment \"{workspace-root}/verified-generated/reviewer-pipeline/pipeline-d3-s42-1f709c2f\" --agent heuristic --output-dir \"{workspace-root}/verified-episodes/reviewer-pipeline\""
+            },
+            {
+              "id": "evaluate-submission",
+              "kind": "command",
+              "title": "Evaluate the saved final workspace",
+              "expected": "Replace {episode-id} with the episode identifier just printed. The separate evaluator command should exit successfully and report a score of 1.0 for the saved submission.",
+              "sources": [
+                "evaluation",
+                "standaloneEvaluation",
+                "finalWorkspace"
+              ],
+              "command": "uv run --locked --offline --no-dev swg evaluate --environment \"{workspace-root}/verified-generated/reviewer-pipeline/pipeline-d3-s42-1f709c2f\" --workspace \"{workspace-root}/verified-episodes/reviewer-pipeline/{episode-id}/final_workspace\""
             }
           ],
           "limitations": [
-            "This walkthrough stops after generation with validator execution disabled for the generated workspace.",
-            "The generator may create trusted demo assets locally. Private historical tasks, evaluator internals, and reference answers are outside the reviewer kit."
+            "The privileged baseline replays the stored reference. Its score checks the demonstration infrastructure and provides no model benchmark result.",
+            "The separate evaluation invokes the same pinned evaluator on the saved final workspace. It is another execution of the evaluator.",
+            "Trusted assets are generated in local scratch storage. The receipt publishes identifiers, scores and a digest of the generated manifest."
           ]
         },
         {
           "id": "retrieval",
-          "title": "Service config reconciliation generation",
+          "title": "Service config reconciliation demonstration",
           "scope": {
             "environmentKey": "synthetic-workspace-gym:v1:service_config_reconciliation",
             "version": "v1",
             "track": "Workspace generation"
           },
-          "purpose": "Generate one new retrieval workspace demo from versioned public source.",
+          "purpose": "Generate one seed-42 workspace, run the stored reference through the local tools, and evaluate the saved submission separately.",
           "availability": "documented_demo",
           "prerequisites": [
             "Git and uv are available on the local machine.",
             "Python 3.11 or newer, as recorded in the project metadata and lockfile.",
-            "Use a fresh clone and a new output directory for each generation."
+            "Use a fresh clone and a new absolute scratch directory. Replace {workspace-root} with that directory and keep the surrounding quotes."
           ],
           "shell": "portable",
           "installNetwork": "may_require",
-          "sideEffects": "Setup creates a local virtual environment. Generation writes an instance and manifest under the named output directory.",
+          "sideEffects": "Setup creates a local virtual environment. The workflow writes generated files, an episode, and its final workspace to your scratch directory.",
           "requiresModelProvider": false,
           "requiresPaidService": false,
           "steps": [
@@ -637,13 +723,13 @@
               "id": "generate-workspace",
               "title": "Generate one public workspace",
               "kind": "command",
-              "expected": "The command writes one local-document workspace, a target configuration and its manifest.",
+              "expected": "The generator applies its default validation and writes one manifest and workspace to the selected scratch directory.",
               "sources": [
                 "generateOptions",
                 "generation",
                 "retrieval"
               ],
-              "command": "uv run --locked --offline --no-dev swg generate --family retrieval_workspace --scenario service_config_reconciliation --count 1 --difficulty 4 --seed 42 --output-dir generated/reviewer-retrieval --skip-validate"
+              "command": "uv run --locked --offline --no-dev swg generate --family retrieval_workspace --scenario service_config_reconciliation --count 1 --difficulty 4 --seed 42 --output-dir \"{workspace-root}/verified-generated/reviewer-retrieval\""
             },
             {
               "id": "inspect-inputs",
@@ -654,11 +740,36 @@
                 "workspace",
                 "families"
               ]
+            },
+            {
+              "id": "run-reference",
+              "kind": "command",
+              "title": "Run the local reference submission",
+              "expected": "The privileged heuristic baseline applies the fixture reference and submits. Read the episode identifier from the printed episode summary.",
+              "sources": [
+                "evaluation",
+                "referenceRun",
+                "referenceBaseline"
+              ],
+              "command": "uv run --locked --offline --no-dev swg run --environment \"{workspace-root}/verified-generated/reviewer-retrieval/retrieval_workspace-d4-s42-571fba10\" --agent heuristic --output-dir \"{workspace-root}/verified-episodes/reviewer-retrieval\""
+            },
+            {
+              "id": "evaluate-submission",
+              "kind": "command",
+              "title": "Evaluate the saved final workspace",
+              "expected": "Replace {episode-id} with the episode identifier just printed. The separate evaluator command should exit successfully and report a score of 1.0 for the saved submission.",
+              "sources": [
+                "evaluation",
+                "standaloneEvaluation",
+                "finalWorkspace"
+              ],
+              "command": "uv run --locked --offline --no-dev swg evaluate --environment \"{workspace-root}/verified-generated/reviewer-retrieval/retrieval_workspace-d4-s42-571fba10\" --workspace \"{workspace-root}/verified-episodes/reviewer-retrieval/{episode-id}/final_workspace\""
             }
           ],
           "limitations": [
-            "This walkthrough stops after generation with validator execution disabled for the generated workspace.",
-            "The generator may create trusted demo assets locally. Private historical tasks, evaluator internals, and reference answers are outside the reviewer kit."
+            "The privileged baseline replays the stored reference. Its score checks the demonstration infrastructure and provides no model benchmark result.",
+            "The separate evaluation invokes the same pinned evaluator on the saved final workspace. It is another execution of the evaluator.",
+            "Trusted assets are generated in local scratch storage. The receipt publishes identifiers, scores and a digest of the generated manifest."
           ]
         }
       ]

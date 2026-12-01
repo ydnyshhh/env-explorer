@@ -3,7 +3,7 @@ import Link from "next/link";
 import {ArrowRight,ArrowUpRight,Box,Database,FlaskConical,Github,Layers3,ListChecks,Network} from "lucide-react";
 import {slugs,type RecordMap,type Slug} from "@/lib/contracts";
 import {environmentGuide} from "@/lib/environment-guides";
-import {href,labels,qualificationLabel,repo,reviewerCollectionTitle} from "@/lib/routing";
+import {href,labels,qualificationLabel,repo} from "@/lib/routing";
 import {useRecords} from "@/lib/use-records";
 import {useResearch} from "@/lib/session";
 import {useUrl} from "@/lib/use-url";
@@ -18,7 +18,7 @@ const curatedPaths=[
  {project:"offsec-gym",label:"Compare published range measurements",kind:"Public aggregate",description:"Browse source-cited measurements and the reported cohort sizes.",url:href("/dataset/",{project:"offsec-gym",id:"offsec-study-measurements"})},
 ] as const;
 
-export function Home({share=false}:{share?:boolean}){
+export function Home(){
  const {access,offline,localResearch,localError}=useResearch();
  const publicOnly=access==="local"&&!offline&&!localResearch;
  const p=useRecords("project",{size:4}),e=useRecords("environment",{size:1}),s=useRecords("study",{size:4,sort:"date",desc:true}),d=useRecords("dataset",{size:1});
@@ -43,7 +43,7 @@ export function Home({share=false}:{share?:boolean}){
  ];
  return <>
   <section className="index-header">
-   <Heading title={share?reviewerCollectionTitle:title}
+   <Heading title={title}
     description="Inspect environment contracts and compare the evidence behind their evaluations."
     aside={<div className="index-actions"><Link className="button primary" href="#projects">Browse environment catalog <ArrowRight size={14}/></Link>{e.value.count>0&&<Link className="button" href="/internals/"><Network size={14}/> Explore internals</Link>}</div>}/>
   </section>

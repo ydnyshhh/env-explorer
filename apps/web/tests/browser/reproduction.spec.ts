@@ -1,7 +1,7 @@
 import {expect,test} from "@playwright/test";
 
 const tabular="/reproduce/?project=synthetic-workspace-gym&env=synthetic-workspace-gym%3Av1%3Amonthly_segment_report";
-const command="uv run --locked --offline --no-dev swg generate --family tabular --scenario monthly_segment_report --count 1 --difficulty 3 --seed 42 --output-dir generated/reviewer-tabular";
+const command='uv run --locked --offline --no-dev swg generate --family tabular --scenario monthly_segment_report --count 1 --difficulty 3 --seed 42 --output-dir "{workspace-root}/verified-generated/reviewer-tabular"';
 
 test("reproduction guide separates documented steps and the observed receipt",async({page,context})=>{
  await context.grantPermissions(["clipboard-read","clipboard-write"]);
@@ -9,6 +9,8 @@ test("reproduction guide separates documented steps and the observed receipt",as
  await expect(page.getByRole("heading",{name:"Reproduce locally"})).toBeVisible();
  await expect(page.getByText("Locally verified demo",{exact:true})).toBeVisible();
  await expect(page.getByRole("heading",{name:"Observed local verification"})).toBeVisible();
+ await expect(page.getByText("Standalone evaluator score",{exact:true})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Evaluate the saved final workspace"})).toBeVisible();
  await expect(page.getByText("Expected",{exact:false}).first()).toBeVisible();
  await page.getByRole("button",{name:"Copy generate one public workspace"}).click();
  await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(command);

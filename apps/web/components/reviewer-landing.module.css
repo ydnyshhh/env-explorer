@@ -1,0 +1,12 @@
+.intro {
+ display: grid;
+ gap: 16px;
+ padding: clamp(20px, 4vw, 38px);
+ border: 1px solid var(--border);
+ border-radius: var(--radius);
+ background: radial-gradient(ellipse at top right, var(--accent-subtle), transparent 65%), var(--surface);
+}
+
+.intro h1 {
+ font-size: clamp(28px, 4vw, 42px);
+}

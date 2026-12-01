@@ -183,6 +183,7 @@ export function QualityExplorer(){
   (!dimension||dimension===row.check.dimension));
  const selected=shown.find(row=>row.key===params.get("check"));
  const missing=Object.entries(qualityDimensions).filter(([dimension])=>!rows.some(row=>row.check.dimension===dimension));
+ const individual=task?rows.filter(row=>!row.publicCheck&&row.check.taskId===task.id):[];
  const stale=visible.filter(row=>!pinned.get(row.slug));
  const sourceLabel=access==="authorized"?"Reviewer collection":offline?"Offline reviewer metadata":localResearch?"Local research":"Public documentation";
  return <>
@@ -221,9 +222,15 @@ export function QualityExplorer(){
    ["Version",environmentVersionLabel(environment?.version??versionParam)||"All audited versions"],["Environment",environment?.title],
    ["Family",(environment?.family??familyParam)?.replaceAll("_"," ")],
    ["Revision",<code key="pin">{chosen.sha}</code>],["Public evidence",pinned.get(chosen.slug)?"Source revision verified":"Source revision unverified"]]}/></div></Panel>}
-  {task&&<Panel title="Task quality context"><div className="panel-body"><Facts items={[["Task",task.title],["Qualification",qualificationLabel(task.qa)],
+  {task&&<Panel title="Task quality context"><div className="panel-body"><Facts items={[["Task",task.title],["Recorded task qualification",qualificationLabel(task.qa)],
    ["Scope",task.lineage?"Approved task record":"Local task record"],["Visible runs",taskRuns.value?.count],
-   ["Complete traces",completeRuns.value?.count],["Partial traces",partialRuns.value?.count]]}/><Link className="button" href={href("/task/",{project:task.project,id:task.id,anatomy:"specification"})}>Open task anatomy</Link></div>
+   ["Complete traces",completeRuns.value?.count],["Partial traces",partialRuns.value?.count]]}/>
+   <h3>Individual quality checks</h3>
+   {individual.length?<ul>{individual.map(row=><li key={row.key}>
+    {row.check.title} · {qualityStatuses[row.check.status]} <QualityResult check={row.check}/>
+   </li>)}</ul>:<p>Individual check outcomes require a verified report that names this exact task. The task’s qualification label and its release authorization are recorded separately.</p>}
+   {dataset&&artifactIds.length===1&&!artifactId&&access==="authorized"&&<button className="button" type="button" onClick={()=>change({qa:artifactIds[0],check:null})}>Verify the dataset QA report</button>}
+   <Link className="button" href={href("/task/",{project:task.project,id:task.id,anatomy:"specification",dataset:dataset?.id})}>Open task anatomy</Link></div>
    <ReviewReceipt lineage={task.lineage}/></Panel>}
   {dataset&&<DatasetContext dataset={dataset} task={task} artifactIds={artifactIds} artifactId={artifactId} canRead={access==="authorized"}
    onReport={id=>change({qa:id,check:null})} report={report}/>}

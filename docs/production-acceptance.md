@@ -1,6 +1,51 @@
 # Production acceptance
 
-**Status: offline integration complete. External staging and production are blocked on owner action.** Accepted code and actual deployed revisions are separate. No production reviewer URL has been verified.
+**Production is live.** The current release was verified through an ordinary guest session on December 1, 2026. Start from an authorized share link for reviewer access. The origin also serves the sign-in page for visitors without a session. [Production Environment Explorer](https://env-explorer-review.pages.dev/)
+
+## Hosted production verification
+
+| Item | Observed result |
+| --- | --- |
+| Pages deployment | Deployment `80cf3ccc-a90a-4317-8801-c61cfb30529a` serves GitHub `main` at `dabed4c4332c4fb52570616edb94687c235540f3`. Hosted build and static artifact audit passed. [Deployment](https://dash.cloudflare.com/e0229a86fb5c5900230af61396b2fe37/pages/view/env-explorer-review/80cf3ccc-a90a-4317-8801-c61cfb30529a) |
+| CI | Standard CI passed on both the reviewed PR head and merged revision. The full reviewer workflow passed on the PR head, which has the same source tree as the merged revision. [Merged revision CI](https://github.com/ydnyshhh/env-explorer/actions/runs/46656757098) · [Reviewer workflow](https://github.com/ydnyshhh/env-explorer/actions/runs/46655994767) |
+| Database | All seven tracked migration versions were applied and read back, from `20261130000100` through `20261201000600`. The remote journals include `20261201000100`, `20261201000200`, `20261201000300`, `20261201000400` and `20261201000500`. [Migrations](../supabase/migrations) |
+| HTTPS and permission checks | 29 smoke checks passed. A fresh browser without a grant was redirected to sign-in. Anonymous table reads were denied. |
+| Guest walkthrough | A clean browser redeemed the existing expiring share link without GitHub. It verified all 16 PolicyShift filters and 18 sample rows, matched the text of 15 pinned prompts, and opened the full 15-row source-instruction dataset. |
+| Recordings and files | Earlier guest walkthroughs opened three PolicyShift scripted references, 57 RewardHack-Gym replays, and four SWG replays and followed a tool result to its matching call. One approved SWG CSV matched its original file digest. |
+| Reviewer kit downloads | The fresh guest downloaded all three ZIPs from Sample kits. Offline verification matched each archive and all of its members to the authenticated kit manifest. |
+| Measured storage | After the kit release the database measured 24,377,011 bytes and Storage measured 437,145 bytes. Egress was outside this measurement. |
+
+### Active publication counts
+
+These counts come from the production readback on December 1, 2026. A detailed replay count covers an active run with a linked replay bundle. Published study aggregates and QA methodology remain separate.
+
+| Project | Definitions | Task samples | Run summaries | Linked replay bundles | Downloadable QA reports | Reviewer kits |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PolicyShift | 16 | 18 | 3 | 3 | 0 | 1 |
+| RewardHack-Gym | 20 | 26 | 58 | 57 | 0 | 1 |
+| Synthetic Workspace Gym | 17 | 402 | 183 | 4 | 0 | 1 |
+| OffSecGym | 3 | 0 | 0 | 0 | 0 | 0 |
+| **Total** | **56** | **446** | **244** | **64** | **0** | **3** |
+
+OffSecGym has three documented range examples and five published aggregate studies. PolicyShift's three individual runs are scripted reference replays. Its pending M17 and Q14 research remains gated.
+
+### Browser ZIP verification receipts
+
+| Kit | Content files | Verified manifest SHA-256 |
+| --- | ---: | --- |
+| PolicyShift scenario instructions | 3 | `42a005aaa95de7ebd0709874f2bd2bde4105541c7c1f255757cf3aa413aab972` |
+| RewardHack-Gym symbolic mismatch | 4 | `030b82ba131acb87cce026deb3779040a1d12b1ca9b9faa655f1942824b90e38` |
+| SWG qualified workspaces | 8 | `fbe1d10a74e9f8acc9389837389c8f4b148d50e6c37c0c449decc16ef38c6853` |
+
+## Reviewer experience candidate
+
+A local build configured for production used a fresh guest session to check the updated collection introduction, the coverage counts for all four projects, and each project case study against active hosted data. Chromium found replay links for the three PolicyShift references and the selected RewardHack-Gym and SWG runs, and opened the OffSecGym aggregate comparison. It saved and parsed the SWG task contract JSON, checked the 12 approved rows in the SWG demonstration dataset, and verified that coverage and case study pages fit a 390 px viewport. The candidate remains local.
+
+Four SWG generation-to-evaluation demonstrations also passed offline on the pinned source revision. Each completed default generator validation, submitted through the reference procedure, and received a score of 1.0 when a separate evaluator invocation checked the saved final workspace. [Reproduction guide receipts](reproduction-guides.md)
+
+## Historical offline acceptance
+
+The remaining sections record the checks and blockers at the original offline candidate. The production observations above supersede the historical deployment and publication states.
 
 | Release item | Observed state |
 | --- | --- |

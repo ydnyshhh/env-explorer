@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { catalog,localEvidence,offline,schemas,type Catalog,type Kind,type LocalOrigin,type RecordMap,type Slug } from "./contracts";
-import {allowLocalTrace,allowTrace,readApprovedTrace,readLocalTrace,verifyDigest,type TraceAccess} from "./trace-detail";
+import {allowLocalTrace,allowTrace,matchesApprovedTraceArtifact,readApprovedTrace,readLocalTrace,verifyDigest,type TraceAccess} from "./trace-detail";
 
 export type Filters={
  project?:Slug; id?:string; ids?:string[]; environment?:string; family?:string; split?:string; parent?:string;
@@ -172,10 +172,7 @@ export class SupabaseResearchDataSource implements ResearchDataSource {
   return {load:async(signal:AbortSignal)=>{
    const {rows,count}=await this.list("artifact",{project:run.project,id:detail.artifactId,size:1},signal);
    const artifact=rows[0];
-   if(count!==1||!artifact||artifact.traceRun!==run.id||artifact.format!=="json"||
-    artifact.sha256!==detail.sha256||artifact.bytes!==detail.bytes||
-    !run.lineage||artifact.lineage?.snapshotId!==run.lineage.snapshotId||
-    artifact.lineage.snapshotSha256!==run.lineage.snapshotSha256){
+   if(count!==1||!artifact||!matchesApprovedTraceArtifact(run,artifact)){
     throw new Error("Approved trace artifact is unavailable.");
    }
    signal.throwIfAborted();

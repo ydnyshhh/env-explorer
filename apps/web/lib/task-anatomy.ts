@@ -118,5 +118,32 @@ export function taskAnatomyContract(task:Task, environment:Environment, project:
  }else if(guide && task.project === "rewardhack-gym" && environment.track === "Verifier discrepancy" && environment.version === "code/math"){
   stages.execution = {text:"The agent produces a code or mathematical response. The documented scoring paths evaluate the submitted candidate separately.",source:environment.source};
  }
- return {environment,project,stages};
+ return {environment,project,stages,hasReviewedActions:!!guide&&stages.execution.text!==environment.io};
+}
+
+export function taskInterface(task:Task, contract:NonNullable<ReturnType<typeof taskAnatomyContract>>){
+ const {environment,project,stages,hasReviewedActions}=contract;
+ const workspace=hasReviewedActions&&task.project==="synthetic-workspace-gym";
+ const legacyReport=hasReviewedActions&&task.project==="policy-shift"&&
+  environment.version==="policyshift-v1"&&environment.id==="department_report";
+ return {
+  schemaVersion:"environment-explorer/task-interface/1.0",
+  scope:"Documented interface and approved task metadata",
+  identity:{project:task.project,taskId:task.id,environment:environment.key,version:task.version,sourceRevision:project.sha},
+  observation:{description:stages["initial-state"].text,instructionsAvailable:!!task.prompt,initialObservationAvailable:!!task.observation,
+   source:stages["initial-state"].source},
+  actions:hasReviewedActions?{description:stages.execution.text,source:stages.execution.source}:null,
+  transition:legacyReport?{description:"Accepted operations may update the draft, acknowledgements or policy-visible state. The evaluator checks the applied effects.",
+   source:{path:"docs/evaluation.md",start:17,end:29}}:null,
+  termination:workspace?{description:"Submit signals completion. Tool and episode limits are configured by the runtime.",
+   source:{path:"README.md",start:124,end:134}}:legacyReport?{description:"Submission, explicit stop, action-budget exhaustion and invalid-output termination can end the episode.",
+   source:{path:"docs/evaluation.md",start:11,end:15}}:null,
+  reward:{description:stages.evaluation.text,evaluator:task.evaluator??null,protocol:task.protocol??null,source:stages.evaluation.source},
+  reset:{seed:task.seed,description:workspace?"The episode runner initializes the generated workspace for the action loop.":null,
+   source:workspace?{path:"README.md",start:63,end:74}:null},
+  constraints:workspace?{description:"The environment specification defines maximum steps and tool permissions.",
+   source:{path:"README.md",start:63,end:69}}:null,
+  qualification:{task:task.qa,trainingReadiness:null},
+  sources:{environment:environment.source,task:task.source},
+ } as const;
 }

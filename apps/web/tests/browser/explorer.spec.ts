@@ -44,6 +44,14 @@ test("search filters persist, malformed IDs and unpublished evidence are neutral
  await expect(page.getByRole("heading",{name:"Reviewer collection",exact:true})).toBeVisible();
  await expect(page.getByRole("heading",{name:/Hosted reviewer access is unavailable/})).toBeVisible();
 });
+test("public coverage distinguishes the catalog from hosted reviewer records",async({page})=>{
+ await page.goto("/coverage/");
+ const coverage=page.getByRole("table",{name:"Reviewer collection coverage",exact:true});
+ await expect(coverage.locator("tbody tr")).toHaveCount(4);
+ const policy=coverage.getByRole("row").filter({hasText:"PolicyShift"}).getByRole("cell");
+ await expect(policy.nth(0)).toHaveText("16");
+ await expect(policy.nth(2)).toContainText("Requires hosted reviewer access");
+});
 test("conceptual diagram steps, fit, node selection and list work with reduced motion",async({page},testInfo)=>{
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.goto("/internals/?project=policy-shift");

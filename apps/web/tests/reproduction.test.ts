@@ -44,9 +44,17 @@ test("observed verification is bound to the exact step and pin",()=>{
  const swg=guides.projects[2],tabular=swg.guides[0];
  const receipt=reproductionVerification(swg,tabular);
  assert.equal(receipt?.commands[0].exitCode,0);
- assert.equal(reproductionVerification(swg,swg.guides[1]),undefined);
+ for(const guide of swg.guides){
+  const verified=reproductionVerification(swg,guide);
+  assert.deepEqual(verified?.commands.map(step=>step.stepId),["generate-workspace","run-reference","evaluate-submission"]);
+  assert.equal(verified?.swgOutcome?.submitted,true);
+  assert.equal(verified?.swgOutcome?.standaloneScore,1);
+ }
  assert.equal(reproductionVerification(guides.projects[0],guides.projects[0].guides[0]),undefined);
  const tampered=structuredClone(rawReceipts);
  tampered.receipts[0].commands[0].command+=" --skip-validate";
  assert.throws(()=>parseReproductionVerifications(tampered,guides),/does not match/);
+ const unmatched=structuredClone(rawReceipts);
+ unmatched.receipts[0].swgOutcome.standaloneScore=0.5;
+ assert.throws(()=>parseReproductionVerifications(unmatched,guides),/demonstrated workflow/);
 });

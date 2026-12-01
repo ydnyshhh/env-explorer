@@ -53,6 +53,12 @@ test("authorized reviewer walks from environment to verified kit and local repro
   await expect(guestNavigation.getByRole("link",{name:"RewardHack-Gym",exact:true})).toBeVisible();
   await expect(guestNavigation.getByRole("link",{name:"PolicyShift",exact:true})).toHaveCount(0);
   await expect(guestNavigation.getByRole("link",{name:"OffSecGym",exact:true})).toHaveCount(0);
+  await guest.getByRole("link",{name:"See collection coverage",exact:true}).click();
+  const coverage=guest.getByRole("table",{name:"Reviewer collection coverage",exact:true});
+  await expect(coverage.locator("tbody tr")).toHaveCount(2);
+  const workspaceCoverage=coverage.getByRole("row").filter({hasText:"Synthetic Workspace Gym"}).getByRole("cell");
+  await expect(workspaceCoverage.nth(5)).toHaveText("1");
+  await expect(workspaceCoverage.nth(6)).toHaveText("1");
   await guest.getByRole("button",{name:"Search workspace"}).click();
   await expect(guest.getByRole("option",{name:/PolicyShift|OffSecGym/})).toHaveCount(0);
   await guest.getByRole("button",{name:"Close search"}).click();

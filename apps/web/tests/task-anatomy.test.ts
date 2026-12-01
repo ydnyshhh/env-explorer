@@ -5,7 +5,7 @@ import publicCatalog from "../lib/public-catalog.json";
 import {gradeLabel,metricAvailability,metricText} from "../lib/routing";
 import {
  anatomyEvents,anatomyStage,anatomyStages,matchesTaskRun,recordedSubmission,runEvidenceKind,
- taskAnatomyContract,taskRecordKey,uniqueAnatomyRecord,verifyAnatomyGuide,visibleAnatomyFiles,
+ taskAnatomyContract,taskInterface,taskRecordKey,uniqueAnatomyRecord,verifyAnatomyGuide,visibleAnatomyFiles,
 } from "../lib/task-anatomy";
 
 const registry=catalog.parse(publicCatalog);
@@ -65,6 +65,22 @@ test("documentation reflects the PolicyShift versions and RewardHack track bound
  assert.match((await contract(enterprise))?.stages.execution.text??"",/controller applies the template’s scoped business actions/);
  const range=example("offsec-gym","health_check");
  assert.equal(await contract(range),undefined);
+});
+
+test("the downloadable task interface pins its source and leaves unsupported claims unset",()=>{
+ const {task,environment,project}=swg;
+ const reviewed=taskAnatomyContract(task,environment,project,true);
+ assert.ok(reviewed);
+ const contract=taskInterface(task,reviewed);
+ assert.equal(contract.reset.seed,0);
+ assert.equal(contract.identity.sourceRevision,project.sha);
+ assert.match(contract.actions?.description??"",/bounded workspace commands/);
+ assert.equal(contract.qualification.trainingReadiness,null);
+ assert.equal(contract.transition,null);
+ assert.ok(!JSON.stringify(contract).includes(task.prompt));
+ const unreviewed=taskAnatomyContract(task,environment,project,false);
+ assert.ok(unreviewed);
+ assert.equal(taskInterface(task,unreviewed).actions,null);
 });
 
 test("anatomy run and event selection rejects wrong scope and ambiguous identities",()=>{

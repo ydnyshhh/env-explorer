@@ -50,6 +50,14 @@ export function allowTrace(run:Run){
   [null,"submitted","completed","has_final_env_response"].includes(run.termination);
 }
 
+export function matchesApprovedTraceArtifact(run:Run,artifact:RecordMap["artifact"]){
+ const detail=run.traceDetail;
+ return !!detail&&detail.run===run.id&&allowTrace(run)&&artifact.project===run.project&&
+  artifact.id===detail.artifactId&&artifact.traceRun===run.id&&artifact.format==="json"&&
+  artifact.sha256===detail.sha256&&artifact.bytes===detail.bytes&&!!run.lineage&&
+  artifact.lineage?.snapshotId===run.lineage.snapshotId&&artifact.lineage.snapshotSha256===run.lineage.snapshotSha256;
+}
+
 export function allowLocalTrace(run:Run){
  // The local M17 importer indexes policy windows and matched action summaries
  // only for submitted assignments with a valid grade and full reward.

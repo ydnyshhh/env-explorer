@@ -46,7 +46,7 @@ test("redirects stay on declared internal routes",()=>{
  assert.equal(safeNext("/share/review/?tab=projects"),"/share/review/?tab=projects");
  assert.equal(safeNext("/samples/?q=world"),"/samples/?q=world");
  assert.equal(safeNext("/capabilities/?project=policy-shift&capability=dynamic_constraints"),"/capabilities/?project=policy-shift&capability=dynamic_constraints");
- for(const path of ["/quality/?project=policy-shift","/reviewer-kits/?project=synthetic-workspace-gym&dataset=fixture-1","/reproduce/?project=policy-shift"]){
+ for(const path of ["/quality/?project=policy-shift","/reviewer-kits/?project=synthetic-workspace-gym&dataset=fixture-1","/reproduce/?project=policy-shift","/case-studies/?project=policy-shift","/coverage/"]){
   assert.equal(safeNext(path),path);
  }
  assert.equal(safeNext("/task/?project=synthetic-workspace-gym&id=fixture-001&anatomy=evaluation"),"/task/?project=synthetic-workspace-gym&id=fixture-001&anatomy=evaluation");

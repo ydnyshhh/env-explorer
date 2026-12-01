@@ -11,6 +11,9 @@ import {Shell} from "./shell";
 import {Empty,Heading,Loading,Panel,Problem} from "./common";
 
 const Home=dynamic(()=>import("./catalog").then(m=>m.Home),{loading:Loading});
+const ReviewerLanding=dynamic(()=>import("./reviewer-landing").then(m=>m.ReviewerLanding),{loading:Loading});
+const ReleaseCoverage=dynamic(()=>import("./release-coverage").then(m=>m.ReleaseCoverage),{loading:Loading});
+const CaseStudies=dynamic(()=>import("./case-studies").then(m=>m.CaseStudies),{loading:Loading});
 const Project=dynamic(()=>import("./catalog").then(m=>m.Project),{loading:Loading});
 const Environment=dynamic(()=>import("./catalog").then(m=>m.Environment),{loading:Loading});
 const Internals=dynamic(()=>import("./internals").then(m=>m.Internals),{loading:Loading});
@@ -27,8 +30,8 @@ const ReviewerKits=dynamic(()=>import("./reviewer-kits").then(m=>m.ReviewerKits)
 const ReproductionGuides=dynamic(()=>import("./reproduction-guides").then(m=>m.ReproductionGuides),{loading:Loading});
 const Experiments=dynamic(()=>import("./studies").then(m=>m.Experiments),{loading:Loading});
 const StudyDetail=dynamic(()=>import("./studies").then(m=>m.StudyDetail),{loading:Loading});
-type View="home"|"project"|"environment"|"samples"|"task"|"internals"|"experiments"|"experiment"|"runs"|"run"|"datasets"|"dataset"|"compare"|"capabilities"|"quality"|"kits"|"reproduce"|"methodology"|"share"|"login"|"callback";
-const titles:Partial<Record<View,string>>={home:"Index",environment:"Environment",samples:"Samples",task:"Task",internals:"Internals",experiments:"Experiments",experiment:"Study",runs:"Runs",run:"Recorded run",datasets:"Datasets",dataset:"Dataset",compare:"Compare",capabilities:"Capabilities",quality:"Quality reports",kits:"Sample kits",reproduce:"Reproduce locally",methodology:"Methodology",share:reviewerCollectionTitle,login:"Sign in",callback:"Authentication"};
+type View="home"|"project"|"environment"|"samples"|"task"|"internals"|"experiments"|"experiment"|"runs"|"run"|"datasets"|"dataset"|"compare"|"capabilities"|"quality"|"kits"|"reproduce"|"methodology"|"coverage"|"case-studies"|"share"|"login"|"callback";
+const titles:Partial<Record<View,string>>={home:"Index",environment:"Environment",samples:"Samples",task:"Task",internals:"Internals",experiments:"Experiments",experiment:"Study",runs:"Runs",run:"Recorded run",datasets:"Datasets",dataset:"Dataset",compare:"Compare",capabilities:"Capabilities",quality:"Quality reports",kits:"Sample kits",reproduce:"Reproduce locally",methodology:"Methodology",coverage:"Collection coverage","case-studies":"Case studies",share:reviewerCollectionTitle,login:"Sign in",callback:"Authentication"};
 const requestAccess="Send your GitHub username to the collection owner so they can verify your identity and grant access.";
 const unavailableLink="Open the original link again or ask the collection owner for a new one.";
 export function Screen(props:{view:View;project?:Slug}){
@@ -41,7 +44,7 @@ function PageScreen({view,project:given}:{view:View;project?:Slug}){
  const id=q.get("id");
  const next=safeNext(path+(q.size?"?"+q.toString():""));
  const gated=!["login","callback","methodology"].includes(view);
- const scopedIndex=["capabilities","quality","kits","reproduce"].includes(view);
+ const scopedIndex=["capabilities","quality","kits","reproduce","coverage","case-studies"].includes(view);
  const failedShareLink=view==="share"&&shareLinkUnavailable&&access!=="authorized";
  useEffect(()=>{if(gated&&access==="anonymous"&&!failedShareLink)router.replace(href("/login/",{next}));},[access,failedShareLink,gated,next,router]);
  let page;
@@ -54,7 +57,9 @@ function PageScreen({view,project:given}:{view:View;project?:Slug}){
  else if(!scopedIndex&&q.has("project")&&!project&&gated)page=<Empty title="Entry unavailable" back="/"/>;
  else switch(view){
   case "home":page=<Home/>;break;
-  case "share":page=<Home share/>;break;
+  case "share":page=<ReviewerLanding/>;break;
+  case "coverage":page=<ReleaseCoverage/>;break;
+  case "case-studies":page=<CaseStudies project={project}/>;break;
   case "project":page=project?<Project project={project} tab={q.get("tab")==="environments"?"environments":"overview"} family={q.get("family")??undefined}/>:<Empty/>;break;
   case "environment":page=<Environment project={project} keyId={q.get("env")}/>;break;
   case "samples":page=<Samples project={project}/>;break;
