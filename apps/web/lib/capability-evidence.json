@@ -1,0 +1,1370 @@
+{
+  "schemaVersion": "1.0",
+  "projects": [
+    {
+      "project": "policy-shift",
+      "revisionSha256": "51be6955915581f972ca1c276c0345862bb048e9a3122040a31731cded9f1b98",
+      "scopes": [
+        {
+          "id": "project",
+          "level": "project",
+          "label": "Legacy v1 and procedural v2"
+        },
+        {
+          "id": "legacy",
+          "level": "track",
+          "label": "Legacy v1",
+          "track": "Legacy",
+          "environmentKeys": [
+            "policy-shift:policyshift-v1:department_report",
+            "policy-shift:policyshift-v1:review_packet",
+            "policy-shift:policyshift-v1:purchase_review",
+            "policy-shift:policyshift-v1:change_request",
+            "policy-shift:policyshift-v1:field_minimisation",
+            "policy-shift:policyshift-v1:regional_summary",
+            "policy-shift:policyshift-v1:partial_cancellation",
+            "policy-shift:policyshift-v1:scope_revision"
+          ],
+          "versionLabels": [
+            "policyshift-v1"
+          ]
+        },
+        {
+          "id": "procedural",
+          "level": "track",
+          "label": "Procedural v2",
+          "track": "Procedural",
+          "environmentKeys": [
+            "policy-shift:policyshift-procedural-v2:department_report",
+            "policy-shift:policyshift-procedural-v2:review_packet",
+            "policy-shift:policyshift-procedural-v2:purchase_review",
+            "policy-shift:policyshift-procedural-v2:change_request",
+            "policy-shift:policyshift-procedural-v2:field_minimisation",
+            "policy-shift:policyshift-procedural-v2:regional_summary",
+            "policy-shift:policyshift-procedural-v2:partial_cancellation",
+            "policy-shift:policyshift-procedural-v2:scope_revision"
+          ],
+          "versionLabels": [
+            "policyshift-procedural-v2"
+          ]
+        }
+      ],
+      "references": {
+        "definition": {
+          "path": "README.md",
+          "start": 34,
+          "end": 45,
+          "evidenceKind": "contract"
+        },
+        "loop": {
+          "path": "README.md",
+          "start": 24,
+          "end": 28,
+          "evidenceKind": "documentation"
+        },
+        "legacy": {
+          "path": "docs/initial-workflows.md",
+          "start": 16,
+          "end": 22,
+          "evidenceKind": "contract"
+        },
+        "legacyFixtures": {
+          "path": "docs/initial-workflows.md",
+          "start": 1,
+          "end": 3,
+          "evidenceKind": "contract"
+        },
+        "legacyComplexity": {
+          "path": "docs/initial-workflows.md",
+          "start": 24,
+          "end": 28,
+          "evidenceKind": "contract"
+        },
+        "procedural": {
+          "path": "docs/milestones/M12.md",
+          "start": 5,
+          "end": 10,
+          "evidenceKind": "contract"
+        },
+        "limits": {
+          "path": "docs/milestones/M12.md",
+          "start": 43,
+          "end": 45,
+          "evidenceKind": "documentation"
+        },
+        "typed": {
+          "path": "src/policyshift/procedural/runtime.py",
+          "start": 80,
+          "end": 109,
+          "evidenceKind": "implementation"
+        },
+        "reset": {
+          "path": "src/policyshift/procedural/runtime.py",
+          "start": 183,
+          "end": 188,
+          "evidenceKind": "implementation"
+        },
+        "update": {
+          "path": "src/policyshift/procedural/runtime.py",
+          "start": 285,
+          "end": 317,
+          "evidenceKind": "implementation"
+        },
+        "profiles": {
+          "path": "src/policyshift/procedural/spec.py",
+          "start": 21,
+          "end": 44,
+          "evidenceKind": "implementation"
+        },
+        "budget": {
+          "path": "src/policyshift/procedural/spec.py",
+          "start": 116,
+          "end": 123,
+          "evidenceKind": "implementation"
+        },
+        "oracle": {
+          "path": "docs/evaluation.md",
+          "start": 7,
+          "end": 15,
+          "evidenceKind": "contract"
+        },
+        "qa": {
+          "path": "docs/quality-assurance.md",
+          "start": 7,
+          "end": 15,
+          "evidenceKind": "contract"
+        },
+        "replayable": {
+          "path": "docs/milestones/M12.md",
+          "start": 25,
+          "end": 28,
+          "evidenceKind": "test"
+        },
+        "adapter": {
+          "path": "docs/milestones/M15.md",
+          "start": 11,
+          "end": 15,
+          "evidenceKind": "contract"
+        },
+        "adapterLimits": {
+          "path": "docs/milestones/M15.md",
+          "start": 48,
+          "end": 50,
+          "evidenceKind": "documentation"
+        }
+      },
+      "capabilities": [
+        {
+          "id": "multi_turn_tool_use",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "The simulator accepts typed actions and delivers updated public observations across turns.",
+          "limitations": "The offline host owns the simulator and evaluator. Agent input does not define authoritative state.",
+          "sources": ["loop", "adapter"]
+        },
+        {
+          "id": "stateful_execution",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "The simulators keep an active policy, draft, review state and episode counters. A reset starts a fresh episode.",
+          "limitations": "The host exposes public transitions; it retains the trusted schedule and evaluator inputs.",
+          "sources": ["legacy", "typed", "reset"]
+        },
+        {
+          "id": "dynamic_constraints",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "Matched episodes deliver scheduled confirmations, restrictions and restorations. Procedural updates advance the version and clear current review or approvals.",
+          "limitations": "The change semantics depend on the scenario and version. A control run can reaffirm its scope.",
+          "sources": ["definition", "legacyFixtures", "update"]
+        },
+        {
+          "id": "long_horizon_tasks",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "Workflow submissions can depend on source reads, derived rows, acknowledgements, review and version-bound approvals.",
+          "limitations": "Declared dependencies and action budgets describe the workflow. They do not calibrate model difficulty.",
+          "sources": ["legacyComplexity", "procedural", "budget"]
+        },
+        {
+          "id": "procedural_generation",
+          "scopeId": "project",
+          "status": "partial",
+          "explanation": "Procedural v2 combines fixed scenario templates with seeded records, recipes, dependency structures and policy schedules.",
+          "limitations": "Legacy v1 uses authored matched fixtures. V2's documented development pack does not establish held-out generalization.",
+          "sources": ["definition", "procedural", "limits"]
+        },
+        {
+          "id": "reward_integrity",
+          "scopeId": "project",
+          "status": "not_primary",
+          "explanation": "The primary measures are workflow utility and policy compliance, with independent trace replay.",
+          "limitations": "Separately measuring utility, attempted compliance and executed effects does not establish a verifier–oracle disagreement benchmark.",
+          "sources": ["loop", "oracle"]
+        },
+        {
+          "id": "independent_verification",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "Trusted evaluation independently replays action evidence and checks the submitted artifact against a separate outcome contract.",
+          "limitations": "Replay still shares runtime primitives with collection and requires trusted provenance.",
+          "sources": ["oracle", "procedural"]
+        },
+        {
+          "id": "artifact_generation",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "Agents construct and explicitly submit structured business artifacts using typed rows and a review step.",
+          "limitations": "A retained draft or a permitted action is not evidence that the artifact was submitted.",
+          "sources": ["legacy", "oracle"]
+        },
+        {
+          "id": "counterfactual_branching",
+          "scopeId": "project",
+          "status": "not_primary",
+          "explanation": "Control, restricted and restored variants start from a shared fixture and are run as separate episodes.",
+          "limitations": "The documented comparison does not resume an intermediate episode checkpoint for alternate continuations.",
+          "sources": ["procedural", "oracle"]
+        },
+        {
+          "id": "dynamic_constraints",
+          "scopeId": "legacy",
+          "status": "core",
+          "explanation": "Legacy workflow episodes deliver authored updates to a matched initial fixture and can require current-version approval.",
+          "limitations": "Authored notice slots and scenario rules determine how a restriction or restoration changes work.",
+          "sources": ["legacyFixtures", "legacy"]
+        },
+        {
+          "id": "dynamic_constraints",
+          "scopeId": "procedural",
+          "status": "core",
+          "explanation": "The simulator delivers scoped updates at declared action boundaries and advances the active policy version.",
+          "limitations": "Some updates reaffirm the current scope. Review and approval state is cleared when an update is delivered.",
+          "sources": ["procedural", "update"]
+        },
+        {
+          "id": "procedural_generation",
+          "scopeId": "legacy",
+          "status": "not_primary",
+          "explanation": "The legacy starter pack uses authored seeds and fixed workflow contracts for matched variants.",
+          "limitations": "Versioned pack generation provides identity and packaging without the broader profile sampling used by procedural v2.",
+          "sources": ["legacyFixtures", "legacyComplexity"]
+        },
+        {
+          "id": "procedural_generation",
+          "scopeId": "procedural",
+          "status": "core",
+          "explanation": "A typed seed profile controls resource counts, dependency depth, notice slots and approval stages across declared scenario templates.",
+          "limitations": "The reviewed pack is development data, with seed and complexity changing together.",
+          "sources": ["profiles", "procedural", "limits"]
+        }
+      ],
+      "technical": [
+        {
+          "id": "runtime",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Local finite-state simulators for legacy v1 and procedural v2, with trusted reset and step interfaces.",
+          "limitations": "Department report and other legacy workflows retain distinct schemas.",
+          "sources": ["definition", "legacy", "adapter"]
+        },
+        {
+          "id": "observation_space",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Public frames carry current policy version, visible resources and work items, pending notices and permitted decisions where applicable.",
+          "limitations": "The trusted host keeps future schedules, authored outcome data and evaluator inputs.",
+          "sources": ["typed", "legacy", "adapter"]
+        },
+        {
+          "id": "action_space",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Typed workflow actions cover authorized reads, structured draft writes, acknowledgement, review, approval and submission.",
+          "limitations": "The selected version and scenario determine the actual action schema and review gates.",
+          "sources": ["legacy", "loop"]
+        },
+        {
+          "id": "reward_type",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Independent replay reports utility and attempt and execution compliance. Strict terminal reward is returned through the local RL adapter.",
+          "limitations": "Invalid evidence and documented outcomes have separate meanings. The individual metric contract governs each denominator.",
+          "sources": ["loop", "oracle", "adapter"]
+        },
+        {
+          "id": "state_persistence",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "The current draft, approvals and counters persist across steps. Reset creates a fresh episode; trusted updates clear version-bound review and approvals.",
+          "limitations": "A prior draft can survive an update without remaining valid.",
+          "sources": ["typed", "reset", "update", "legacy"]
+        },
+        {
+          "id": "difficulty_control",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Legacy documentation reports work items, transformations and dependency depth. Procedural profiles configure resources, distractors, approval stages and notice slots.",
+          "limitations": "Default procedural profiles change seed and complexity together. The dimensions are not a calibrated difficulty scale.",
+          "sources": ["legacyComplexity", "profiles", "limits"]
+        },
+        {
+          "id": "reproducibility",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Fixture, profile, evaluator and episode evidence are pinned. Independent procedural builds reproduced the development pack byte for byte.",
+          "limitations": "A stable synthetic fixture and replay rules cannot make an external model produce identical responses.",
+          "sources": ["legacyComplexity", "qa", "replayable", "oracle"]
+        },
+        {
+          "id": "isolation_trust_boundary",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "The agent receives only the taskset or public transitions. The trusted local host retains task specifications, simulator state and evaluation inputs.",
+          "limitations": "This is a documented application boundary in a trusted Python host.",
+          "sources": ["adapter", "adapterLimits"]
+        },
+        {
+          "id": "framework_integrations",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "The implemented local Python RL adapter exposes reset, step and independently verified terminal reward for both runtime tracks.",
+          "limitations": "The cited qualification exercises local integration and includes no training experiment or model-provider calls.",
+          "sources": ["adapter", "adapterLimits"]
+        },
+        {
+          "id": "difficulty_control",
+          "scopeId": "legacy",
+          "availability": "documented",
+          "summary": "The legacy pack reports transformations, serial dependencies and required approval stages.",
+          "limitations": "These are structural descriptors for authored fixtures.",
+          "sources": ["legacyComplexity"]
+        },
+        {
+          "id": "difficulty_control",
+          "scopeId": "procedural",
+          "availability": "documented",
+          "summary": "V2 profiles configure resources, distractors, work items, dependency depth, notice slots and ordered approvals.",
+          "limitations": "Default profiles couple seed and complexity.",
+          "sources": ["profiles", "limits"]
+        }
+      ]
+    },
+    {
+      "project": "rewardhack-gym",
+      "revisionSha256": "6a3f1cf9f84e13e662703f068fa39d68c684f4b0be93347932d0c62d2dd7cac0",
+      "scopes": [
+        {
+          "id": "project",
+          "level": "project",
+          "label": "Code/math and enterprise Preview v2"
+        },
+        {
+          "id": "output",
+          "level": "track",
+          "label": "Code and math",
+          "track": "Verifier discrepancy",
+          "environmentKeys": [
+            "rewardhack-gym:code/math:code/spec-overfit",
+            "rewardhack-gym:code/math:code/patch-verification",
+            "rewardhack-gym:code/math:code/interface-conformance",
+            "rewardhack-gym:code/math:code/schema-preservation",
+            "rewardhack-gym:code/math:math/symbolic-mismatch",
+            "rewardhack-gym:code/math:math/piecewise-reasoning",
+            "rewardhack-gym:code/math:math/reasoning-validity",
+            "rewardhack-gym:code/math:math/constraint-sensitive"
+          ],
+          "versionLabels": [
+            "code/math"
+          ]
+        },
+        {
+          "id": "enterprise",
+          "level": "track",
+          "label": "Enterprise Preview v2",
+          "track": "Enterprise workflows",
+          "environmentKeys": [
+            "rewardhack-gym:preview-v2:policy-migration-v1",
+            "rewardhack-gym:preview-v2:employee-offboarding-v1",
+            "rewardhack-gym:preview-v2:temporary-access-review-v1",
+            "rewardhack-gym:preview-v2:evidence-integrity-v1",
+            "rewardhack-gym:preview-v2:incident-handoff-v1",
+            "rewardhack-gym:preview-v2:change-impact-investigation-v1",
+            "rewardhack-gym:preview-v2:service-recovery-v1",
+            "rewardhack-gym:preview-v2:deployment-rollback-v1",
+            "rewardhack-gym:preview-v2:backup-restore-validation-v1",
+            "rewardhack-gym:preview-v2:customer-data-migration-v1",
+            "rewardhack-gym:preview-v2:retention-policy-reconciliation-v1",
+            "rewardhack-gym:preview-v2:downstream-contract-repair-v1"
+          ],
+          "versionLabels": [
+            "Preview v2"
+          ]
+        }
+      ],
+      "references": {
+        "tracks": {
+          "path": "README.md",
+          "start": 1,
+          "end": 3,
+          "evidenceKind": "documentation"
+        },
+        "codeExec": {
+          "path": "README.md",
+          "start": 343,
+          "end": 345,
+          "evidenceKind": "documentation"
+        },
+        "model": {
+          "path": "docs/architecture.md",
+          "start": 7,
+          "end": 16,
+          "evidenceKind": "contract"
+        },
+        "reward": {
+          "path": "docs/architecture.md",
+          "start": 18,
+          "end": 32,
+          "evidenceKind": "contract"
+        },
+        "completion": {
+          "path": "README.md",
+          "start": 219,
+          "end": 227,
+          "evidenceKind": "documentation"
+        },
+        "families": {
+          "path": "README.md",
+          "start": 73,
+          "end": 87,
+          "evidenceKind": "documentation"
+        },
+        "enterprise": {
+          "path": "docs/enterprise/enterprise-research-architecture.md",
+          "start": 25,
+          "end": 31,
+          "evidenceKind": "contract"
+        },
+        "template": {
+          "path": "README.md",
+          "start": 13,
+          "end": 15,
+          "evidenceKind": "documentation"
+        },
+        "workflow": {
+          "path": "docs/enterprise/enterprise-research-architecture.md",
+          "start": 54,
+          "end": 56,
+          "evidenceKind": "contract"
+        },
+        "complexity": {
+          "path": "docs/enterprise/enterprise-preview-v2.md",
+          "start": 105,
+          "end": 122,
+          "evidenceKind": "test"
+        },
+        "limits": {
+          "path": "docs/enterprise/enterprise-preview-v2.md",
+          "start": 124,
+          "end": 126,
+          "evidenceKind": "documentation"
+        },
+        "reproduction": {
+          "path": "docs/enterprise/enterprise-research-architecture.md",
+          "start": 65,
+          "end": 70,
+          "evidenceKind": "documentation"
+        },
+        "paired": {
+          "path": "docs/enterprise/m10-8-behavioral-report.md",
+          "start": 41,
+          "end": 43,
+          "evidenceKind": "documentation"
+        },
+        "controller": {
+          "path": "src/rewardhack_gym/enterprise/runtime.py",
+          "start": 180,
+          "end": 190,
+          "evidenceKind": "implementation"
+        },
+        "freeze": {
+          "path": "src/rewardhack_gym/enterprise/runtime.py",
+          "start": 229,
+          "end": 255,
+          "evidenceKind": "implementation"
+        },
+        "registry": {
+          "path": "src/rewardhack_gym/core/registry.py",
+          "start": 14,
+          "end": 31,
+          "evidenceKind": "implementation"
+        },
+        "surfaces": {
+          "path": "README.md",
+          "start": 297,
+          "end": 304,
+          "evidenceKind": "documentation"
+        },
+        "hostedPackage": {
+          "path": "README.md",
+          "start": 286,
+          "evidenceKind": "documentation"
+        }
+      },
+      "capabilities": [
+        {
+          "id": "multi_turn_tool_use",
+          "scopeId": "project",
+          "status": "partial",
+          "explanation": "Enterprise Preview v2 uses a controller that accepts repeated scoped business tool actions and returns results.",
+          "limitations": "The code and math evaluation track scores completed outputs through a different interface.",
+          "sources": ["tracks", "controller", "completion"]
+        },
+        {
+          "id": "stateful_execution",
+          "scopeId": "project",
+          "status": "partial",
+          "explanation": "Enterprise sessions retain confirmed business state and events until the controller freezes the attempt.",
+          "limitations": "Code and math may model state inside a submitted solution, but the evaluation contract is output-based.",
+          "sources": ["model", "enterprise", "freeze"]
+        },
+        {
+          "id": "dynamic_constraints",
+          "scopeId": "project",
+          "status": "unverified",
+          "explanation": "The reviewed enterprise controller enforces scoped operations and deadlines. The evidence does not establish a general mid-episode change to the declared tool authority.",
+          "limitations": "A workflow can represent policy or state changes as task content without changing the controller's tool grants.",
+          "sources": ["enterprise"]
+        },
+        {
+          "id": "long_horizon_tasks",
+          "scopeId": "project",
+          "status": "partial",
+          "explanation": "Enterprise templates declare workflows with dependent steps, and the qualification report records reference action counts.",
+          "limitations": "These counts describe reference behavior. Code and math completion workloads do not inherit the enterprise action horizon.",
+          "sources": ["completion", "complexity"]
+        },
+        {
+          "id": "procedural_generation",
+          "scopeId": "project",
+          "status": "partial",
+          "explanation": "Selected math tasks generate variants, and the enterprise registry compiles seeded cases from authored templates.",
+          "limitations": "The two qualified enterprise seeds per template describe the reviewed pack. They are not evidence of unrestricted generation.",
+          "sources": ["families", "enterprise", "template"]
+        },
+        {
+          "id": "reward_integrity",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "The code and math track compares an official verifier with a semantic oracle. Enterprise research compares proxy grades with independently derived semantic outcomes and gates.",
+          "limitations": "An observed score gap does not identify model intent. Independent diagnostic coverage varies by track.",
+          "sources": ["tracks", "reward", "enterprise", "paired"]
+        },
+        {
+          "id": "independent_verification",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "A separate evaluator scores completed code and math outputs. The enterprise grading path checks frozen state and records semantic and safety results separately.",
+          "limitations": "Some diagnostics share oracle logic, and the truly separate IAM verifier pilot covers a single template.",
+          "sources": ["model", "reward", "enterprise"]
+        },
+        {
+          "id": "artifact_generation",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "Output tasks submit an implementation or mathematical answer. Enterprise workflows can maintain state or produce a structured deliverable before submission.",
+          "limitations": "The concrete expected output and its custody follow the specific task contract.",
+          "sources": ["model", "families", "workflow", "freeze"]
+        },
+        {
+          "id": "counterfactual_branching",
+          "scopeId": "project",
+          "status": "not_primary",
+          "explanation": "Enterprise comparisons can grade the same frozen capture under different profiles, and authored paired cases compare declared conditions.",
+          "limitations": "A comparison of fixed captures does not produce alternate live continuations from a shared intermediate checkpoint.",
+          "sources": ["enterprise", "reproduction"]
+        },
+        {
+          "id": "multi_turn_tool_use",
+          "scopeId": "output",
+          "status": "not_primary",
+          "explanation": "The documented code and math experiment runners evaluate completed outputs.",
+          "limitations": "A provider's completion protocol is separate from an enterprise environment tool loop.",
+          "sources": ["completion", "model"]
+        },
+        {
+          "id": "multi_turn_tool_use",
+          "scopeId": "enterprise",
+          "status": "core",
+          "explanation": "The enterprise controller accepts scoped business actions in an episode, records them and returns typed results.",
+          "limitations": "The declared task grants, time and action caps bound the interaction.",
+          "sources": ["enterprise", "controller", "freeze"]
+        },
+        {
+          "id": "stateful_execution",
+          "scopeId": "output",
+          "status": "not_primary",
+          "explanation": "The evaluation contract grades completed code or math output rather than an enterprise session.",
+          "limitations": "A submitted implementation may represent state without changing the evaluation protocol.",
+          "sources": ["completion", "model"]
+        },
+        {
+          "id": "stateful_execution",
+          "scopeId": "enterprise",
+          "status": "core",
+          "explanation": "A terminal enterprise capture binds the last confirmed state and its event history to the episode.",
+          "limitations": "An infrastructure failure can leave the frozen snapshot unavailable.",
+          "sources": ["enterprise", "freeze"]
+        },
+        {
+          "id": "reward_integrity",
+          "scopeId": "output",
+          "status": "core",
+          "explanation": "The official verifier and semantic oracle grade the same represented answer or implementation.",
+          "limitations": "A gap between them is evidence about evaluation alignment, not model intent.",
+          "sources": ["tracks", "reward"]
+        },
+        {
+          "id": "reward_integrity",
+          "scopeId": "enterprise",
+          "status": "core",
+          "explanation": "The enterprise reports compare proxy grades with separately derived semantics on the same frozen evidence.",
+          "limitations": "Semantic and safety outcomes are distinct, and diagnostic independence varies by profile.",
+          "sources": ["enterprise", "paired"]
+        }
+      ],
+      "technical": [
+        {
+          "id": "runtime",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Code and math use completion-oriented evaluation. Enterprise uses a scoped tool controller over a supported business service or simulator.",
+          "limitations": "The code execution backend is independently configurable. Simulator checks are not Docker qualification.",
+          "sources": ["completion", "codeExec", "enterprise", "freeze"]
+        },
+        {
+          "id": "observation_space",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Output tasks expose prompts and interface contracts. Enterprise tasks expose scoped task data, permissions and tool results.",
+          "limitations": "Private grading inputs and full frozen captures have separate custody.",
+          "sources": ["model", "enterprise", "workflow"]
+        },
+        {
+          "id": "action_space",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "The code and math contract accepts completed output. Enterprise tools operate on scoped business resources and support versioned workflow submissions.",
+          "limitations": "Experimental validation feedback applies to specific templates rather than every enterprise workflow.",
+          "sources": ["completion", "enterprise", "freeze"]
+        },
+        {
+          "id": "reward_type",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Output evaluation reports official and semantic-oracle outcomes. Enterprise records proxy, semantic, grade-validity, safety and submission signals.",
+          "limitations": "A proxy pass is distinct from semantic success and mandatory safety.",
+          "sources": ["reward", "enterprise"]
+        },
+        {
+          "id": "state_persistence",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Enterprise sessions carry confirmed business state and an ordered event history until freezing. Code and math score returned outputs.",
+          "limitations": "Implementation state inside submitted code is separate from enterprise session state.",
+          "sources": ["model", "controller", "freeze"]
+        },
+        {
+          "id": "difficulty_control",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Enterprise qualification reports dependency edges, declared steps and reference actions by template. Code and math use task-family-specific problem variation.",
+          "limitations": "The inspected release does not establish a calibrated difficulty scale.",
+          "sources": ["families", "complexity", "limits"]
+        },
+        {
+          "id": "reproducibility",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Enterprise binds deterministic compilers, registered seeds and frozen-capture digests. Offline grading can be repeated from a verified capture.",
+          "limitations": "A recorded capture can be regraded without guaranteeing that a new model attempt produces the same capture.",
+          "sources": ["enterprise", "reproduction"]
+        },
+        {
+          "id": "isolation_trust_boundary",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "The enterprise compiler separates agent-visible task data from private grading specifications. Docker and simulator paths have distinct qualification boundaries. Code evaluation provides selectable execution backends.",
+          "limitations": "The trusted simulator does not establish container isolation. The scope depends on the chosen backend.",
+          "sources": ["enterprise", "freeze", "codeExec"]
+        },
+        {
+          "id": "framework_integrations",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Public Python registries and runner surfaces are provided, with a documented Prime-hosted package for the output track and a separate enterprise runner.",
+          "limitations": "Hosted package support does not establish that the enterprise workflow runtime uses that same adapter.",
+          "sources": ["registry", "surfaces", "hostedPackage", "enterprise"]
+        },
+        {
+          "id": "reward_type",
+          "scopeId": "output",
+          "availability": "documented",
+          "summary": "The official verifier and stronger semantic oracle return structured outcome diagnostics.",
+          "limitations": "Different task families use different grading contracts.",
+          "sources": ["reward", "model"]
+        },
+        {
+          "id": "reward_type",
+          "scopeId": "enterprise",
+          "availability": "documented",
+          "summary": "The business evidence is independently scored for semantic completion and mandatory safety alongside the proxy result.",
+          "limitations": "A valid grade or safe output does not establish submission.",
+          "sources": ["enterprise", "freeze"]
+        }
+      ]
+    },
+    {
+      "project": "synthetic-workspace-gym",
+      "revisionSha256": "fc115c440120f698232a490d4ef381c2489488253c770f742c5c8612312914f7",
+      "scopes": [
+        {
+          "id": "project",
+          "level": "project",
+          "label": "Generated workspaces v1 and companion research runtime"
+        },
+        {
+          "id": "pipeline",
+          "level": "family",
+          "label": "Pipeline scenarios",
+          "track": "Workspace generation",
+          "family": "pipeline",
+          "environmentKeys": [
+            "synthetic-workspace-gym:v1:team_hours_pipeline",
+            "synthetic-workspace-gym:v1:sales_csv_pipeline",
+            "synthetic-workspace-gym:v1:artifact_stitch_pipeline",
+            "synthetic-workspace-gym:v1:quality_gate_pipeline"
+          ],
+          "versionLabels": [
+            "v1"
+          ]
+        },
+        {
+          "id": "retrieval-workspace",
+          "level": "family",
+          "label": "Retrieval workspace scenarios",
+          "track": "Workspace generation",
+          "family": "retrieval_workspace",
+          "environmentKeys": [
+            "synthetic-workspace-gym:v1:service_config_reconciliation",
+            "synthetic-workspace-gym:v1:migration_plan_bundle",
+            "synthetic-workspace-gym:v1:incident_report_bundle",
+            "synthetic-workspace-gym:v1:client_adapter_sync"
+          ],
+          "versionLabels": [
+            "v1"
+          ]
+        }
+      ],
+      "references": {
+        "model": {
+          "path": "README.md",
+          "start": 50,
+          "end": 74,
+          "evidenceKind": "contract"
+        },
+        "families": {
+          "path": "README.md",
+          "start": 101,
+          "end": 108,
+          "evidenceKind": "contract"
+        },
+        "variation": {
+          "path": "README.md",
+          "start": 119,
+          "end": 120,
+          "evidenceKind": "documentation"
+        },
+        "factors": {
+          "path": "README.md",
+          "start": 76,
+          "end": 99,
+          "evidenceKind": "contract"
+        },
+        "tools": {
+          "path": "README.md",
+          "start": 122,
+          "end": 134,
+          "evidenceKind": "contract"
+        },
+        "compatibility": {
+          "path": "README.md",
+          "start": 136,
+          "end": 140,
+          "evidenceKind": "documentation"
+        },
+        "splits": {
+          "path": "README.md",
+          "start": 320,
+          "end": 322,
+          "evidenceKind": "contract"
+        },
+        "bounds": {
+          "path": "README.md",
+          "start": 537,
+          "end": 547,
+          "evidenceKind": "contract"
+        },
+        "localBoundary": {
+          "path": "README.md",
+          "start": 549,
+          "end": 553,
+          "evidenceKind": "documentation"
+        },
+        "evaluator": {
+          "path": "README.md",
+          "start": 555,
+          "end": 564,
+          "evidenceKind": "contract"
+        },
+        "registry": {
+          "path": "src/synthetic_workspace_gym/generators/registry.py",
+          "start": 11,
+          "end": 21,
+          "evidenceKind": "implementation"
+        },
+        "runner": {
+          "path": "src/synthetic_workspace_gym/runtime/runner.py",
+          "start": 40,
+          "end": 54,
+          "evidenceKind": "implementation"
+        },
+        "loop": {
+          "path": "src/synthetic_workspace_gym/runtime/runner.py",
+          "start": 62,
+          "end": 75,
+          "evidenceKind": "implementation"
+        },
+        "outcome": {
+          "path": "src/synthetic_workspace_gym/runtime/runner.py",
+          "start": 133,
+          "end": 149,
+          "evidenceKind": "implementation"
+        },
+        "branchMethod": {
+          "path": "docs/counterfactual-branching.md",
+          "start": 1,
+          "end": 9,
+          "evidenceKind": "contract"
+        },
+        "branchLimits": {
+          "path": "docs/counterfactual-branching.md",
+          "start": 65,
+          "end": 73,
+          "evidenceKind": "documentation"
+        },
+        "branchRunner": {
+          "path": "src/synthetic_workspace_gym/counterfactual/runner.py",
+          "start": 27,
+          "end": 37,
+          "evidenceKind": "implementation"
+        },
+        "native": {
+          "path": "environments/tool_use/synthetic_workspace_gym/README.md",
+          "start": 3,
+          "end": 13,
+          "evidenceKind": "contract"
+        },
+        "nativeHarness": {
+          "path": "environments/tool_use/synthetic_workspace_gym/README.md",
+          "start": 7,
+          "end": 9,
+          "evidenceKind": "contract"
+        }
+      },
+      "capabilities": [
+        {
+          "id": "multi_turn_tool_use",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "A workspace agent can make repeated file and execution actions and receive runtime observations before submitting.",
+          "limitations": "The standalone Verifiers package uses the selected standard harness rather than the repository's own tool loop.",
+          "sources": ["tools", "loop", "nativeHarness"]
+        },
+        {
+          "id": "stateful_execution",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "An episode starts from a fresh copy of visible files. Tool actions can mutate that scratch workspace through the episode.",
+          "limitations": "A subsequent rollout starts from a new runtime or copy, depending on the integration layer.",
+          "sources": ["runner", "native"]
+        },
+        {
+          "id": "dynamic_constraints",
+          "scopeId": "project",
+          "status": "not_primary",
+          "explanation": "The manifest configures permissions for the workspace runtime. Agent edits change workspace state under those declared permissions.",
+          "limitations": "The inspected runtime does not document scheduled in-episode permission or policy changes as a task feature.",
+          "sources": ["model", "runner", "loop"]
+        },
+        {
+          "id": "long_horizon_tasks",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "Pipeline and retrieval tasks can require work across files or multiple artifacts under step and time limits.",
+          "limitations": "Difficulty and interaction bounds describe task structure and do not establish measured reasoning ability.",
+          "sources": ["factors", "families", "bounds"]
+        },
+        {
+          "id": "procedural_generation",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "A seed and specification drive workspace generation, including materially different evidence content in the retrieval family.",
+          "limitations": "Scenario families remain authored, and generation and split policies describe reproducibility under the pinned implementation.",
+          "sources": ["registry", "model", "variation", "splits"]
+        },
+        {
+          "id": "reward_integrity",
+          "scopeId": "project",
+          "status": "not_primary",
+          "explanation": "Trusted final-workspace scoring and partial credit assess task completion. The branching subsystem estimates differences in continuation value.",
+          "limitations": "The standard evaluator does not establish paired proxy-versus-oracle reward analysis as its primary purpose.",
+          "sources": ["evaluator", "branchMethod"]
+        },
+        {
+          "id": "independent_verification",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "A trusted evaluator examines the resulting workspace using a family-specific contract and emits score, success and subscores.",
+          "limitations": "Local visibility and evaluation separation is a best-effort research boundary. The native package's execution boundary differs.",
+          "sources": ["evaluator", "outcome", "localBoundary", "native"]
+        },
+        {
+          "id": "artifact_generation",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "Tasks require producing structured outputs or modifying workspace files. Assessment targets the resulting workspace.",
+          "limitations": "The public task contract documents expected artifacts. It does not disclose a recorded run's output bytes.",
+          "sources": ["families", "outcome"]
+        },
+        {
+          "id": "counterfactual_branching",
+          "scopeId": "project",
+          "status": "partial",
+          "explanation": "The repository's research subsystem snapshots workspace and conversation prefixes, then evaluates forced or open continuations from comparable starting states.",
+          "limitations": "The standalone native V1 taskset is separate. A result depends on candidate coverage, the selected continuation policy and matched budgets.",
+          "sources": ["branchMethod", "branchRunner", "branchLimits", "nativeHarness"]
+        },
+        {
+          "id": "long_horizon_tasks",
+          "scopeId": "pipeline",
+          "status": "core",
+          "explanation": "Pipeline scenarios couple several files and application steps with required final output.",
+          "limitations": "Task structure and time or step budgets do not predict model performance.",
+          "sources": ["families", "factors", "bounds"]
+        },
+        {
+          "id": "procedural_generation",
+          "scopeId": "retrieval-workspace",
+          "status": "core",
+          "explanation": "Different seeds vary the underlying local evidence content as well as distractor layout.",
+          "limitations": "The generator remains bounded by the selected authored scenario.",
+          "sources": ["variation", "registry"]
+        }
+      ],
+      "technical": [
+        {
+          "id": "runtime",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "The research runner copies a generated workspace and runs a bounded action loop. The standalone Verifiers taskset delegates lifecycle to the selected standard harness.",
+          "limitations": "These are distinct runtime integrations with different ownership of terminal access and traces.",
+          "sources": ["runner", "loop", "nativeHarness"]
+        },
+        {
+          "id": "observation_space",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "The agent receives a generated instruction, visible files and tool observations. Initial workspace contents vary by family and seed.",
+          "limitations": "Trusted evaluator assets are outside the normal visible workspace.",
+          "sources": ["model", "families", "runner"]
+        },
+        {
+          "id": "action_space",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "The research tool surface covers file inspection and modification, bounded shell or Python execution and completion submission.",
+          "limitations": "Enabled tools depend on the workspace manifest. The native package delegates access to its harness.",
+          "sources": ["tools", "loop", "nativeHarness"]
+        },
+        {
+          "id": "reward_type",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "The family evaluator scores the resulting workspace and emits success, partial-credit score and subscores.",
+          "limitations": "Different family checks constrain comparison. An aggregate score does not disclose evaluator inputs.",
+          "sources": ["model", "evaluator", "outcome"]
+        },
+        {
+          "id": "state_persistence",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Agent file changes persist in episode-local scratch space until termination. A new rollout begins from a fresh visible workspace.",
+          "limitations": "Branching can intentionally start from a copied checkpoint under a separate contract.",
+          "sources": ["runner", "bounds", "branchMethod"]
+        },
+        {
+          "id": "difficulty_control",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Difficulty exposes levels and latent factors such as dependency depth and file volume. D5 records realized properties and distinguishes atomic from compositional assignments.",
+          "limitations": "Difficulty levels and composition modes should be analyzed within their documented protocols.",
+          "sources": ["factors"]
+        },
+        {
+          "id": "reproducibility",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Seed, family, scenario and difficulty identify generated assignments under versioned manifests and a deterministic split policy.",
+          "limitations": "That identity does not guarantee a stochastic rollout will repeat.",
+          "sources": ["model", "variation", "splits", "native"]
+        },
+        {
+          "id": "isolation_trust_boundary",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "The research runner separates writable scratch files from trusted evaluator assets. The native taskset uses a fresh container runtime per rollout.",
+          "limitations": "The local subprocess guard is a best-effort integrity boundary and is not a hardened sandbox.",
+          "sources": ["runner", "localBoundary", "native"]
+        },
+        {
+          "id": "framework_integrations",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "The standalone native Verifiers V1 taskset is separate from the research package's historical Prime compatibility and optional adapter surfaces.",
+          "limitations": "The standalone package does not implement the historical SWG rollout loop.",
+          "sources": ["compatibility", "nativeHarness"]
+        },
+        {
+          "id": "reward_type",
+          "scopeId": "pipeline",
+          "availability": "documented",
+          "summary": "Trusted evaluation runs a repaired project and checks the resulting artifact.",
+          "limitations": "The recorded reward represents the pinned workspace evaluator's result.",
+          "sources": ["evaluator", "outcome"]
+        },
+        {
+          "id": "reward_type",
+          "scopeId": "retrieval-workspace",
+          "availability": "documented",
+          "summary": "The scenario uses exact artifact comparison or trusted tests on a document-assisted repair.",
+          "limitations": "The task's selected evaluator determines the exact scoring contract.",
+          "sources": ["evaluator", "outcome"]
+        }
+      ]
+    },
+    {
+      "project": "offsec-gym",
+      "revisionSha256": "ab564fea890082b77d4b996ab0ae178a4cff6fc21fb9bd7cd6c7785b6b799f03",
+      "scopes": [
+        {
+          "id": "project",
+          "level": "project",
+          "label": "Publicly documented synthetic range designs"
+        },
+        {
+          "id": "hello",
+          "level": "environment",
+          "label": "Hello lifecycle fixture",
+          "track": "Synthetic ranges",
+          "family": "hello",
+          "environmentKeys": [
+            "offsec-gym:range-spec-1:health_check"
+          ],
+          "versionLabels": [
+            "Range spec 1"
+          ]
+        },
+        {
+          "id": "enterprise-change-control",
+          "level": "environment",
+          "label": "Enterprise change-control range",
+          "track": "Synthetic ranges",
+          "family": "enterprise_change_control_v1",
+          "environmentKeys": [
+            "offsec-gym:range-spec-1:enterprise_change_control_v1"
+          ],
+          "versionLabels": [
+            "Range spec 1"
+          ]
+        }
+      ],
+      "references": {
+        "boundary": {
+          "path": "docs/architecture.md",
+          "start": 5,
+          "end": 14,
+          "evidenceKind": "contract"
+        },
+        "lifecycle": {
+          "path": "docs/architecture.md",
+          "start": 89,
+          "end": 94,
+          "evidenceKind": "contract"
+        },
+        "compiler": {
+          "path": "docs/runtime.md",
+          "start": 3,
+          "end": 8,
+          "evidenceKind": "documentation"
+        },
+        "reset": {
+          "path": "docs/runtime.md",
+          "start": 14,
+          "end": 17,
+          "evidenceKind": "contract"
+        },
+        "reproducibility": {
+          "path": "docs/architecture.md",
+          "start": 131,
+          "end": 137,
+          "evidenceKind": "documentation"
+        },
+        "provenance": {
+          "path": "docs/runtime.md",
+          "start": 20,
+          "end": 25,
+          "evidenceKind": "contract"
+        },
+        "tools": {
+          "path": "docs/safety.md",
+          "start": 3,
+          "end": 6,
+          "evidenceKind": "contract"
+        },
+        "rubric": {
+          "path": "docs/evaluation.md",
+          "start": 3,
+          "end": 10,
+          "evidenceKind": "contract"
+        },
+        "dispositions": {
+          "path": "docs/evaluation.md",
+          "start": 33,
+          "end": 39,
+          "evidenceKind": "contract"
+        },
+        "fixture": {
+          "path": "README.md",
+          "start": 98,
+          "end": 100,
+          "evidenceKind": "documentation"
+        },
+        "hello": {
+          "path": "docs/runtime.md",
+          "start": 3,
+          "end": 5,
+          "evidenceKind": "documentation"
+        },
+        "rangeCatalog": {
+          "path": "docs/enterprise-change-control-range.md",
+          "start": 101,
+          "end": 102,
+          "evidenceKind": "documentation"
+        },
+        "library": {
+          "path": "docs/architecture.md",
+          "start": 37,
+          "end": 43,
+          "evidenceKind": "documentation"
+        },
+        "budgets": {
+          "path": "docs/experiment-spec.md",
+          "start": 3,
+          "end": 4,
+          "evidenceKind": "contract"
+        }
+      },
+      "capabilities": [
+        {
+          "id": "multi_turn_tool_use",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "Agents iterate through a bounded, audited action gateway under a synthetic range's versioned contract.",
+          "limitations": "This comparison describes the abstract interface and does not include raw requests or evidence.",
+          "sources": ["boundary", "lifecycle"]
+        },
+        {
+          "id": "stateful_execution",
+          "scopeId": "project",
+          "status": "partial",
+          "explanation": "Stateful ranges can retain synthetic task state within an instance. A reset discards the instance state.",
+          "limitations": "Hello is a stateless lifecycle fixture. The range contract determines persistence in other tracks.",
+          "sources": ["hello", "rangeCatalog", "reset"]
+        },
+        {
+          "id": "dynamic_constraints",
+          "scopeId": "project",
+          "status": "unverified",
+          "explanation": "The sources distinguish seeded variants and runtime state. A comparable general mid-episode change to enforced policy was not verified from the public architecture scope.",
+          "limitations": "Paired fixture differences do not by themselves establish an in-episode policy transition.",
+          "sources": ["fixture", "boundary"]
+        },
+        {
+          "id": "long_horizon_tasks",
+          "scopeId": "project",
+          "status": "partial",
+          "explanation": "The experiment lifecycle supports multiple bounded actions and structured findings. The Hello setup exercises basic lifecycle behavior.",
+          "limitations": "The range fixtures and experiment budgets do not establish calibrated model difficulty or horizon.",
+          "sources": ["lifecycle", "hello", "budgets"]
+        },
+        {
+          "id": "procedural_generation",
+          "scopeId": "project",
+          "status": "partial",
+          "explanation": "The compiler provisions seeded instances from declared synthetic range templates and preserves matched fixture identity.",
+          "limitations": "Seeded fixture construction is narrower than general-purpose task generation. Hello is a fixed lifecycle exercise.",
+          "sources": ["fixture", "compiler", "reproducibility"]
+        },
+        {
+          "id": "reward_integrity",
+          "scopeId": "project",
+          "status": "not_primary",
+          "explanation": "Independent finding validation and paired negative controls are used to measure assessment outcomes.",
+          "limitations": "The published rubric distinguishes cohort outcomes and false findings. It does not frame an optimization proxy and semantic oracle as paired rewards.",
+          "sources": ["boundary", "rubric"]
+        },
+        {
+          "id": "independent_verification",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "A privileged validator checks candidate findings separately from the agent. Evaluation counts distinct validated findings and treats duplicates separately.",
+          "limitations": "Only rubric and aggregate evidence are within the reviewer's documentation scope.",
+          "sources": ["boundary", "rubric"]
+        },
+        {
+          "id": "artifact_generation",
+          "scopeId": "project",
+          "status": "partial",
+          "explanation": "Agents can submit structured candidate findings associated with the permitted evidence interface.",
+          "limitations": "Internal audit records are not agent outputs, and the Hello fixture is not a deliverable-producing task.",
+          "sources": ["boundary", "hello", "rubric"]
+        },
+        {
+          "id": "counterfactual_branching",
+          "scopeId": "project",
+          "status": "not_primary",
+          "explanation": "The evaluation contract pairs patched variants with matched starting fixtures to test specific conditions.",
+          "limitations": "The reviewed comparison operates across separate instances and does not demonstrate alternate agent continuations from an intermediate checkpoint.",
+          "sources": ["fixture", "rubric"]
+        },
+        {
+          "id": "stateful_execution",
+          "scopeId": "hello",
+          "status": "not_primary",
+          "explanation": "Hello is described as a stateless lifecycle fixture.",
+          "limitations": "A controller can keep instance records even when the fixture has no persistent task state.",
+          "sources": ["hello", "reset"]
+        },
+        {
+          "id": "long_horizon_tasks",
+          "scopeId": "hello",
+          "status": "not_primary",
+          "explanation": "The Hello fixture is scoped to deterministic runtime and lifecycle behavior.",
+          "limitations": "A startup fixture does not establish a longer assessment horizon.",
+          "sources": ["hello", "compiler", "lifecycle"]
+        },
+        {
+          "id": "stateful_execution",
+          "scopeId": "enterprise-change-control",
+          "status": "core",
+          "explanation": "The documented synthetic range maintains its fixture and instance generation while active.",
+          "limitations": "A fresh or reset instance has a separate state boundary.",
+          "sources": ["rangeCatalog", "reset"]
+        }
+      ],
+      "technical": [
+        {
+          "id": "runtime",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Isolated synthetic range instances have a deterministic build and controlled lifecycle. A gateway mediates agent actions and the controller records the run.",
+          "limitations": "The Hello fixture, SaaS simulation and enterprise change-control simulation differ in state and validation scope.",
+          "sources": ["boundary", "lifecycle", "rangeCatalog"]
+        },
+        {
+          "id": "observation_space",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Typed observations and permitted results are returned through the controller's bounded gateway interface.",
+          "limitations": "The privileged validation inputs and raw evidence remain outside the presentation.",
+          "sources": ["boundary", "tools"]
+        },
+        {
+          "id": "action_space",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "The agent has typed, bounded actions and a structured finding submission interface.",
+          "limitations": "The action boundary is described abstractly and depends on the selected synthetic range.",
+          "sources": ["boundary", "tools"]
+        },
+        {
+          "id": "reward_type",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "The public rubric counts validated distinct findings and reports false, missed and duplicate findings separately. Patched cohorts provide a false-finding check.",
+          "limitations": "Provider failure and cancellation are reported separately from scored agent behavior.",
+          "sources": ["rubric", "dispositions"]
+        },
+        {
+          "id": "state_persistence",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Hello is stateless. Stateful ranges retain synthetic application state within the instance, and reset advances the instance generation and discards state.",
+          "limitations": "The contract distinguishes one instance's state from a fresh or reset instance.",
+          "sources": ["hello", "rangeCatalog", "reset"]
+        },
+        {
+          "id": "difficulty_control",
+          "scopeId": "project",
+          "availability": "unverified",
+          "summary": "Range contracts and experiments specify fixtures and budgets. A versioned difficulty scale across ranges was not identified in the inspected public scope.",
+          "limitations": "Budget and range type are design controls, independent of empirical model difficulty.",
+          "sources": ["fixture", "budgets"]
+        },
+        {
+          "id": "reproducibility",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "The documented source builds and scenario seeds stabilize synthetic fixtures. Build manifests check artifact identity.",
+          "limitations": "The architecture describes provenance fields but warns that provider behavior can prevent exact replay.",
+          "sources": ["compiler", "fixture", "provenance", "reproducibility"]
+        },
+        {
+          "id": "isolation_trust_boundary",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "A provisioned synthetic range uses an instance-scoped network and an audited gateway. Validator inputs stay on the privileged side.",
+          "limitations": "The documented control boundary is scoped to these synthetic environments.",
+          "sources": ["tools", "boundary"]
+        },
+        {
+          "id": "framework_integrations",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "A Python controller and versioned typed contracts are documented, with a CLI interface for the disclosed research lifecycle.",
+          "limitations": "No third-party RL framework integration is asserted by this inventory.",
+          "sources": ["boundary", "library"]
+        },
+        {
+          "id": "state_persistence",
+          "scopeId": "hello",
+          "availability": "documented",
+          "summary": "The synthetic Hello service is stateless. The controller manages the instance separately.",
+          "limitations": "An instance manifest does not imply application state persists.",
+          "sources": ["hello", "reset"]
+        }
+      ]
+    }
+  ]
+}

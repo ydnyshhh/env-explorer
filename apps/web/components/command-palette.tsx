@@ -8,16 +8,17 @@ import {slugs,type Slug} from "@/lib/contracts";
 import {href,labels} from "@/lib/routing";
 import {useRecords} from "@/lib/use-records";
 
-type Item={key:string;label:string;detail:string;url:string};
+type Item={key:string;label:string;detail:string;url:string;project?:Slug};
 const routes:Item[]=[
  {key:"home",label:"Research index",detail:"Overview",url:"/"},
+ {key:"capabilities",label:"Environment capabilities",detail:"Explore",url:"/capabilities/"},
  {key:"samples",label:"Task samples",detail:"Evidence",url:"/samples/"},
  {key:"runs",label:"Recorded runs",detail:"Evidence",url:"/runs/"},
  {key:"internals",label:"Environment internals",detail:"Explore",url:"/internals/"},
  {key:"studies",label:"Experiments",detail:"Evidence",url:"/experiments/"},
  {key:"datasets",label:"Dataset profiles",detail:"Evidence",url:"/datasets/"},
  {key:"docs",label:"Methodology",detail:"Documentation",url:"/methodology/"},
- ...slugs.map(project=>({key:project,label:labels[project],detail:"Project",url:"/projects/"+project+"/"})),
+ ...slugs.map(project=>({key:project,label:labels[project],detail:"Project",url:"/projects/"+project+"/",project})),
 ];
 function SearchResultIcon({detail}:{detail:string}){
  if(detail.startsWith("Task"))return <Archive size={15}/>;
@@ -26,7 +27,7 @@ function SearchResultIcon({detail}:{detail:string}){
  if(detail.startsWith("Environment"))return <GitBranch size={15}/>;
  return <Box size={15}/>;
 }
-export function CommandPalette({project}:{project?:Slug}){
+export function CommandPalette({project,visibleProjects=slugs}:{project?:Slug;visibleProjects?:readonly Slug[]}){
  const [open,setOpen]=useState(false),[query,setQuery]=useState(""),[delayed,setDelayed]=useState(""),[selected,setSelected]=useState(0);
  const search=useRef<HTMLInputElement>(null);
  const previous=useRef<HTMLElement|null>(null);
@@ -57,7 +58,8 @@ export function CommandPalette({project}:{project?:Slug}){
  const run=useRecords("run",{q:delayed,size:3},searching);
  const study=useRecords("study",{q:delayed,size:3},searching);
  const set=useRecords("dataset",{q:delayed,size:3},searching);
- const staticItems=routes.filter(item=>!term||(item.label+" "+item.detail).toLowerCase().includes(term));
+ const staticItems=routes.filter(item=>(!item.project||visibleProjects.includes(item.project))&&
+  (!term||(item.label+" "+item.detail).toLowerCase().includes(term)));
  const matches=(searching?[
    ...(env.value?.rows.map(row=>({key:"env:"+row.key,label:row.title,detail:"Environment · "+labels[row.project],url:href("/environment/",{project:row.project,env:row.key})}))??[]),
    ...(task.value?.rows.map(row=>({key:"task:"+row.project+":"+row.id,label:row.title,detail:"Task · "+labels[row.project],url:href("/task/",{project:row.project,id:row.id})}))??[]),

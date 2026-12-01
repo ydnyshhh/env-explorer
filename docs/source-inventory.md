@@ -2,6 +2,8 @@
 
 Reviewer release receipts bind selected records to a logical source artifact, its SHA-256 and the recorded checkout. Exact local paths stay in the retained snapshot. Public documentation links continue to use the pinned catalog revision independently of the checkout recorded in a receipt.
 
+The [capability evidence inventory](capability-evidence.md) records immutable source revisions and line ranges for project mechanics and technical characteristics. The matrix checks them against the project definitions visible in the active source mode. Task anatomy uses the exact versioned environment key on each task to locate its documented contract.
+
 The explorer uses four shallow public Git checkouts. Repository HEADs were resolved from those copies with `git rev-parse HEAD`. [File-level inventory](source-files.tsv) lists immutable source links, exact Git blob byte counts and SHA-256 digests. The [reviewed catalog](../apps/web/lib/public-catalog.json) lists exact version and environment identifiers. The local Python inventory also reports expected but unavailable paths. [Import coverage](import-coverage.md) records release eligibility.
 
 | Project | Pinned source revision | Catalog | License |

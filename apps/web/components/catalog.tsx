@@ -3,7 +3,7 @@ import Link from "next/link";
 import {ArrowRight,ArrowUpRight,Box,Database,FlaskConical,Github,Layers3,ListChecks,Network} from "lucide-react";
 import {slugs,type RecordMap,type Slug} from "@/lib/contracts";
 import {environmentGuide} from "@/lib/environment-guides";
-import {href,labels,repo,reviewerCollectionTitle} from "@/lib/routing";
+import {href,labels,qualificationLabel,repo,reviewerCollectionTitle} from "@/lib/routing";
 import {useRecords} from "@/lib/use-records";
 import {useResearch} from "@/lib/session";
 import {useUrl} from "@/lib/use-url";
@@ -27,8 +27,8 @@ export function Home({share=false}:{share?:boolean}){
  if(error)return <Problem text={error}/>;
  if(!p.value||!e.value||!s.value||!d.value)return <Loading/>;
  const summary=[[p.value.count,"Projects",Layers3,"#projects"],[e.value.count,"Environment definitions",Box,"#projects"],[s.value.count,publicOnly?"Public studies":"Studies",FlaskConical,"/experiments/"],[d.value.count,"Dataset profiles",Database,"/datasets/"]] as const;
- const scope=offline?"Offline review data":localResearch?"Local research · release pending":publicOnly?"Public research index":"Reviewer collection";
- const scopeDescription=offline?"Metadata opened on this device for the current browser session.":localResearch?"Task samples and run summaries are read from this machine. Their release requires a separate owner decision.":publicOnly?"Explore environment definitions, source diagrams and published measurements.":"This workspace shows the evidence available through your current collection access.";
+ const scope=offline?"Offline review data":localResearch?"Local research workspace":publicOnly?"Public research index":"Reviewer collection";
+ const scopeDescription=offline?"Metadata opened on this device for the current browser session.":localResearch?"This preview reads the task samples and run summaries stored on this device.":publicOnly?"Explore environment definitions, source diagrams and published measurements.":"This workspace shows the evidence available through your current collection access.";
  const projects=[...p.value.rows].sort((first,second)=>slugs.indexOf(first.slug)-slugs.indexOf(second.slug));
  const startHere=access==="local"&&!offline?curatedPaths.filter(path=>projects.some(project=>project.slug===path.project)):[
   ...(e.value.count?[{label:"Inspect environment definitions",kind:"Versioned definitions",description:"Find the scenario contract and architecture for each accessible project.",url:"#projects"}]:[]),
@@ -57,7 +57,7 @@ export function Home({share=false}:{share?:boolean}){
    </Link>)}</div>
   </section>}
   <section className="project-section" id="projects" aria-labelledby="project-heading" tabIndex={-1}>
-   <div className="section-heading"><div><h2 id="project-heading">Research projects</h2><p className="meta">Environments, evidence and pinned source revisions.</p></div><Link className="quiet-link" href="/methodology/">Data methodology <ArrowRight size={14}/></Link></div>
+   <div className="section-heading"><div><h2 id="project-heading">Research projects</h2><p className="meta">Environments, evidence and pinned source revisions.</p></div>{projects.length>0&&<Link className="quiet-link" prefetch={false} href="/capabilities/">Compare environment capabilities <ArrowRight size={14}/></Link>}</div>
    {projects.length===0?<Empty title="No projects in this collection" text="Project definitions will appear when they are available to your collection."/>:
    <div className="project-list">
     <div className="project-list-head" aria-hidden="true"><span>Project</span><span>Definitions</span><span>Architecture</span><span>Revision</span><span/></div>
@@ -105,6 +105,7 @@ export function Project({project,tab,family}:{project:Slug;tab:string;family?:st
    <Panel title="Task and independent evaluation"><div className="panel-body">
     <Facts items={[["Agent receives",inputs],["Expected output",submission],["Independent evaluation",evaluation]]}/>
     <Link className="quiet-link" href={href("/internals/",{project})}>Explore internals <ArrowRight size={15}/></Link>
+    <Link className="quiet-link" prefetch={false} href={href("/capabilities/",{project})}>Compare project capabilities <ArrowRight size={15}/></Link>
    </div></Panel>
    <Panel title="Scope and provenance"><div className="panel-body"><p>{item.limits}</p><Facts items={[["Source revision",<code key="sha">{item.sha.slice(0,12)}</code>],["License",item.license]]}/><Provenance project={project} version={item} reference={item.source}>Source README</Provenance></div></Panel>
   </div>
@@ -175,7 +176,7 @@ export function Environment({project,keyId}:{project?:Slug;keyId:string|null}){
    <Panel title="Inputs and outputs"><div className="panel-body scenario-copy"><div><h3>{project==="offsec-gym"?"Synthetic fixture":"What it contains"}</h3><p>{guide?.contents??row.io}</p></div><div><h3>Expected output</h3><p>{guide?.output??row.io}</p></div></div></Panel>
   </div>
   <div className="overview-grid">
-   <Panel title="How it works"><div className="panel-body scenario-copy"><p>{guide?.work??row.io}</p><Link className="quiet-link" href={href("/internals/",paths)}>Walk through the scenario architecture <ArrowRight size={14}/></Link></div></Panel>
+   <Panel title="How it works"><div className="panel-body scenario-copy"><p>{guide?.work??row.io}</p><Link className="quiet-link" href={href("/internals/",paths)}>Walk through the scenario architecture <ArrowRight size={14}/></Link><Link className="quiet-link" prefetch={false} href={href("/capabilities/",paths)}>Compare environment capabilities <ArrowRight size={14}/></Link></div></Panel>
    <Panel title="How it is evaluated"><div className="panel-body scenario-copy"><p>{guide?.check??row.evaluation}</p>{guide&&<p className="muted">{row.evaluation}</p>}</div></Panel>
   </div>
   <ScenarioEvidence row={row}/>
@@ -192,7 +193,7 @@ function ScenarioEvidence({row}:{row:RecordMap["environment"]}){
  return <Panel title="Evidence for this environment">
   <div className="project-evidence-bar">
    {offsec?<><Link href={href("/samples/",paths)}>View documented range example</Link><Link href={href("/runs/",{project:row.project})}>Project run cohorts</Link></>:<>
-    {samples.value?.count?<Link href={href("/samples/",paths)}><code>{samples.value.count}</code> Task samples</Link>:<span>{samples.error?"Task sample count unavailable":hasRecordSource&&!samples.value?"Checking task sample coverage":"No linked task samples"}</span>}
+    {samples.value?.count?<Link href={href("/samples/",paths)}><code>{samples.value.count}</code> Task samples</Link>:<span>{samples.error?"Task sample count unavailable":hasRecordSource&&!samples.value?"Checking task sample coverage":"No task instance available in this source"}</span>}
     {runs.value?.count?<Link href={href("/runs/",paths)}><code>{runs.value.count}</code> Linked runs</Link>:<span>{runs.error?"Run count unavailable":hasRecordSource&&!runs.value?"Checking run coverage":"No linked runs"}</span>}
    </>}
    <Link href={href("/datasets/",{project:row.project})}>Project datasets</Link>
@@ -201,7 +202,7 @@ function ScenarioEvidence({row}:{row:RecordMap["environment"]}){
   {offsec?<div className="panel-body"><p>Range definitions and published study measurements form the evidence available for this fixture.</p></div>:
    samples.error||runs.error?<Problem text={(samples.error||runs.error)!}/>:hasRecordSource&&!samples.value?<Loading/>:samples.value?.rows.length?
     <div className="research-list">{samples.value.rows.map(task=><Link className="study-row" href={href("/task/",{project:row.project,id:task.id})} key={task.id}>
-     <ListChecks size={16}/><span><strong>{task.title}</strong><small>{[task.split,task.variant,task.seed===null?null:"Seed "+task.seed,task.difficulty===null?null:"Difficulty "+task.difficulty].filter(Boolean).join(" · ")||task.version}</small></span><Status value={task.qa}/>
+     <ListChecks size={16}/><span><strong>{task.title}</strong><small>{[task.split,task.variant,task.seed===null?null:"Seed "+task.seed,task.difficulty===null?null:"Difficulty "+task.difficulty].filter(Boolean).join(" · ")||task.version}</small></span><Status value={qualificationLabel(task.qa)}/>
     </Link>)}</div>:<div className="panel-body"><p>The source documents this scenario. The current evidence selection has no task record attached to it.</p></div>}
  </Panel>;
 }

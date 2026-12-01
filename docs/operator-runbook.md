@@ -69,3 +69,9 @@ Record revocation preserves the underlying audit evidence and removes applicable
 - Back up approved exports separately from the web output. Maintain an owner-controlled database schema and role backup plus private Storage objects as permitted. To recover, apply migrations to an authorized replacement project and restore known approved batches and audited membership records.
 - For OAuth callback errors, compare the exact origin and callback path in Supabase and the provider, then restart sign-in in the same browser. Verify the deployment contains public configuration only. For download errors, check authorization first, then stored MIME type, size and hash.
 - Stop the dev preview with Ctrl+C. Stop only the local `environment-explorer-local` Supabase stack with its CLI. Local tooling folders, output folders and the Python virtual environment may be removed after saving any owner-approved exports. Leave the four source repositories and remote collections untouched.
+
+## Update capability evidence and task anatomy
+
+When reviewing capability claims for a new source revision, inspect the exact pinned files and update the [capability evidence inventory](capability-evidence.md) alongside its validated manifest. Recheck the claim's scope against the current environment registry. Rebuild both static modes and run their existing audits. A source revision change leaves earlier claims unverified until that audit is renewed.
+
+Task anatomy reads existing task, environment, run and event projections. To show initial files, select individually approved visible workspace previews through `prepare-review`. To show a summary-only attempt, approve its run summary separately from any trace. The task, project, environment version and linked run must match exactly. Use the existing release gates for pending PolicyShift records and the descriptive OffSecGym boundary.

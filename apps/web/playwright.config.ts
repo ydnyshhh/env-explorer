@@ -1,12 +1,12 @@
 import {defineConfig} from "@playwright/test";
 import {resolve} from "node:path";
 const baseURL=process.env.EXPLORER_PREVIEW_URL??"http://127.0.0.1:"+(process.env.EXPLORER_PORT??"4173");
-const localSpecs=["**/explorer.spec.ts","**/reviewer-ux.spec.ts"];
+const localSpecs=["**/explorer.spec.ts","**/reviewer-ux.spec.ts","**/capabilities.spec.ts"];
 const hostedSpecs=["**/hosted.spec.ts"];
-if(process.env.EXPLORER_TEST_REVIEW_METADATA)localSpecs.push("**/review-release.spec.ts");
+if(process.env.EXPLORER_TEST_REVIEW_METADATA)localSpecs.push("**/review-release.spec.ts","**/task-anatomy.spec.ts");
 if(process.env.EXPLORER_TEST_TRACE_FIXTURE){
  localSpecs.push("**/local-trace.spec.ts");
- hostedSpecs.push("**/hosted-trace.spec.ts");
+ hostedSpecs.push("**/hosted-trace.spec.ts","**/hosted-capabilities.spec.ts","**/task-anatomy.spec.ts");
 }
 export default defineConfig({
  testDir:"./tests/browser",workers:2,timeout:30_000,

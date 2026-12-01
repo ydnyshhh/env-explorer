@@ -1,5 +1,7 @@
 # Acceptance checks
 
+See the [capability matrix and task anatomy report](capability-anatomy-acceptance.md) for the two feature routes and their verification.
+
 The source revisions are pinned in the [inventory](source-inventory.md). The dashboard verification ran on the delivered workspace before its first repository commit. Evidence marked **local** refers to either the checked-in public catalog or synthetic-only testing on the disposable stack. No production data, credentials, OAuth provider, Cloudflare account or reviewer identity was used.
 
 | ID | Status | Evidence |

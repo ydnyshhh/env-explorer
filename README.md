@@ -2,6 +2,8 @@
 
 A read-only research workbench for PolicyShift, RewardHack-Gym, Synthetic Workspace Gym and OffSecGym. Browse 56 versioned environment definitions with scenario walkthroughs, 14 documented studies and six dataset profiles from pinned public revisions. OffSecGym includes three documented range examples and 40 published study measurements.
 
+Open **Capabilities** at `/capabilities/` to compare source-cited environment mechanics and verification methods. From an accessible task, choose **Explore task anatomy** to inspect its specification, initial evidence, linked execution, submission and evaluation.
+
 ![Environment Explorer research index](docs/screenshots/research-index-desktop.png)
 
 [Mobile index](docs/screenshots/research-index-mobile.png) · [Internals walkthrough](docs/screenshots/internals-desktop.png)
@@ -21,7 +23,7 @@ Open [the local preview](http://127.0.0.1:4173/). For iterative frontend work us
 
 ## Review local research data
 
-Use `pnpm preview:research` to open the explorer with the ignored local snapshot. The selected sources provide 439 tasks, 653 run summaries and 6,744 events across successful run traces. The dataset viewer pages through all 390 task records in the selected workspace validation export. [Local research setup and source coverage](docs/local-research.md)
+Use `pnpm preview:research` to open the explorer with the ignored local snapshot. The dataset viewer pages through the selected workspace validation export. Task anatomy uses the same local evidence and displays its availability by stage. [Local research setup and source coverage](docs/local-research.md)
 
 ## Verify
 
@@ -43,6 +45,7 @@ The Playwright configuration serves the static export if the preview is not runn
 Next.js App Router exports a static site. React, strict TypeScript, Tailwind, Lucide, TanStack Table, Recharts, a small SVG architecture renderer and lazy read-only Monaco power the interface. Hosted mode reads authenticated Supabase projections behind collection RLS. The local Python pipeline validates exact bytes and records against shared Zod, JSON Schema and Pydantic contracts. Cloudflare Pages Free is the planned host. No source services, source executables or model providers run as part of the explorer.
 
 - [Source inventory](docs/source-inventory.md) and [import coverage](docs/import-coverage.md)
+- [Capability evidence and classification rules](docs/capability-evidence.md)
 - [Architecture](docs/architecture.md), [data model](docs/data-model.md) and [access model](docs/access-model.md)
 - [Geist design foundations and interaction patterns](DESIGN.md)
 - [Deployment](docs/deployment.md), [operator runbook](docs/operator-runbook.md) and [reviewer guide](docs/reviewer-guide.md)

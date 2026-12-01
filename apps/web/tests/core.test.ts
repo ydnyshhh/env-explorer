@@ -45,6 +45,8 @@ test("redirects stay on declared internal routes",()=>{
  for(const bad of ["//example.org","/\\example.org","https://x","/%2f%2fx","/foo","/task/\n","/task/?q=a\\b"])assert.equal(safeNext(bad),"/share/review/");
  assert.equal(safeNext("/share/review/?tab=projects"),"/share/review/?tab=projects");
  assert.equal(safeNext("/samples/?q=world"),"/samples/?q=world");
+ assert.equal(safeNext("/capabilities/?project=policy-shift&capability=dynamic_constraints"),"/capabilities/?project=policy-shift&capability=dynamic_constraints");
+ assert.equal(safeNext("/task/?project=synthetic-workspace-gym&id=fixture-001&anatomy=evaluation"),"/task/?project=synthetic-workspace-gym&id=fixture-001&anatomy=evaluation");
  assert.equal(href("/task/",{id:"a/&",bad:null}),"/task/?id=a%2F%26");
  assert.equal(pageNumber("0"),1);
  assert.equal(pageNumber("18"),18);

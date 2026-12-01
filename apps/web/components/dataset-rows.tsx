@@ -5,7 +5,7 @@ import {useRef} from "react";
 import {ArrowRight,Search} from "lucide-react";
 import type {RecordMap} from "@/lib/contracts";
 import {LocalDataSource} from "@/lib/data";
-import {href,pageNumber} from "@/lib/routing";
+import {href,pageNumber,qualificationLabel} from "@/lib/routing";
 import {useResearch} from "@/lib/session";
 import {useRecords} from "@/lib/use-records";
 import {useUrl} from "@/lib/use-url";
@@ -58,7 +58,7 @@ export function DatasetRows({dataset,fallback}:{dataset:RecordMap["dataset"];fal
      </table></div>
      <aside ref={details} className="dataset-inspector" aria-label="Dataset row details" tabIndex={-1}>
       {selected.error?<Problem text={selected.error}/>:task?<>
-       <h3>{task.title}</h3><Facts items={[["Task ID",<code key="id">{task.id}</code>],["Version",task.version],["Split",task.split],["Profile",task.profile],["Seed",task.seed],["Difficulty",task.difficulty],["Condition",task.variant],["Qualification",task.qa.replaceAll("_"," ")]]}/>
+       <h3>{task.title}</h3><Facts items={[["Task ID",<code key="id">{task.id}</code>],["Version",task.version],["Split",task.split],["Profile",task.profile],["Seed",task.seed],["Difficulty",task.difficulty],["Condition",task.variant],["Qualification",qualificationLabel(task.qa)]]}/>
        <Link className="button" href={href("/task/",{project,id:task.id})}>Open full task <ArrowRight size={14}/></Link>
        {task.prompt&&<><h4>Agent-visible instructions</h4><TechnicalBlock value={task.prompt} label="dataset row instructions"/></>}
        {task.observation&&<><h4>Initial observation</h4><TechnicalBlock value={task.observation} label="dataset row observation"/></>}

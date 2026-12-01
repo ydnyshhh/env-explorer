@@ -14,17 +14,17 @@ import {ThemeSwitch} from "./theme-switch";
 
 export const title=process.env.NEXT_PUBLIC_EXPLORER_TITLE||"Environment Explorer";
 export const icons={ "policy-shift":ShieldCheck,"rewardhack-gym":Scale,"synthetic-workspace-gym":FolderCode,"offsec-gym":Network };
-const pages=[["/samples/","Samples",Archive],["/runs/","Runs",Activity],["/internals/","Internals",Network],["/experiments/","Experiments",FlaskConical],["/datasets/","Datasets",Database],["/methodology/","Methodology",BookOpen]] as const;
+const pages=[["/capabilities/","Capabilities",Scale],["/samples/","Samples",Archive],["/runs/","Runs",Activity],["/internals/","Internals",Network],["/experiments/","Experiments",FlaskConical],["/datasets/","Datasets",Database],["/methodology/","Methodology",BookOpen]] as const;
 type Groups=Partial<Record<Slug,boolean>>;
 const storeKey="explorer.navigation";
-function Navigation({project,groups,toggleGroup,close,scope}:{project?:Slug;groups:Groups;toggleGroup:(slug:Slug,open:boolean)=>void;close?:()=>void;scope:string}){
+function Navigation({project,groups,toggleGroup,close,scope,visibleProjects}:{project?:Slug;groups:Groups;toggleGroup:(slug:Slug,open:boolean)=>void;close?:()=>void;scope:string;visibleProjects:readonly Slug[]}){
  const path=usePathname();
- const expanded=slugs.filter(slug=>groups[slug]??project===slug);
+ const expanded=visibleProjects.filter(slug=>groups[slug]??project===slug);
  const {value}=useRecords("environment",{size:100},expanded.length>0);
  return <nav className="navigation" aria-label="Main navigation">
   <Link className={path==="/"?"nav-link active":"nav-link"} aria-current={path==="/"?"page":undefined} aria-label="Research index" title="Research index" href="/" onClick={close}><Grid2X2 size={16}/><span>Research index</span></Link>
-  <p className="nav-heading">Projects</p>
-  {slugs.map(slug=>{
+  {visibleProjects.length>0&&<p className="nav-heading">Projects</p>}
+  {visibleProjects.map(slug=>{
    const Icon=icons[slug];
    const open=expanded.includes(slug);
    const families=new Map(value?.rows.filter(x=>x.project===slug).map(x=>[x.family,x.family.split("/").at(-1)!.replace(/[_-]/g," ")]));
@@ -42,11 +42,13 @@ function Navigation({project,groups,toggleGroup,close,scope}:{project?:Slug;grou
  </nav>;
 }
 function Brand(){return <Link href="/" className="brand" aria-label={title} title={title}><span><Box size={18}/></span><strong>{title}</strong></Link>;}
-export function Shell({project,crumb,children}:{project?:Slug;crumb?:string;children:ReactNode}){
+export function Shell({project,crumb,children,reviewerScoped=false}:{project?:Slug;crumb?:string;children:ReactNode;reviewerScoped?:boolean}){
  const [drawer,setDrawer]=useState(false),[account,setAccount]=useState(false);
  const [collapsed,setCollapsed]=useState(false),[groups,setGroups]=useState<Groups>({});
  const router=useRouter();
  const {access,session,offline,localResearch}=useResearch();
+ const scoped=useRecords("project",{size:100},reviewerScoped&&access==="authorized");
+ const visibleProjects=reviewerScoped?slugs.filter(slug=>scoped.value?.rows.some(item=>item.slug===slug)):slugs;
  useEffect(()=>{
   try{
    const raw=JSON.parse(localStorage.getItem(storeKey)??"{}");
@@ -58,7 +60,7 @@ export function Shell({project,crumb,children}:{project?:Slug;crumb?:string;chil
   setCollapsed(nextCollapsed);setGroups(nextGroups);
   try{localStorage.setItem(storeKey,JSON.stringify({collapsed:nextCollapsed,groups:nextGroups}));}catch{}
  }
- const navigation={project,groups,toggleGroup:(slug:Slug,open:boolean)=>save(collapsed,{...groups,[slug]:open})};
+ const navigation={project,groups,visibleProjects,toggleGroup:(slug:Slug,open:boolean)=>save(collapsed,{...groups,[slug]:open})};
  const scope=offline?"Offline review data":localResearch?"Local evidence connected":access==="local"?"Public source index":"Reviewer access";
  return <div className={collapsed?"shell is-collapsed":"shell"}>
   <a className="skip" href="#main">Skip to content</a>
@@ -66,7 +68,7 @@ export function Shell({project,crumb,children}:{project?:Slug;crumb?:string;chil
    <Dialog.Root open={drawer} onOpenChange={setDrawer}><Dialog.Trigger asChild><button className="icon-button mobile-menu" aria-label="Open navigation"><Menu size={18}/></button></Dialog.Trigger><Dialog.Portal><Dialog.Overlay className="overlay"/><Dialog.Content className="drawer"><Dialog.Title className="sr-only">Navigation</Dialog.Title><Dialog.Description className="sr-only">Projects and evidence routes</Dialog.Description><div className="drawer-head"><Brand/><Dialog.Close className="icon-button" aria-label="Close navigation"><X size={18}/></Dialog.Close></div><Navigation {...navigation} scope="drawer" close={()=>setDrawer(false)}/><Link className="nav-link" href={reviewerCollectionPath} onClick={()=>setDrawer(false)}><ShieldCheck size={16}/>{reviewerCollectionTitle}</Link></Dialog.Content></Dialog.Portal></Dialog.Root>
    <div className="top-identity"><Brand/><button type="button" className="icon-button sidebar-toggle" aria-label={collapsed?"Expand sidebar":"Collapse sidebar"} aria-expanded={!collapsed} aria-controls="workspace-sidebar" title={collapsed?"Expand sidebar":"Collapse sidebar"} onClick={()=>save(!collapsed,groups)}><PanelLeft size={16}/></button></div>
    <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Research</Link>{project&&<><ChevronRight size={13}/><Link href={"/projects/"+project+"/"}>{labels[project]}</Link></>}{crumb&&<><ChevronRight size={13}/><span aria-current="page">{crumb}</span></>}</nav>
-   <div className="top-utilities"><CommandPalette project={project}/>
+   <div className="top-utilities"><CommandPalette project={project} visibleProjects={visibleProjects}/>
     <Link className="icon-button desktop-only" href="/methodology/" aria-label="Documentation" title="Documentation"><BookOpen size={16}/></Link>
     <a className="icon-button desktop-only" href={project?repo(project):"https://github.com/ydnyshhh"} target="_blank" rel="noreferrer" aria-label={project?"Project on GitHub":"Project repositories on GitHub"} title="GitHub"><Github size={16}/></a>
     <ThemeSwitch/>

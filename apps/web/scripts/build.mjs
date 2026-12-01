@@ -39,6 +39,8 @@ if (authenticated) {
 if (mode !== "dev") {
   const lint = spawnSync(process.execPath, ["node_modules/eslint/bin/eslint.js", "app", "components", "lib", "tests", "scripts"], {stdio:"inherit"});
   if (lint.status !== 0) process.exit(lint.status ?? 1);
+  const capabilities = spawnSync(process.execPath, ["--import", "tsx", "scripts/validate-capabilities.ts"], {stdio:"inherit"});
+  if (capabilities.status !== 0) process.exit(capabilities.status ?? 1);
 }
 const result = spawnSync(process.execPath, ["node_modules/next/dist/bin/next", ...(mode==="dev"?["dev"]:["build","--no-lint"])], {
   env: { ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !privateNames.test(name))),

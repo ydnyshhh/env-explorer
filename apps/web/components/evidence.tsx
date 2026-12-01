@@ -3,10 +3,10 @@ import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import {createColumnHelper,flexRender,getCoreRowModel,useReactTable} from "@tanstack/react-table";
-import {Activity,ArrowDown,ArrowRight,ArrowUp,ChevronLeft,ChevronRight,FileText,Filter,Pause,Play} from "lucide-react";
+import {Activity,ArrowDown,ArrowRight,ArrowUp,ChevronLeft,ChevronRight,Filter,Pause,Play} from "lucide-react";
 import {taskSplit,type RecordMap,type Slug} from "@/lib/contracts";
 import {LocalDataSource} from "@/lib/data";
-import {gradeLabel,href,labels,matchesTriplet,metricAvailability,metricText,pageNumber} from "@/lib/routing";
+import {gradeLabel,href,labels,matchesTriplet,metricAvailability,metricText,pageNumber,qualificationLabel} from "@/lib/routing";
 import {integerParam,variants} from "@/lib/research-analysis";
 import {useResearch} from "@/lib/session";
 import {useRecords} from "@/lib/use-records";
@@ -20,8 +20,10 @@ import {ArtifactList} from "./evidence-artifacts";
 import {PublishedRangeMeasurements,RangeSamples,rangeDefinitionsId} from "./range-evidence";
 import {SubmitFilters} from "./record-filters";
 import {RecordedComparison} from "./recorded-comparison";
+import {WorkspaceFilePreview} from "./workspace-file-preview";
+import {RunMeasurements} from "./run-measurements";
 
-const CodePreview=dynamic(()=>import("./monaco-preview"),{ssr:false,loading:Loading});
+const TaskAnatomy=dynamic(()=>import("./task-anatomy"),{loading:Loading});
 type Task=RecordMap["task"];
 const sampleScopeFilters=["env","family","version","dataset","seed","difficulty","profile","variant","page"];
 const runScopeFilters=["env","study","model","termination","page"];
@@ -72,7 +74,7 @@ export function Samples({project}:{project?:Slug}){
  <label>Seed<input name="seed" type="number" step="1" defaultValue={seed}/></label>
  {env&&<><label>Difficulty<input name="difficulty" maxLength={80} defaultValue={params.get("difficulty")??""} placeholder="Exact difficulty"/></label><label>Profile<input name="profile" maxLength={80} defaultValue={params.get("profile")??""} placeholder="Exact profile"/></label></>}
  <label>Condition<input name="variant" maxLength={80} defaultValue={params.get("variant")??""} placeholder="Exact variant"/></label>
- <label>QA state<select name="qa" defaultValue={params.get("qa")??""}><option value="">All states</option>{["pass","fail","pending","not_evaluated","not_applicable"].map(x=><option key={x}>{x}</option>)}</select></label>
+ <label>Qualification<select name="qa" defaultValue={params.get("qa")??""}><option value="">All states</option>{["pass","fail","pending","not_evaluated","not_applicable"].map(x=><option key={x} value={x}>{qualificationLabel(x)}</option>)}</select></label>
  <label>Page size<select name="size" defaultValue={size}><option>25</option><option>50</option></select></label>
  </SubmitFilters>
  {data.error||picked.error?<Problem text={data.error??picked.error!}/>:!data.value?<Loading/>:data.value.rows.length?<TaskTable rows={data.value.rows} sort={sort} desc={desc} onSort={key=>change({sort:key,order:sort===key&&!desc?"desc":"asc",page:null})}/>:<Empty title={localResearch||offline?"No task samples found":"No approved task samples"} text={selected?"The selected evidence has no task sample for this scenario and these filters. Its environment profile describes the documented task contract.":"No samples match these filters. Study results and environment definitions are available in the project."}/>}
@@ -91,7 +93,7 @@ function TaskTable({rows,onSort,sort,desc}:{rows:Task[];onSort:(s:"id"|"title")=
   ...(rows.some(r=>r.profile)?[column.accessor("profile",{header:"Profile"})]:[]),
   ...(rows.some(r=>r.split!==null)?[column.accessor("split",{header:"Split"})]:[]),
   ...(rows.some(r=>r.variant!==null)?[column.accessor("variant",{header:"Variant"})]:[]),
-  column.accessor("qa",{header:"QA",cell:cell=><Status value={cell.getValue()}/>}),column.display({id:"evidence",header:"Evidence",cell:({row})=>(row.original.previewCount??row.original.previews.length)?"Workspace files":"Task prompt"}),
+  column.accessor("qa",{header:"Qualification",cell:cell=><Status value={qualificationLabel(cell.getValue())}/>}),column.display({id:"evidence",header:"Evidence",cell:({row})=>(row.original.previewCount??row.original.previews.length)?"Workspace files":"Task prompt"}),
  ],[rows]);
  const table=useReactTable({data:rows,columns,getCoreRowModel:getCoreRowModel(),manualSorting:true,manualPagination:true});
  return <div className="table-wrap" tabIndex={0}><table aria-label="Task samples"><thead>{table.getHeaderGroups().map(g=><tr key={g.id}>{g.headers.map(h=>{
@@ -100,24 +102,42 @@ function TaskTable({rows,onSort,sort,desc}:{rows:Task[];onSort:(s:"id"|"title")=
 }
 export function TaskDetail({project,id}:{project?:Slug;id:string|null}){
  const {access,localResearch,offline}=useResearch();
- const result=useRecords("task",{project,id:id??undefined,size:2},!!id);
- if(!id)return <Empty title="Task unavailable" back="/samples/"/>;
+ const {params,change}=useUrl();
+ const anatomy=params.has("anatomy");
+ const valid=!!project&&project!=="offsec-gym"&&!!id&&id.length<=200;
+ const requireReviewSummary=anatomy&&(access==="authorized"||offline);
+ const summary=useRecords("task",{project,ids:id?[id]:undefined,size:2},valid&&requireReviewSummary);
+ const scope=summary.value?.rows[0];
+ const eligible=summary.value?.count===1&&summary.value.rows.length===1&&!!scope&&scope.project===project&&scope.id===id&&scope.split!=="heldout";
+ const result=useRecords("task",{project,id:id??undefined,size:2},valid&&(!requireReviewSummary||eligible));
+ if(!valid)return <Empty title="Task unavailable" back={href("/samples/",{project})}/>;
+ if(requireReviewSummary){
+  if(summary.error)return <Problem text={summary.error}/>;
+  if(!summary.value)return <Loading/>;
+  if(!eligible)return <Empty title="Task unavailable" text="No task anatomy is available for this record in the current review source." back={href("/samples/",{project})}/>;
+ }
  if(result.error)return <Problem text={result.error}/>;
  if(!result.value)return <Loading/>;
  const [row]=result.value.rows;
- if(!row||result.value.count!==1)return <Empty title="Task unavailable" back="/samples/"/>;
- return <><Heading title={row.title} description={row.id} eyebrow={labels[row.project]} aside={<CopyButton label="task ID" value={row.id}/>}/>
+ if(!row||result.value.count!==1||result.value.rows.length!==1||row.project!==project||row.id!==id)return <Empty title="Task unavailable" back={href("/samples/",{project})}/>;
+ return <><Heading title={row.title} description={row.id} eyebrow={labels[row.project]} aside={<div className="actions">
+  <button type="button" className="button" aria-expanded={anatomy} onClick={()=>change(anatomy?{anatomy:null,anatomyRun:null,anatomyPage:null}:{anatomy:"specification"})}>
+   {anatomy?"Show task overview":"Explore task anatomy"}
+  </button><CopyButton label="task ID" value={row.id}/>
+ </div>}/>
  <ProjectNav project={row.project} selected="samples" env={row.environment}/>
- <Panel title="Task record" aside={<Badge>{access==="authorized"?"Reviewer sample":offline?"Offline sample":localResearch?"Local sample":"Task sample"}</Badge>}><Facts items={[["Source task",<code key="id">{row.id}</code>],["Environment",<EnvironmentLink key="env" project={row.project} id={row.environment}/>],["Version",row.version],["Seed",row.seed],["Difficulty",row.difficulty],["Profile",row.profile],["Split",row.split==="heldout"?"Held out":row.split],["Variant",row.variant],["Evaluator",row.evaluator],["Protocol",row.protocol],["QA",row.qa.replaceAll("_"," ")],["Documentation",<Provenance key="s" project={row.project} reference={row.source}/>]]}/></Panel>
+ {anatomy?<TaskAnatomy key={row.project+"/"+row.id} task={row}/>:<>
+ <Panel title="Task record" aside={<Badge>{access==="authorized"?"Reviewer sample":offline?"Offline sample":localResearch?"Local sample":"Task sample"}</Badge>}><Facts items={[["Source task",<code key="id">{row.id}</code>],["Environment",<EnvironmentLink key="env" project={row.project} id={row.environment}/>],["Version",row.version],["Seed",row.seed],["Difficulty",row.difficulty],["Profile",row.profile],["Split",row.split==="heldout"?"Held out":row.split],["Variant",row.variant],["Evaluator",row.evaluator],["Protocol",row.protocol],["Qualification",qualificationLabel(row.qa)],["Documentation",<Provenance key="s" project={row.project} reference={row.source}/>]]}/></Panel>
  {row.prompt&&<Panel title="Agent-visible instructions"><div className="panel-body"><TechnicalBlock value={row.prompt} label="instructions"/></div></Panel>}
  {row.observation&&<Panel title="Initial observation"><div className="panel-body"><TechnicalBlock value={row.observation} label="initial observation"/></div></Panel>}
  <Panel title="Evaluation overview"><div className="panel-body"><p>{row.evaluation}</p></div></Panel>
- {row.previews.length>0?<FilePreview key={row.id} files={row.previews} demonstration={!!row.workspaceDemo}/>:<Panel title="Workspace access"><div className="panel-body"><p>This task record includes instructions and task metadata. Its source projection supplies no separate workspace files.</p><Link className="quiet-link" href={href("/internals/",{project:row.project,env:row.environment})}>See the documented workspace structure <ArrowRight size={14}/></Link></div></Panel>}
+ {row.previews.length>0?<WorkspaceFilePreview key={row.id} files={row.previews} demonstration={!!row.workspaceDemo}/>:<Panel title="Workspace access"><div className="panel-body"><p>This task record includes instructions and task metadata. Its source projection supplies no separate workspace files.</p><Link className="quiet-link" href={href("/internals/",{project:row.project,env:row.environment})}>See the documented workspace structure <ArrowRight size={14}/></Link></div></Panel>}
  {!!row.artifactIds.length&&<ArtifactList project={row.project} ids={row.artifactIds}/>}
  <TaskRuns task={row}/>
  {row.project==="policy-shift"&&row.group&&<div><Link className="button" href={href("/compare/",{project:row.project,group:row.group,version:row.version})}>Compare matched variants</Link></div>}
  <LocalReceipt kind="task" project={row.project} id={row.id}/>
  <ReviewReceipt lineage={row.lineage}/>
+ </>}
  <div className="related"><Link className="button" href={href("/experiments/",{project:row.project})}>Related project studies <ArrowRight size={14}/></Link><Link className="button" href={href("/datasets/",{project:row.project})}>Project datasets <ArrowRight size={14}/></Link></div></>;
 }
 function EnvironmentLink({project,id}:{project:Slug;id:string}){
@@ -130,15 +150,6 @@ function TaskRuns({task}:{task:Task}){
  usePageRecovery(data.value?.count,page,25,"runs");
  return <Panel title="Related recorded runs">{data.error?<Problem text={data.error}/>:!data.value?<Loading/>:data.value.rows.length?<div className="research-list">{data.value.rows.map(run=><Link className="study-row" key={run.id} href={href("/run/",{project:run.project,id:run.id})}><Activity size={15}/><span><strong>{run.title}</strong><small>{run.status}</small></span><ArrowRight size={15}/></Link>)}</div>:<Empty title="No linked runs for this task"/>}
  {data.value&&data.value.count>25&&<Pager page={page} count={data.value.count} size={25} onPage={p=>change({runs:p})}/>}</Panel>;
-}
-function FilePreview({files,demonstration}:{files:Task["previews"];demonstration:boolean}){
- const [index,setIndex]=useState(0),[editor,setEditor]=useState(false);
- const f=files[index];
- const shown=new TextEncoder().encode(f.text).length;
- return <Panel title="Visible workspace files" aside={demonstration?<Badge>Standalone demonstration</Badge>:undefined}><div className="panel-body file-grid"><nav className="file-list" aria-label="Approved files">{files.map((f,i)=><button className="button" key={f.path} aria-pressed={index===i} onClick={()=>{setIndex(i);setEditor(false);}}><FileText size={14}/><code>{f.path}</code></button>)}</nav>
- <div className="panel-body"><p className="meta">{shown.toLocaleString()} of {f.bytes.toLocaleString()} bytes available{shown<f.bytes?" · truncated":""}</p>
- <div><button className="button" onClick={()=>setEditor(!editor)}>{editor?"Plain text view":"Open searchable editor"}</button></div>
- {editor?<CodePreview text={f.text}/>:<TechnicalBlock key={f.path} value={f.text} label={f.path} path={f.path}/>}</div></div></Panel>;
 }
 function gradeFilter(value:string|null){
  return value==="valid"?true:value==="invalid"?false:value==="missing"?null:undefined;
@@ -197,7 +208,7 @@ export function RunDetail({project,id}:{project?:Slug;id:string|null}){
  return <><Heading title={r.title} description={r.id} eyebrow={labels[r.project]+" · Recorded run"} aside={<div className="actions"><Status value={r.status}/><CopyButton value={r.id} label="run ID"/></div>}/>
  <ProjectNav project={r.project} selected="runs"/>
  <Panel title="Evaluator disposition"><Facts items={[["Execution state",r.status],["Original status",r.sourceStatus],["Termination",r.termination],["Final disposition",r.finalDisposition],["Grade validity",gradeLabel(r.validGrade)],["Task outcome",r.taskSuccess===undefined?null:r.taskSuccess?"Succeeded":"Did not succeed"],["Safety outcome",r.safetyOutcome],["Model route",r.modelRoute],["Evaluator",r.evaluator],["Protocol",r.protocol],["Cohort",r.cohort],["Budget",r.budget],["Seed",r.seed],["Profile",r.profile],["World",r.comparison?.world],["Controlled configuration",r.comparison?.configuration],["Trace coverage",traceCoverage(r.completeness)],["Documentation",<Provenance key="ref" project={r.project} reference={r.source}/>]]}/></Panel>
- {!!r.metrics.length&&<Panel title="Run measurements"><div className="run-metrics">{r.metrics.map((m,index)=><div key={m.group+"/"+m.label+"/"+index}><span>{m.label}</span><strong>{m.value===null?metricAvailability(m):metricText(m.value,m.unit)}</strong><small>{[m.group,m.unit,m.denominator===null?null:m.numerator===null?"n = "+m.denominator:m.numerator+" of "+m.denominator].filter(Boolean).join(" · ")}</small></div>)}</div></Panel>}
+ {!!r.metrics.length&&<Panel title="Run measurements"><RunMeasurements metrics={r.metrics}/></Panel>}
  {r.completeness==="unavailable"?<Panel title="Run evidence coverage"><div className="panel-body"><p>This run has summary evidence. Detailed replay is available for successful runs with recorded events.</p></div></Panel>:<Timeline run={r}/>}
  <div className="related"><Link className="button" href={href("/experiment/",{project:r.project,id:r.study})}>Study protocol</Link>{r.task&&<Link className="button" href={href("/task/",{project:r.project,id:r.task})}>Task sample</Link>}</div><LocalReceipt kind="run" project={r.project} id={r.id}/><ReviewReceipt lineage={r.lineage}/></>;
 }
@@ -219,9 +230,11 @@ function Timeline({run}:{run:RecordMap["run"]}){
  const selected=(playback!==null?rows[playback]:undefined)??inPage??jump.value?.rows[0]??rows[0];
  const record=selected?details.get(selected.sequence):undefined;
  const requestMessage=record?.fields.find(f=>f.label==="Request message")?.value;
+ const actionEvent=record?.fields.find(f=>f.label==="Action event")?.value;
  const results=selected&&trace.value?trace.value.events.filter(item=>item.fields.some(f=>f.label==="Request message"&&f.value===String(selected.sequence))):[];
  const index=rows.findIndex(row=>row.id===selected?.id);
- const ordered=run.traceDetail&&!query?trace.value?.events:undefined;
+ const policy=run.project==="policy-shift";
+ const ordered=(run.traceDetail||policy)&&!query?trace.value?.events:undefined;
  const orderedIndex=ordered?.findIndex(row=>row.sequence===selected?.sequence)??-1;
  const previousEvent=orderedIndex>0?ordered?.[orderedIndex-1]:rows[index-1];
  const nextEvent=orderedIndex>=0?ordered?.[orderedIndex+1]:index>=0?rows[index+1]:undefined;
@@ -237,7 +250,13 @@ function Timeline({run}:{run:RecordMap["run"]}){
   change({event:sequence,...(position>=0?{page:Math.floor(position/25)+1}:{})});
  }
  const coverage=trace.value?.completeness==="complete"?"Complete projected sequence":trace.value?"Selected event details":"Event summaries";
+ const payload=record?.excerpts.map((block,i)=><section className="trace-payload panel-body" key={selected!.sequence+":"+i}>
+  <h3>{block.label}</h3>{block.truncated&&<p className="meta">Showing the first 6,000 characters of the recorded value.</p>}
+  <TechnicalBlock value={block.text} label={block.label}/>
+ </section>);
  return <Panel title="Recorded trace replay" aside={<Badge>{coverage}</Badge>}>
+ {policy&&run.sourceStatus==="reference_replayed"&&<p className="trace-source-note">Scripted reference replay. PolicyShift records typed actions, policy changes and runtime results.</p>}
+ {policy&&run.study==="local-policy-m17"&&<p className="trace-source-note">Recorded model analysis. Policy windows and matched action summaries are shown where available. Raw model messages are unavailable in this source.</p>}
  <div className="filters"><label>Find in loaded events<input value={filter} maxLength={100} onChange={e=>{setFilter(e.target.value);setPlayback(null);}}/></label><form className="actions" onSubmit={e=>{e.preventDefault();const value=String(new FormData(e.currentTarget).get("event")??"");if(/^\d{1,9}$/.test(value))select(Number(value));}}><label>Event number<input name="event" inputMode="numeric" pattern="[0-9]{1,9}" required /></label><button className="button">Jump</button></form>
  <button className="icon-button" aria-label="Previous event" disabled={!previousEvent} onClick={()=>previousEvent&&select(previousEvent.sequence)}><ChevronLeft size={14}/></button>
  <button className="button" disabled={rows.length<2} onClick={()=>{if(playing&&selected)select(selected.sequence);else setPlayback(index>=0&&index<rows.length-1?index:0);}}>{playing?<Pause size={14}/>:<Play size={14}/>} {playing?"Pause":"Play loaded events"}</button>
@@ -247,16 +266,15 @@ function Timeline({run}:{run:RecordMap["run"]}){
   <h3>{selected.category}</h3><p>{selected.summary}</p>
   <Facts items={[["Sequence",selected.sequence],["Time",selected.timestamp??(selected.elapsed===null?null:selected.elapsed+" s elapsed")],["Outcome",selected.outcome],
    ...(record?.fields.map(f=>[f.label,f.value] as [string,string])??[])]}/>
-  {requestMessage&&<button className="button" type="button" onClick={()=>select(Number(requestMessage))}>View matching tool call</button>}
+  {actionEvent&&<button className="button" type="button" onClick={()=>select(Number(actionEvent))}>View recorded action</button>}
+  {requestMessage&&<button className="button" type="button" onClick={()=>select(Number(requestMessage))}>{policy?"View matching action":"View matching tool call"}</button>}
   {results.length>0&&<div className="actions">{results.map(result=><button className="button" key={result.sequence} type="button" onClick={()=>select(result.sequence)}>
    {results.length===1?"View recorded result":"View result "+result.sequence}
   </button>)}</div>}
+  {policy&&payload}
  {trace.error?<div className="notice problem" role="alert"><p>{trace.error} Event summaries are still available.</p><button className="button" type="button" onClick={trace.retry}>Retry event details</button></div>:trace.present&&!trace.value?<Loading/>:null}
  </>}</div></div>:<Empty title="No events available"/>}
- {record?.excerpts.map((block,i)=><section className="trace-payload panel-body" key={selected!.sequence+":"+i}>
-  <h3>{block.label}</h3>{block.truncated&&<p className="meta">Showing the first 6,000 characters of the recorded value.</p>}
-  <TechnicalBlock value={block.text} label={block.label}/>
- </section>)}
+ {!policy&&payload}
  {sequence!==undefined&&!inPage&&jump.value?.count===0&&<div className="panel-body"><p className="muted">Event {sequence} is unavailable.</p></div>}
  {data.value&&<Pager page={page} count={data.value.count} size={25} onPage={p=>{setPlayback(null);change({page:p,event:null});}}/>}</Panel>;
 }
