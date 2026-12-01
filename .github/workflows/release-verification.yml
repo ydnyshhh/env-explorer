@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
           EXPLORER_TEST_REVIEW_METADATA="$offline/metadata.json" EXPLORER_TEST_TRACE_FIXTURE="$fixture" pnpm test:browser
 
   reviewer-integration:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       DO_NOT_TRACK: "1"
