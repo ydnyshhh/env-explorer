@@ -93,7 +93,7 @@ test("reviewer grants, pending batch isolation, retry, direct REST, storage, exp
  assert.equal(proof.records,ra.length);
  deny(await rpc("explorer_verify",{collection_slug:a.slug,manifest_digest:a.digest},false,one.token));
  deny(await membership(b,one,true,null,false));
- deny(await list("select=id",undefined,{headers:{Prefer:"count=exact"}}));
+ assert.deepEqual(await json(await list("select=id",undefined,{headers:{Prefer:"count=exact"}})),[]);
  assert.deepEqual(await json(await list("select=id",unassigned.token)),[]);
  assert.deepEqual(await json(await req("/rest/v1/collections?select=id",{as:unassigned.token})),[]);
  const visible=await json(await list("select=id,kind,collections(slug)&order=kind",one.token,{headers:{Prefer:"count=exact"}}));
@@ -121,6 +121,26 @@ test("reviewer grants, pending batch isolation, retry, direct REST, storage, exp
  deny(await req("/storage/v1/object/public/research-artifacts/"+objectPath(ra)));
  const direct=await req(objectUrl(objectPath(ra)),{as:one.token});
  assert.equal(direct.status,200);assert.deepEqual(Buffer.from(await direct.arrayBuffer()),blob);
+ sql("insert into explorer_private.public_record_grants(collection_id,record_id) "+
+  "select collection_id,id from public.research_records where collection_id='"+a.id+"' and id in ("+
+  [...ra.map(row=>row.id),pendingId,blockedId].map(id=>"'"+id+"'").join(",")+");"+
+  "update public.collections set public_browse=true where id='"+a.id+"';");
+ const publicRows=await json(await list("select=id"));
+ assert.deepEqual(new Set(publicRows.map(row=>row.id)),new Set(ra.map(row=>row.id)));
+ assert.deepEqual(await json(await req("/rest/v1/collections?select=id")),[{id:a.id}]);
+ const publicRun=await json(await req("/rest/v1/research_environment_runs?select=id"));
+ assert.deepEqual(publicRun,[{id:ra.find(row=>row.kind==="run").id}]);
+ assert.deepEqual(Buffer.from(await (await req(objectUrl(objectPath(ra)))).arrayBuffer()),blob);
+ deny(await req(objectUrl(objectPath(rb))));
+ const laterId=randomUUID();
+ sql("insert into public.research_records(id,collection_id,batch_digest,kind,project_slug,source_key,revision,classification,approved,body) "+
+  "values ('"+laterId+"','"+a.id+"','"+a.digest+"','dataset','policy-shift','later-test','"+revision+"','public_documentation',true,"+
+  "'{\"project\":\"policy-shift\",\"id\":\"later-test\"}');");
+ assert.deepEqual(await json(await list("select=id&id=eq."+laterId)),[]);
+ deny(await list("id=eq."+ra[0].id,undefined,{method:"PATCH",body:{approved:false}}));
+ sql("update public.collections set public_browse=false where id='"+a.id+"';");
+ assert.deepEqual(await json(await list("select=id")),[]);
+ deny(await req(objectUrl(objectPath(ra))));
  const signed=await json(await req(signUrl(objectPath(ra)),{as:one.token,method:"POST",body:{expiresIn:3}}));
  assert.ok(signed.signedURL);
  const signedHref=url+(signed.signedURL.startsWith("/storage/v1")?"":"/storage/v1")+signed.signedURL;

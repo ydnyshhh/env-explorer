@@ -5,14 +5,59 @@ import {hosted,LocalDataSource,SupabaseResearchDataSource,type ResearchDataSourc
 import {reviewerCollectionPath} from "./routing";
 
 let client:SupabaseClient|undefined;
+let publicClient:SupabaseClient|undefined;
 export function getClient(){
  if(!hosted)return undefined;
  return client??=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,{auth:{flowType:"pkce",detectSessionInUrl:false}});
 }
+function getPublicClient(){
+ if(!hosted)return undefined;
+ return publicClient??=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,{
+  accessToken:async()=>null,
+ });
+}
 type Access="loading"|"local"|"anonymous"|"denied"|"authorized"|"error";
 type CollectionScope={id:string;revision:number;reviewer:string};
-const Context=createContext<{access:Access;session:Session|null;source:ResearchDataSource|null;collectionId?:string;shareLinkUnavailable:boolean;offline:boolean;localResearch:boolean;localError:boolean;loadOffline:(file:File)=>Promise<void>;clearOffline:()=>void}>({access:"loading",session:null,source:null,shareLinkUnavailable:false,offline:false,localResearch:false,localError:false,loadOffline:async()=>{},clearOffline:()=>{}});
+type PublicScope={id:string;revision:number};
+const Context=createContext<{access:Access;session:Session|null;source:ResearchDataSource|null;collectionId?:string;publicAccess:boolean;shareLinkUnavailable:boolean;offline:boolean;localResearch:boolean;localError:boolean;loadOffline:(file:File)=>Promise<void>;clearOffline:()=>void}>({access:"loading",session:null,source:null,publicAccess:false,shareLinkUnavailable:false,offline:false,localResearch:false,localError:false,loadOffline:async()=>{},clearOffline:()=>{}});
 export const useResearch=()=>useContext(Context);
+
+function usePublicCollection(){
+ const [state,setState]=useState<{scope?:PublicScope;failed?:boolean}>();
+ useEffect(()=>{
+  const db=getPublicClient();
+  if(!db)return;
+  let active=true;
+  let request:AbortController|undefined;
+  const refresh=()=>{
+   request?.abort();
+   const next=new AbortController();
+   request=next;
+   const timeout=window.setTimeout(()=>next.abort(),12000);
+   const query=db.from("collections").select("id,evidence_revision").eq("slug","arim-labs").abortSignal(next.signal).maybeSingle();
+   void Promise.resolve(query)
+    .then(({data,error})=>{
+     if(!active||request!==next)return;
+     if(error?.code==="42501"){setState({});return;} // Older gated targets deny this table to anon.
+     if(error||data&&!Number.isSafeInteger(data.evidence_revision)){setState({failed:true});return;}
+     setState(data?{scope:{id:data.id,revision:data.evidence_revision}}:{});
+    },()=>{if(active&&request===next)setState({failed:true});}).finally(()=>window.clearTimeout(timeout));
+  };
+  const onVisible=()=>{if(document.visibilityState==="visible")refresh();};
+  refresh();
+  const interval=window.setInterval(onVisible,30000);
+  window.addEventListener("online",refresh);
+  document.addEventListener("visibilitychange",onVisible);
+  return ()=>{
+   active=false;
+   request?.abort();
+   window.clearInterval(interval);
+   window.removeEventListener("online",refresh);
+   document.removeEventListener("visibilitychange",onVisible);
+  };
+ },[]);
+ return state;
+}
 
 async function redeemShareLink(db:SupabaseClient,token:string){
  if(!/^[a-f0-9]{64}$/.test(token))return false;
@@ -27,6 +72,9 @@ async function redeemShareLink(db:SupabaseClient,token:string){
 }
 
 export function ResearchProvider({children}:{children:ReactNode}){
+ const publicState=usePublicCollection();
+ const publicScope=publicState?.scope;
+ const checkMember=!hosted||!!publicState&&!publicScope&&!publicState.failed;
  const [session,setSession]=useState<Session|null>(null);
  const [access,setAccess]=useState<Access>("loading");
  const [scope,setScope]=useState<CollectionScope|null>(null);
@@ -37,6 +85,12 @@ export function ResearchProvider({children}:{children:ReactNode}){
  const [shareLinkUnavailable,setShareLinkUnavailable]=useState(false);
  const linkAttempt=useRef<Promise<boolean>|null>(null);
  useEffect(()=>{
+  if(!checkMember){
+   setScope(null);
+   setSession(null);
+   setAccess("loading");
+   return;
+  }
   let current=true;
   let sequence=0;
   const db=getClient();
@@ -138,15 +192,22 @@ export function ResearchProvider({children}:{children:ReactNode}){
    window.removeEventListener("focus",check);window.removeEventListener("online",check);window.removeEventListener("offline",disconnected);
    document.removeEventListener("visibilitychange",check);
   };
- },[]);
+ },[checkMember]);
  const collection=scope?.id,releaseRevision=scope?.revision,reviewer=scope?.reviewer;
+ const publicId=publicScope?.id,publicRevision=publicScope?.revision;
  const source=useMemo(()=>{
+  if(publicId&&Number.isSafeInteger(publicRevision)){
+   const db=getPublicClient();
+   return db?new SupabaseResearchDataSource(db,publicId):null;
+  }
+  if(!checkMember)return null;
   const db=getClient();
   if(!db)return offline??local;
   return collection&&reviewer&&Number.isSafeInteger(releaseRevision)
    ?new SupabaseResearchDataSource(db,collection):null;
- },[collection,releaseRevision,reviewer,offline,local]);
- const value={access,session,source,collectionId:collection,shareLinkUnavailable,localResearch,localError,offline:!!offline,clearOffline:()=>setOffline(null),loadOffline:async(file:File)=>{
+ },[publicId,publicRevision,checkMember,collection,releaseRevision,reviewer,offline,local]);
+ const mode:Access=publicId?"authorized":publicState?.failed?"error":checkMember?access:"loading";
+ const value={access:mode,publicAccess:!!publicId,session:checkMember?session:null,source,collectionId:publicId??collection,shareLinkUnavailable:checkMember&&shareLinkUnavailable,localResearch,localError,offline:!!offline,clearOffline:()=>setOffline(null),loadOffline:async(file:File)=>{
   if(hosted||!local)throw new Error("Offline loading is available only in the local build.");
   if(file.size>10_000_000)throw new Error("Offline metadata exceeds the 10 MB browser limit.");
   setOffline(LocalDataSource.fromFile(JSON.parse(await file.text()),local));

@@ -26,8 +26,9 @@ begin
     if relation is null or not has_table_privilege('authenticated',relation,'SELECT')
        or has_table_privilege('authenticated',relation,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
        or has_any_column_privilege('authenticated',relation,'INSERT,UPDATE,REFERENCES')
-       or has_table_privilege('anon',relation,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
-       or has_any_column_privilege('anon',relation,'SELECT,INSERT,UPDATE,REFERENCES') then
+       or not has_table_privilege('anon',relation,'SELECT')
+       or has_table_privilege('anon',relation,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+       or has_any_column_privilege('anon',relation,'INSERT,UPDATE,REFERENCES') then
       raise exception 'Unexpected ordinary reviewer or anonymous relation privileges';
     end if;
   end loop;
@@ -41,7 +42,13 @@ begin
      or not exists (select from pg_policies where schemaname='public' and tablename='research_records'
                     and policyname='approved_records' and cmd='SELECT' and roles=array['authenticated'::name])
      or not exists (select from pg_policies where schemaname='storage' and tablename='objects'
-                    and policyname='authorized_research_object' and cmd='SELECT' and roles=array['authenticated'::name]) then
+                     and policyname='authorized_research_object' and cmd='SELECT' and roles=array['authenticated'::name])
+     or not exists (select from pg_policies where schemaname='public' and tablename='collections'
+                     and policyname='public_collection_read' and cmd='SELECT' and roles=array['anon'::name])
+     or not exists (select from pg_policies where schemaname='public' and tablename='research_records'
+                     and policyname='public_release_read' and cmd='SELECT' and roles=array['anon'::name])
+     or not exists (select from pg_policies where schemaname='storage' and tablename='objects'
+                     and policyname='public_release_object_read' and cmd='SELECT' and roles=array['anon'::name]) then
     raise exception 'The required collection, records or Storage read policy is absent';
   end if;
   if not exists (select from storage.buckets where id='research-artifacts' and not public
@@ -67,7 +74,7 @@ begin
     to_regclass('explorer_private.record_audit'), to_regclass('explorer_private.access_audit'),
     to_regclass('explorer_private.review_snapshots'), to_regclass('explorer_private.review_artifact_receipts'),
     to_regclass('explorer_private.review_corrections'), to_regclass('explorer_private.reviewer_links'),
-    to_regclass('explorer_private.reviewer_link_sessions')
+    to_regclass('explorer_private.reviewer_link_sessions'), to_regclass('explorer_private.public_record_grants')
   ] loop
     if relation is null or exists (
       select from (values ('anon'),('authenticated')) as roles(role_name)
