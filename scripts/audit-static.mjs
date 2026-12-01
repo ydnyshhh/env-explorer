@@ -2,7 +2,7 @@ import {createHash} from "node:crypto";
 import {readdir,readFile,realpath,writeFile} from "node:fs/promises";
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 
-const routes=["","auth/callback","capabilities","case-studies","compare","coverage","dataset","datasets","environment","experiment","experiments","internals",
+const routes=["","auth/callback","capabilities","case-studies","compare","dataset","datasets","environment","experiment","experiments","internals",
  "login","methodology","quality","reproduce","reviewer-kits","projects/offsec-gym","projects/policy-shift","projects/rewardhack-gym",
  "projects/synthetic-workspace-gym","run","runs","samples","share/review","task"];
 const required=new Set(["404.html","404/index.html","_headers",...routes.flatMap(route=>

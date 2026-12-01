@@ -46,20 +46,16 @@ export function isQualityArtifactId(id:string){
  return id.startsWith(QUALITY_REPORT_PREFIX)&&qualitySlug.safeParse(id.slice(QUALITY_REPORT_PREFIX.length)).success;
 }
 
-export function matchesQualityAttachment(dataset:RecordMap["dataset"],artifact:RecordMap["artifact"]){
- const lineage=dataset.lineage;
- return dataset.project!=="offsec-gym"&&!!lineage&&!!dataset.artifactIds?.includes(artifact.id)&&
-  isQualityArtifactId(artifact.id)&&artifact.format==="json"&&artifact.bytes<=QUALITY_REPORT_BYTES&&
-  artifact.traceRun===undefined&&artifact.project===dataset.project&&
-  artifact.lineage?.snapshotId===lineage.snapshotId&&artifact.lineage.snapshotSha256===lineage.snapshotSha256&&
-  artifact.lineage.sourceCheckout===lineage.sourceCheckout&&artifact.lineage.artifactSha256===artifact.sha256;
-}
-
 function assertQualityAttachment(dataset:RecordMap["dataset"],artifact:RecordMap["artifact"]){
- if(!dataset.lineage||!matchesQualityAttachment(dataset,artifact)){
+ const lineage=dataset.lineage;
+ if(dataset.project==="offsec-gym"||!lineage||!dataset.artifactIds?.includes(artifact.id)||
+    !isQualityArtifactId(artifact.id)||artifact.format!=="json"||artifact.bytes>QUALITY_REPORT_BYTES||
+    artifact.traceRun!==undefined||artifact.project!==dataset.project||
+    artifact.lineage?.snapshotId!==lineage.snapshotId||artifact.lineage.snapshotSha256!==lineage.snapshotSha256||
+    artifact.lineage.sourceCheckout!==lineage.sourceCheckout||artifact.lineage.artifactSha256!==artifact.sha256){
   throw new Error("Approved quality report attachment is unavailable.");
  }
- return dataset.lineage;
+ return lineage;
 }
 
 export function validateQualityReport(value:unknown,dataset:RecordMap["dataset"],artifact:RecordMap["artifact"]){

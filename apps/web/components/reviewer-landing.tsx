@@ -22,7 +22,7 @@ export function ReviewerLanding(){
  const datasets=useRecords("dataset",{size:1});
  const cards=[
   [projects.value?.count,"Projects",Layers3,"#reviewer-projects"],
-  [definitions.value?.count,"Environment definitions",Box,"/coverage/"],
+  [definitions.value?.count,"Environment definitions",Box,"#reviewer-projects"],
   [studies.value?.count,"Studies",FlaskConical,"/experiments/"],
   [datasets.value?.count,"Dataset profiles",Database,"/datasets/"],
  ] as const;
@@ -34,7 +34,6 @@ export function ReviewerLanding(){
     description="Research for RL environment engineers and evaluators. Inspect synthetic environments, independent scoring methods, recorded agent executions and approved task samples."/>
    <div className="actions">
     <Link className="button primary" href="/case-studies/">Explore the case studies <ArrowRight size={14}/></Link>
-    <Link className="button" href="/coverage/">See collection coverage</Link>
    </div>
    <p className="meta">Production reviewer walkthrough verified <time dateTime="2026-12-01">December 1, 2026</time>.</p>
   </section>

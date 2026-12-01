@@ -39,7 +39,7 @@ OffSecGym has three documented range examples and five published aggregate studi
 
 ## Reviewer experience candidate
 
-A local build configured for production used a fresh guest session to check the updated collection introduction, the coverage counts for all four projects, and each project case study against active hosted data. Chromium found replay links for the three PolicyShift references and the selected RewardHack-Gym and SWG runs, and opened the OffSecGym aggregate comparison. It saved and parsed the SWG task contract JSON, checked the 12 approved rows in the SWG demonstration dataset, and verified that coverage and case study pages fit a 390 px viewport. The candidate remains local.
+A local build configured for production used a fresh guest session to check the updated collection introduction and each project case study against active hosted data. Chromium found replay links for the three PolicyShift references and the selected RewardHack-Gym and SWG runs, and opened the OffSecGym aggregate comparison. It saved and parsed the SWG task contract JSON, checked the 12 approved rows in the SWG demonstration dataset, and verified that the case study pages fit a 390 px viewport. The candidate remains local.
 
 Four SWG generation-to-evaluation demonstrations also passed offline on the pinned source revision. Each completed default generator validation, submitted through the reference procedure, and received a score of 1.0 when a separate evaluator invocation checked the saved final workspace. [Reproduction guide receipts](reproduction-guides.md)
 
