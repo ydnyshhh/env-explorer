@@ -5,24 +5,24 @@ import {parseArgs} from "node:util";
 const pagesOrigin=/^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.pages\.dev$/;
 const supabaseOrigin=/^https:\/\/[a-z0-9-]+\.supabase\.co$/;
 const publishableKey=/^sb_publishable_[A-Za-z0-9_-]{16,}$/;
-const usage="Use --origin https://PROJECT.pages.dev --supabase-origin https://REF.supabase.co --revision SHA and the NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY environment variable.";
+const usage="Use --origin https://PROJECT.pages.dev --supabase-origin https://REF.supabase.co --revision SHA [--public] and the NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY environment variable.";
 const routes=["/","/share/review/","/login/","/auth/callback/","/methodology/","/capabilities/","/quality/","/reviewer-kits/","/reproduce/",
  "/projects/policy-shift/","/projects/rewardhack-gym/","/projects/synthetic-workspace-gym/","/projects/offsec-gym/","/environment/","/internals/",
- "/samples/","/datasets/","/dataset/","/experiments/","/experiment/","/runs/","/run/","/compare/","/task/"];
+ "/samples/","/datasets/","/dataset/","/experiments/","/experiment/","/runs/","/run/","/compare/","/task/","/case-studies/"];
 const missingRoute="/__explorer_hosted_smoke_missing__/";
 const shellChunk=/<script[^>]*\ssrc="(\/_next\/static\/chunks\/[a-zA-Z0-9_.-]+-[a-f0-9]{16}\.js)"/;
 
 export function parseSmokeConfig(args,env){
  let values;
  try{
-  ({values}=parseArgs({args,options:{origin:{type:"string"},"supabase-origin":{type:"string"},revision:{type:"string"}}}));
+  ({values}=parseArgs({args,options:{origin:{type:"string"},"supabase-origin":{type:"string"},revision:{type:"string"},public:{type:"boolean"}}}));
  }catch{throw new Error(usage);}
  const {origin,revision,"supabase-origin":api}=values;
  const key=env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
  if(!pagesOrigin.test(origin??"")||!supabaseOrigin.test(api??"")||!/^[a-f0-9]{40}$/.test(revision??"")||!publishableKey.test(key??"")){
   throw new Error(usage);
  }
- return {origin,api,revision,key};
+ return {origin,api,revision,key,publicAccess:values.public===true};
 }
 
 function verifyHeaders(headers,api){
@@ -45,7 +45,7 @@ function verifyHeaders(headers,api){
  return {problems,csp};
 }
 
-export async function runHostedSmoke({origin,api,revision,key},request=fetch){
+export async function runHostedSmoke({origin,api,revision,key,publicAccess=false},request=fetch){
  async function fetchBounded(path,{base=origin,method="GET",headers}={}){
   return request(new URL(path,base),{method,headers,redirect:"manual",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(10_000)});
  }
@@ -86,9 +86,11 @@ export async function runHostedSmoke({origin,api,revision,key},request=fetch){
   }],
   ...["collections","research_records"].map(table=>[`anonymous REST ${table}`,async()=>{
    const res=await fetchBounded(`/rest/v1/${table}?select=id&limit=1`,{base:api,headers:{apikey:key,accept:"application/json"}});
-   const body=[401,403].includes(res.status)?await res.json().catch(()=>null):null;
-   if(![401,403].includes(res.status))await res.body?.cancel();
-   return {status:res.status,problems:body?.code==="42501"?[]:["expected the table permission denial from PostgREST"]};
+   const body=await res.json().catch(()=>null);
+   const validRows=res.status===200&&Array.isArray(body);
+   const accepted=publicAccess?validRows&&body.length===1&&/^[a-f0-9-]{36}$/.test(body[0]?.id??""):
+    validRows&&body.length===0||[401,403].includes(res.status)&&body?.code==="42501";
+   return {status:res.status,problems:accepted?[]:[publicAccess?"expected an approved public record":"expected no visible anonymous records"]};
   }])];
  const checks=[];
  for(let i=0;i<probes.length;i+=6){

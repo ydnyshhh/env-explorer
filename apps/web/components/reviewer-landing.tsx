@@ -4,6 +4,7 @@ import Link from "next/link";
 import {ArrowRight,Box,Database,FlaskConical,Layers3} from "lucide-react";
 import {slugs} from "@/lib/contracts";
 import {reviewerCollectionTitle} from "@/lib/routing";
+import {useResearch} from "@/lib/session";
 import {useRecords} from "@/lib/use-records";
 import {Empty,Heading,Loading,Panel,Problem} from "./common";
 import styles from "./reviewer-landing.module.css";
@@ -16,6 +17,7 @@ const reviewPath=[
 ];
 
 export function ReviewerLanding(){
+ const {publicAccess}=useResearch();
  const projects=useRecords("project",{size:4});
  const definitions=useRecords("environment",{size:1});
  const studies=useRecords("study",{size:1});
@@ -30,7 +32,7 @@ export function ReviewerLanding(){
  const ordered=slugs.flatMap(slug=>projects.value?.rows.filter(project=>project.slug===slug)??[]);
  return <>
   <section className={styles.intro}>
-   <Heading title={reviewerCollectionTitle} eyebrow="Environment Explorer"
+   <Heading title={publicAccess?"Environment Explorer":reviewerCollectionTitle} eyebrow={publicAccess?"Research collection":"Environment Explorer"}
     description="Research for RL environment engineers and evaluators. Inspect synthetic environments, independent scoring methods, recorded agent executions and approved task samples."/>
    <div className="actions">
     <Link className="button primary" href="/case-studies/">Explore the case studies <ArrowRight size={14}/></Link>

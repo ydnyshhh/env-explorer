@@ -70,3 +70,12 @@ test("fails closed on unexpected headers, exposed rows, invalid API credentials 
   ["/quality/","/reviewer-kits/","slash normalization","anonymous REST collections","anonymous REST research_records"]);
  assert.ok(!JSON.stringify(report).includes("secret-marker"));
 });
+
+test("public smoke requires visible records while gated smoke accepts an empty RLS result",async()=>{
+ const visible=(url,options)=>url.origin===api?Response.json([{id:"01234567-89ab-cdef-0123-456789abcdef"}]):simulatedHost(url,options);
+ const empty=(url,options)=>url.origin===api?Response.json([]):simulatedHost(url,options);
+ const publicConfig=parseSmokeConfig([...args,"--public"],env);
+ assert.equal((await runHostedSmoke(publicConfig,visible)).passed,true);
+ assert.equal((await runHostedSmoke(publicConfig,empty)).passed,false);
+ assert.equal((await runHostedSmoke(config,empty)).passed,true);
+});

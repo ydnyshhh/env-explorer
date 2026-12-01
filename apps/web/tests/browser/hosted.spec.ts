@@ -13,7 +13,7 @@ const pgContainer=process.env.EXPLORER_TEST_PG_CONTAINER??"supabase_db_environme
 const confirmLocal=()=>{if(!/^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/.test(api)||!service||!anon)throw new Error("Hosted UI tests require the disposable local keys.");};
 
 test("hosted access, exact download, disconnect and active record revocation",async({browser})=>{
- test.setTimeout(45_000);
+ test.setTimeout(60_000);
  confirmLocal();
  const admin=createClient(api,service,{auth:{persistSession:false,autoRefreshToken:false}});
  async function user(){
@@ -173,5 +173,39 @@ test("hosted access, exact download, disconnect and active record revocation",as
  await member.goBack();
  await expect(member.getByRole("heading",{name:"Reviewer sign-in"})).toBeVisible();
  await expect(member.getByText(body.title)).toHaveCount(0);
+
+ const setPublic=(enabled:boolean)=>{
+  const scope="(select id from public.collections where slug='arim-labs')";
+  const input=enabled?"insert into explorer_private.public_record_grants(collection_id,record_id) "+
+   "select collection_id,id from public.research_records where collection_id="+scope+" and id in ("+
+   rows.slice(0,3).map(row=>"'"+row.id+"'").join(",")+
+   ") and approved and revoked_at is null; update public.collections set public_browse=true where id="+scope+";":
+   "update public.collections set public_browse=false where id="+scope+";";
+  const result=spawnSync("docker",["exec","-i",pgContainer,"psql","-U","postgres","-d","postgres","-q","-v","ON_ERROR_STOP=1"],
+   {input,encoding:"utf8"});
+  expect(result.status,result.stderr).toBe(0);
+ };
+ const publicPage=await browser.newPage({acceptDownloads:true});
+ setPublic(true);
+ try{
+  const authRequests:string[]=[];
+  publicPage.on("request",request=>{const route=new URL(request.url());if(route.pathname.startsWith("/auth/v1/"))authRequests.push(route.pathname);});
+  await publicPage.goto("/");
+  await expect(publicPage.getByRole("heading",{name:"Environment Explorer",exact:true})).toBeVisible();
+  await expect(publicPage.getByRole("link",{name:"Reviewer collection",exact:true})).toHaveCount(0);
+  await expect(publicPage.getByRole("button",{name:"Access",exact:true})).toHaveCount(0);
+  await publicPage.goto("/login/");
+  await publicPage.waitForURL(url=>url.pathname==="/");
+  await publicPage.goto("/share/review/");
+  await publicPage.waitForURL(url=>url.pathname==="/");
+  await publicPage.goto("/dataset/?project=policy-shift&id="+rows[1].key);
+  await expect(publicPage.getByRole("heading",{name:"Synthetic browser dataset",exact:true})).toBeVisible();
+  const [publicFile]=await Promise.all([publicPage.waitForEvent("download"),publicPage.getByRole("button",{name:"Download approved file"}).click()]);
+  expect(await readFile(await publicFile.path())).toEqual(contents);
+  expect(authRequests).toEqual([]);
+ }finally{
+  setPublic(false);
+  await publicPage.close();
+ }
  await external.close();await denied.close();await member.close();
 });

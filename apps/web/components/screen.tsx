@@ -38,18 +38,23 @@ export function Screen(props:{view:View;project?:Slug}){
 }
 function PageScreen({view,project:given}:{view:View;project?:Slug}){
  const q=useSearchParams(),path=usePathname(),router=useRouter();
- const {access,session,shareLinkUnavailable}=useResearch();
+ const {access,session,publicAccess,shareLinkUnavailable}=useResearch();
  const project=given??asSlug(q.get("project"));
  const id=q.get("id");
  const next=safeNext(path+(q.size?"?"+q.toString():""));
  const gated=!["login","callback","methodology"].includes(view);
  const scopedIndex=["capabilities","quality","kits","reproduce","case-studies"].includes(view);
  const failedShareLink=view==="share"&&shareLinkUnavailable&&access!=="authorized";
- useEffect(()=>{if(gated&&access==="anonymous"&&!failedShareLink)router.replace(href("/login/",{next}));},[access,failedShareLink,gated,next,router]);
+ useEffect(()=>{
+  if(publicAccess&&["share","login","callback"].includes(view))router.replace("/");
+  else if(gated&&access==="anonymous"&&!failedShareLink)router.replace(href("/login/",{next}));
+ },[access,failedShareLink,gated,next,publicAccess,router,view]);
  let page;
- if(failedShareLink)page=<Empty title="Reviewer link unavailable" text={unavailableLink}/>;
- else if(gated&&(access==="loading"||access==="anonymous"))page=<Loading/>;
- else if(gated&&access==="error")page=<Problem text="Collection access could not be verified. Reconnect or reload to try again."/>;
+ if(publicAccess&&["home","share","login","callback"].includes(view))page=<ReviewerLanding/>;
+ else if(failedShareLink)page=<Empty title="Reviewer link unavailable" text={unavailableLink}/>;
+ else if(access==="loading"&&view!=="methodology")page=<Loading/>;
+ else if(access==="error"&&view!=="methodology")page=<Problem text="Collection access could not be verified. Reconnect or reload to try again."/>;
+ else if(gated&&access==="anonymous")page=<Loading/>;
  else if(gated&&access==="denied"&&session?.user.is_anonymous)page=<Empty title="Reviewer link unavailable" text={unavailableLink}/>;
  else if(gated&&access==="denied")page=<Empty title="Access has not been granted" text={requestAccess}/>;
  else if(view==="share"&&access==="local")page=<><Heading title={reviewerCollectionTitle} description="Private reviewer entry point"/><Empty title="Hosted reviewer access is unavailable in local mode" text="Use the research index to browse the public source inventory on this device." back="/"/></>;
@@ -121,10 +126,10 @@ function Callback(){
  return failed?<Empty title="Sign-in could not be completed" text="Start a new sign-in from the browser where you opened the collection." back="/login/"/>:<Loading/>;
 }
 function Methodology(){
- const {access,loadOffline,clearOffline,offline}=useResearch();
+ const {access,publicAccess,loadOffline,clearOffline,offline}=useResearch();
  const [message,setMessage]=useState("");
  return <><Heading title="Methodology" description="How to interpret source provenance, evaluator outcomes and evidence availability."/>
  <div className="overview-grid"><Panel title="Evidence types"><div className="panel-body"><p><strong>Public aggregate</strong> summarizes a documented experiment at its reported denominator.</p><p><strong>Scripted fixture</strong> documents offline qualification by a scripted policy.</p><p><strong>Recorded run</strong> is an individually authorized, source-derived run projection.</p></div></Panel><Panel title="Interpretation"><div className="panel-body"><p>Every source citation points to a repository revision when project metadata is present. Missing evidence is shown explicitly. Metric units, evaluation protocol and eligibility vary by study.</p><p>Architecture walkthroughs explain documented boundaries and use explanatory step timing.</p></div></Panel></div>
- <Panel title="Access boundary"><div className="panel-body"><p>A valid reviewer link opens the approved collection without GitHub sign-in. The owner can also grant access to a signed-in reviewer. Downloaded copies persist on the recipient’s device.</p></div></Panel>
+ <Panel title="Access boundary"><div className="panel-body"><p>{publicAccess?"The homepage provides public access to this release. Downloaded copies persist on the recipient’s device.":"A valid reviewer link opens the approved collection without GitHub sign-in. The owner can also grant access to a signed-in reviewer. Downloaded copies persist on the recipient’s device."}</p></div></Panel>
  {access==="local"&&<Panel title="Offline review"><div className="panel-body"><div className="notice"><Info size={16}/><p>Open an owner-approved metadata export. The file stays in browser memory for this session.</p></div><label className="field">Approved metadata JSON<input aria-label="Approved metadata JSON" type="file" accept=".json,application/json" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;try{await loadOffline(file);setMessage("Approved metadata loaded for this session.");}catch{setMessage("Could not load the file. Check the versioned offline export format.");}e.target.value="";}}/></label>{message&&<p role="status">{message}</p>}{offline&&<div><button className="button" onClick={()=>{clearOffline();setMessage("Offline metadata cleared.");}}>Clear offline metadata</button></div>}</div></Panel>}</>;
 }
