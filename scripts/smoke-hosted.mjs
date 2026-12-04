@@ -6,7 +6,7 @@ const pagesOrigin=/^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.pages\.dev$/;
 const supabaseOrigin=/^https:\/\/[a-z0-9-]+\.supabase\.co$/;
 const publishableKey=/^sb_publishable_[A-Za-z0-9_-]{16,}$/;
 const usage="Use --origin https://PROJECT.pages.dev --supabase-origin https://REF.supabase.co --revision SHA [--public] and the NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY environment variable.";
-const routes=["/","/share/review/","/login/","/auth/callback/","/methodology/","/capabilities/","/quality/","/reviewer-kits/","/reproduce/",
+const routes=["/","/share/review/","/login/","/auth/callback/","/methodology/","/capabilities/","/quality/","/reviewer-kits/","/reproduce/","/harbor/",
  "/projects/policy-shift/","/projects/rewardhack-gym/","/projects/synthetic-workspace-gym/","/projects/offsec-gym/","/environment/","/internals/",
  "/samples/","/datasets/","/dataset/","/experiments/","/experiment/","/runs/","/run/","/compare/","/task/","/case-studies/"];
 const missingRoute="/__explorer_hosted_smoke_missing__/";

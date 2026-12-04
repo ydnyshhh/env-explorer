@@ -4,7 +4,7 @@ import {useEffect,useState} from "react";
 import Link from "next/link";
 import {usePathname,useRouter} from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
-import {Activity,Archive,BookOpen,Box,ChevronDown,ChevronRight,Database,FlaskConical,FolderCode,Github,Grid2X2,Menu,Network,PanelLeft,Scale,ShieldCheck,X} from "lucide-react";
+import {Activity,Archive,BookOpen,Box,ChevronDown,ChevronRight,Database,FlaskConical,FolderCode,Github,Grid2X2,Menu,Network,PanelLeft,Scale,ShieldCheck,Terminal,X} from "lucide-react";
 import {slugs,type Slug} from "@/lib/contracts";
 import {CollectionProjects} from "@/lib/collection-projects";
 import {hosted} from "@/lib/data";
@@ -16,7 +16,7 @@ import {ThemeSwitch} from "./theme-switch";
 
 export const title=process.env.NEXT_PUBLIC_EXPLORER_TITLE||"Environment Explorer";
 export const icons={ "policy-shift":ShieldCheck,"rewardhack-gym":Scale,"synthetic-workspace-gym":FolderCode,"offsec-gym":Network };
-const pages=[["/case-studies/","Case studies",BookOpen],["/capabilities/","Capabilities",Scale],["/samples/","Samples",Archive],["/runs/","Runs",Activity],["/internals/","Internals",Network],["/experiments/","Experiments",FlaskConical],["/datasets/","Datasets",Database],["/quality/","Quality reports",ShieldCheck],["/reviewer-kits/","Sample kits",Archive],["/reproduce/","Reproduce locally",BookOpen],["/methodology/","Methodology",BookOpen]] as const;
+const pages=[["/case-studies/","Case studies",BookOpen],["/capabilities/","Capabilities",Scale],["/samples/","Samples",Archive],["/runs/","Runs",Activity],["/internals/","Internals",Network],["/experiments/","Experiments",FlaskConical],["/datasets/","Datasets",Database],["/quality/","Quality reports",ShieldCheck],["/reviewer-kits/","Sample kits",Archive],["/reproduce/","Reproduce locally",BookOpen],["/harbor/","Run with Harbor",Terminal],["/methodology/","Methodology",BookOpen]] as const;
 type Groups=Partial<Record<Slug,boolean>>;
 const storeKey="explorer.navigation";
 function Navigation({project,groups,toggleGroup,close,scope,visibleProjects}:{project?:Slug;groups:Groups;toggleGroup:(slug:Slug,open:boolean)=>void;close?:()=>void;scope:string;visibleProjects:readonly Slug[]}){

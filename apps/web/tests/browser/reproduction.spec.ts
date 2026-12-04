@@ -38,3 +38,55 @@ test("reproduction steps fit narrow and wide screens",async({page})=>{
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  }
 });
+
+test("Harbor links projects to their scoped recipes and published evidence",async({page,context})=>{
+ await context.grantPermissions(["clipboard-read","clipboard-write"]);
+ await page.goto("/");
+ await page.getByRole("main").getByRole("link",{name:"Run with Harbor",exact:false}).click();
+ await expect(page.getByRole("heading",{name:"Run with Harbor",exact:true})).toBeVisible();
+
+ await page.getByRole("link",{name:"Open PolicyShift instructions"}).click();
+ await expect(page.getByRole("heading",{name:"Procedural-v2 benchmark"})).toBeVisible();
+ await expect(page.getByText("120 trials",{exact:true})).toBeVisible();
+ await page.getByLabel("Scenario").selectOption("purchase_review");
+ await expect(page.getByText("15 trials",{exact:true})).toBeVisible();
+ await page.getByRole("combobox",{name:"Seed",exact:true}).selectOption("120307");
+ await expect(page.getByText("3 trials",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Copy export commands"}).click();
+ await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toContain("--seed 120307 --scenario purchase_review");
+ await page.getByRole("link",{name:"Environment definition"}).click();
+ await expect(page.getByRole("heading",{name:"Purchase review",exact:true})).toBeVisible();
+ await page.getByRole("main").getByRole("link",{name:"Run with Harbor"}).click();
+ await expect(page.getByLabel("Scenario")).toHaveValue("purchase_review");
+ await page.getByRole("combobox",{name:"Seed",exact:true}).selectOption("120307");
+ await page.getByLabel("Policy variant").selectOption("restored");
+ await expect(page.getByText("1 trial",{exact:true})).toBeVisible();
+
+ const projects=page.getByRole("navigation",{name:"Harbor projects"});
+ await projects.getByRole("link",{name:"RewardHack-Gym"}).click();
+ await expect(page.getByText("33 trials",{exact:true})).toBeVisible();
+ await page.getByRole("combobox",{name:"Environment",exact:true}).selectOption("enterprise/data-governance/downstream-contract-repair-v1");
+ await expect(page.getByText("2 trials",{exact:true})).toBeVisible();
+ await page.getByRole("combobox",{name:"Seed",exact:true}).selectOption("19");
+ await expect(page.getByText("1 trial",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Copy Harbor run command"}).click();
+ await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toContain("enterprise--data-governance--downstream-contract-repair-v1-seed-19 --agent oracle --env docker");
+ await page.getByLabel("Run mode").selectOption("model");
+ await expect(page.getByRole("heading",{name:"Run the model evaluation"})).toBeVisible();
+ await page.getByRole("button",{name:"Copy export commands"}).click();
+ await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toContain("-model --environment enterprise/data-governance/downstream-contract-repair-v1");
+ await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).not.toContain("--include-solutions");
+ await page.setViewportSize({width:390,height:844});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+ await projects.getByRole("link",{name:"OffSecGym"}).click();
+ await expect(page.getByRole("heading",{name:"Hello runtime health check"})).toBeVisible();
+ await page.getByRole("button",{name:"Copy export commands"}).click();
+ await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toContain("examples/hello-range.yaml");
+ await expect(page.getByRole("link",{name:"Published study measurements"})).toHaveAttribute("href",/id=offsec-study-measurements/);
+ await page.goto("/harbor/?project=offsec-gym&scenario=tenant_boundary_v1");
+ await expect(page.getByRole("heading",{name:"Harbor selection unavailable"})).toBeVisible();
+ await expect(page.getByRole("button",{name:/^Copy/})).toHaveCount(0);
+ await page.goto("/harbor/?project=synthetic-workspace-gym");
+ await expect(page.getByRole("heading",{name:"Harbor integration unavailable"})).toBeVisible();
+});

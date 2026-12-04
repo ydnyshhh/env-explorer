@@ -36,6 +36,7 @@ export function ReviewerLanding(){
     description="Research for RL environment engineers and evaluators. Inspect synthetic environments, independent scoring methods, recorded agent executions and approved task samples."/>
    <div className="actions">
     <Link className="button primary" href="/case-studies/">Explore the case studies <ArrowRight size={14}/></Link>
+    <Link className="button" href="/harbor/">Run with Harbor <ArrowRight size={14}/></Link>
    </div>
    <p className="meta">Production reviewer walkthrough verified <time dateTime="2026-12-01">December 1, 2026</time>.</p>
   </section>

@@ -80,7 +80,8 @@ export function ReproductionGuides(){
  }
 
  return <>
-  <Heading title="Reproduce locally" description="Read versioned local demonstrations and inspect the scope of published experiments." />
+  <Heading title="Reproduce locally" description="Read versioned local demonstrations and inspect the scope of published experiments."
+   aside={<Link className="button" href="/harbor/">Run with Harbor</Link>}/>
   {projects.value&&projects.value.rows.length>0&&<Panel title="Reproduction scope">
    <div className="filters">
     <label>Project<select value={project?.slug??""} onChange={event=>change({project:event.currentTarget.value||null,env:null,guide:null})}>

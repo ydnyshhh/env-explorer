@@ -3,6 +3,7 @@ import Link from "next/link";
 import {ArrowRight,ArrowUpRight,Box,Database,FlaskConical,Github,Layers3,ListChecks,Network} from "lucide-react";
 import {slugs,type RecordMap,type Slug} from "@/lib/contracts";
 import {environmentGuide} from "@/lib/environment-guides";
+import {harborHref} from "@/lib/harbor";
 import {href,labels,qualificationLabel,repo} from "@/lib/routing";
 import {useRecords} from "@/lib/use-records";
 import {useResearch} from "@/lib/session";
@@ -62,6 +63,7 @@ export function Home(){
     <Link prefetch={false} href="/quality/"><div><h3>Quality reports</h3><p>Read the methods, tested populations and reported outcomes.</p></div><ArrowRight size={15}/></Link>
     <Link prefetch={false} href="/reviewer-kits/"><div><h3>Sample kits</h3><p>{publicOnly?"The collection owner grants access to downloadable packages.":"Inspect packages available to the current reviewer."}</p></div><ArrowRight size={15}/></Link>
     <Link prefetch={false} href="/reproduce/"><div><h3>Reproduce locally</h3><p>Follow source-pinned demonstrations and inspect historical evidence.</p></div><ArrowRight size={15}/></Link>
+    <Link prefetch={false} href="/harbor/"><div><h3>Run with Harbor</h3><p>Export tasks and run their reference agents in Docker.</p></div><ArrowRight size={15}/></Link>
    </div>
   </section>
   <section className="project-section" id="projects" aria-labelledby="project-heading" tabIndex={-1}>
@@ -107,6 +109,7 @@ export function Project({project,tab,family}:{project:Slug;tab:string;family?:st
  const item=p.value.rows[0];
  if(!item)return <Empty title="Project unavailable" back="/"/>;
  const {inputs,submission,evaluation}=projectContract[project];
+ const harbor=harborHref(project);
  return <><Heading title={item.title} eyebrow={item.domain} description={item.question} aside={<a className="button secondary" href={repo(project)} target="_blank" rel="noreferrer"><Github size={15}/>Repository <ArrowUpRight size={13}/></a>}/><ProjectNav project={project} selected={tab}/>
  {tab==="environments"?<EnvironmentCatalog rows={e.value.rows} project={project} family={family}/>:<>
   <div className="overview-grid">
@@ -116,6 +119,7 @@ export function Project({project,tab,family}:{project:Slug;tab:string;family?:st
     <Link className="quiet-link" prefetch={false} href={href("/capabilities/",{project})}>Compare project capabilities <ArrowRight size={15}/></Link>
     <Link className="quiet-link" prefetch={false} href={href("/quality/",{project})}>Project quality reports <ArrowRight size={15}/></Link>
     <Link className="quiet-link" prefetch={false} href={href("/reproduce/",{project})}>Reproduction guides <ArrowRight size={15}/></Link>
+    {harbor&&<Link className="quiet-link" prefetch={false} href={harbor}>Run with Harbor <ArrowRight size={15}/></Link>}
    </div></Panel>
    <Panel title="Scope and provenance"><div className="panel-body"><p>{item.limits}</p><Facts items={[["Source revision",<code key="sha">{item.sha.slice(0,12)}</code>],["License",item.license]]}/><Provenance project={project} version={item} reference={item.source}>Source README</Provenance></div></Panel>
   </div>
@@ -180,6 +184,7 @@ export function Environment({project,keyId}:{project?:Slug;keyId:string|null}){
  if(!row)return <Empty title="Environment unavailable" back={"/projects/"+project+"/"}/>;
  const guide=environmentGuide(row)?.scenario;
  const paths={project,env:row.key};
+ const harbor=harborHref(project,row.key);
  return <><Heading title={row.title} eyebrow={row.track+" · "+environmentVersionLabel(row.version)} description={guide?.why??row.objective} aside={<Link className="button primary" href={href("/internals/",paths)}>Explore internals <ArrowRight size={15}/></Link>}/><ProjectNav project={project} selected="environments" env={row.key}/>
   <div className="overview-grid">
    <Panel title="Environment definition"><Facts items={[["Goal",row.objective],["Source ID",<code key="id">{row.id}</code>],["Version",row.version],["Family",row.family.replaceAll("_"," ")],["Definition",<Provenance key="ref" project={project} reference={guide?.source??row.source}/>]]}/></Panel>
@@ -190,6 +195,7 @@ export function Environment({project,keyId}:{project?:Slug;keyId:string|null}){
    <Panel title="How it is evaluated"><div className="panel-body scenario-copy"><p>{guide?.check??row.evaluation}</p>{guide&&<p className="muted">{row.evaluation}</p>}
     <Link className="quiet-link" prefetch={false} href={href("/quality/",paths)}>Environment quality report <ArrowRight size={14}/></Link>
     <Link className="quiet-link" prefetch={false} href={href("/reproduce/",paths)}>Reproduction guide <ArrowRight size={14}/></Link>
+    {harbor&&<Link className="quiet-link" prefetch={false} href={harbor}>Run with Harbor <ArrowRight size={14}/></Link>}
    </div></Panel>
   </div>
   <ScenarioEvidence row={row}/>

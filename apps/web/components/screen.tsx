@@ -27,10 +27,11 @@ const CapabilityMatrix=dynamic(()=>import("./capability-matrix").then(m=>m.Capab
 const QualityExplorer=dynamic(()=>import("./quality-explorer").then(m=>m.QualityExplorer),{loading:Loading});
 const ReviewerKits=dynamic(()=>import("./reviewer-kits").then(m=>m.ReviewerKits),{loading:Loading});
 const ReproductionGuides=dynamic(()=>import("./reproduction-guides").then(m=>m.ReproductionGuides),{loading:Loading});
+const HarborRuns=dynamic(()=>import("./harbor-runs").then(m=>m.HarborRuns),{loading:Loading});
 const Experiments=dynamic(()=>import("./studies").then(m=>m.Experiments),{loading:Loading});
 const StudyDetail=dynamic(()=>import("./studies").then(m=>m.StudyDetail),{loading:Loading});
-type View="home"|"project"|"environment"|"samples"|"task"|"internals"|"experiments"|"experiment"|"runs"|"run"|"datasets"|"dataset"|"compare"|"capabilities"|"quality"|"kits"|"reproduce"|"methodology"|"case-studies"|"share"|"login"|"callback";
-const titles:Partial<Record<View,string>>={home:"Index",environment:"Environment",samples:"Samples",task:"Task",internals:"Internals",experiments:"Experiments",experiment:"Study",runs:"Runs",run:"Recorded run",datasets:"Datasets",dataset:"Dataset",compare:"Compare",capabilities:"Capabilities",quality:"Quality reports",kits:"Sample kits",reproduce:"Reproduce locally",methodology:"Methodology","case-studies":"Case studies",share:reviewerCollectionTitle,login:"Sign in",callback:"Authentication"};
+type View="home"|"project"|"environment"|"samples"|"task"|"internals"|"experiments"|"experiment"|"runs"|"run"|"datasets"|"dataset"|"compare"|"capabilities"|"quality"|"kits"|"reproduce"|"harbor"|"methodology"|"case-studies"|"share"|"login"|"callback";
+const titles:Partial<Record<View,string>>={home:"Index",environment:"Environment",samples:"Samples",task:"Task",internals:"Internals",experiments:"Experiments",experiment:"Study",runs:"Runs",run:"Recorded run",datasets:"Datasets",dataset:"Dataset",compare:"Compare",capabilities:"Capabilities",quality:"Quality reports",kits:"Sample kits",reproduce:"Reproduce locally",harbor:"Run with Harbor",methodology:"Methodology","case-studies":"Case studies",share:reviewerCollectionTitle,login:"Sign in",callback:"Authentication"};
 const requestAccess="Send your GitHub username to the collection owner so they can verify your identity and grant access.";
 const unavailableLink="Open the original link again or ask the collection owner for a new one.";
 export function Screen(props:{view:View;project?:Slug}){
@@ -43,7 +44,7 @@ function PageScreen({view,project:given}:{view:View;project?:Slug}){
  const id=q.get("id");
  const next=safeNext(path+(q.size?"?"+q.toString():""));
  const gated=!["login","callback","methodology"].includes(view);
- const scopedIndex=["capabilities","quality","kits","reproduce","case-studies"].includes(view);
+ const scopedIndex=["capabilities","quality","kits","reproduce","harbor","case-studies"].includes(view);
  const failedShareLink=view==="share"&&shareLinkUnavailable&&access!=="authorized";
  useEffect(()=>{
   if(publicAccess&&["share","login","callback"].includes(view))router.replace("/");
@@ -79,6 +80,7 @@ function PageScreen({view,project:given}:{view:View;project?:Slug}){
   case "quality":page=<QualityExplorer/>;break;
   case "kits":page=<ReviewerKits/>;break;
   case "reproduce":page=<ReproductionGuides/>;break;
+  case "harbor":page=<HarborRuns/>;break;
   case "methodology":page=<Methodology/>;break;
   case "login":page=<Login next={safeNext(q.get("next"))} signedIn={!!session} guest={!!session?.user.is_anonymous} denied={access==="denied"}/>;break;
   case "callback":page=<Callback/>;break;

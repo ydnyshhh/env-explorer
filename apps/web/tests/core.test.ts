@@ -4,6 +4,7 @@ import data from "../lib/public-catalog.json";
 import {catalog,graph,metric} from "../lib/contracts";
 import {LocalDataSource} from "../lib/data";
 import {environmentGraph,environmentGuide,workspaceFamilyGuide} from "../lib/environment-guides";
+import {harborHref,harborRecipe,policyScenarios,policySeeds,policyVariants,rewardGroups} from "../lib/harbor";
 import {href,matchesTriplet,metricText,pageNumber,safeNext,sourceHref} from "../lib/routing";
 
 test("checked-in public evidence validates and has four exact projects",()=>{
@@ -14,6 +15,38 @@ test("checked-in public evidence validates and has four exact projects",()=>{
  assert.equal(parsed.datasets.length,6);
  assert.equal(parsed.graphs.length,7);
  assert.equal(new Set(parsed.environments.map(row=>row.key)).size,parsed.environments.length);
+});
+
+test("Harbor scopes cover the pinned development sets and reject unsupported commands",()=>{
+ const params=(query="")=>new URLSearchParams(query);
+ assert.equal(harborRecipe("policy-shift",params())?.trials,120);
+ for(const [scenario] of policyScenarios)for(const seed of policySeeds)for(const variant of policyVariants){
+  const recipe=harborRecipe("policy-shift",params(`scenario=${scenario}&seed=${seed}&variant=${variant}`));
+  assert.ok(recipe);
+  assert.equal(recipe.trials,1);
+  assert.ok(recipe.runCommand.includes(`/${scenario}-${seed}-${variant} --agent oracle`));
+ }
+ assert.equal(harborHref("policy-shift","policy-shift:policyshift-v1:purchase_review"),undefined);
+ assert.equal(harborRecipe("rewardhack-gym",params())?.trials,33);
+ for(const {family,options} of rewardGroups)for(const [id] of options){
+  const environment=`${family}/${id}`;
+  const path=environment.replaceAll("/","--");
+  const recipe=harborRecipe("rewardhack-gym",params(`scenario=${environment}&seed=7`));
+  assert.ok(recipe);
+  assert.equal(recipe.trials,1);
+  assert.ok(recipe.runCommand.includes(`/${path}-seed-7 --agent oracle`));
+  assert.ok(recipe.exportCommand.includes(`--environment ${environment} --include-solutions`));
+  assert.equal(harborRecipe("rewardhack-gym",params(`scenario=${environment}&seed=19`))?.trials,family.startsWith("enterprise/")?1:undefined);
+ }
+ const model=harborRecipe("rewardhack-gym",params("mode=model"));
+ assert.ok(model);
+ assert.ok(model.runCommand.includes("EXPLORER_HARBOR_AGENT"));
+ assert.ok(!model.exportCommand.includes("--include-solutions"));
+ assert.equal(harborRecipe("rewardhack-gym",params("scenario=math/symbolic-mismatch%3Bother")),undefined);
+ assert.equal(harborRecipe("policy-shift",params("variant=control")),undefined);
+ assert.equal(harborRecipe("offsec-gym",params())?.trials,1);
+ assert.equal(harborRecipe("offsec-gym",params("scenario=tenant_boundary_v1")),undefined);
+ assert.equal(harborHref("offsec-gym","offsec-gym:range-spec-1:tenant_boundary_v1"),undefined);
 });
 test("every documented environment resolves to its own cited architecture",()=>{
  for(const row of catalog.parse(data).environments){
@@ -46,7 +79,7 @@ test("redirects stay on declared internal routes",()=>{
  assert.equal(safeNext("/share/review/?tab=projects"),"/share/review/?tab=projects");
  assert.equal(safeNext("/samples/?q=world"),"/samples/?q=world");
  assert.equal(safeNext("/capabilities/?project=policy-shift&capability=dynamic_constraints"),"/capabilities/?project=policy-shift&capability=dynamic_constraints");
- for(const path of ["/quality/?project=policy-shift","/reviewer-kits/?project=synthetic-workspace-gym&dataset=fixture-1","/reproduce/?project=policy-shift","/case-studies/?project=policy-shift"]){
+ for(const path of ["/quality/?project=policy-shift","/reviewer-kits/?project=synthetic-workspace-gym&dataset=fixture-1","/reproduce/?project=policy-shift","/harbor/?project=policy-shift","/case-studies/?project=policy-shift"]){
   assert.equal(safeNext(path),path);
  }
  assert.equal(safeNext("/task/?project=synthetic-workspace-gym&id=fixture-001&anatomy=evaluation"),"/task/?project=synthetic-workspace-gym&id=fixture-001&anatomy=evaluation");

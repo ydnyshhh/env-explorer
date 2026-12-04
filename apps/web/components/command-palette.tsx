@@ -16,6 +16,7 @@ const routes:Item[]=[
  {key:"quality",label:"Quality reports",detail:"Review",url:"/quality/"},
  {key:"kits",label:"Sample kits",detail:"Review",url:"/reviewer-kits/"},
  {key:"reproduce",label:"Reproduce locally",detail:"Documentation",url:"/reproduce/"},
+ {key:"harbor",label:"Run with Harbor",detail:"Local execution",url:"/harbor/"},
  {key:"samples",label:"Task samples",detail:"Evidence",url:"/samples/"},
  {key:"runs",label:"Recorded runs",detail:"Evidence",url:"/runs/"},
  {key:"internals",label:"Environment internals",detail:"Explore",url:"/internals/"},

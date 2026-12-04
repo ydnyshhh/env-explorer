@@ -6,6 +6,7 @@ import {createColumnHelper,flexRender,getCoreRowModel,useReactTable} from "@tans
 import {Activity,ArrowDown,ArrowRight,ArrowUp,ChevronLeft,ChevronRight,Filter,Pause,Play} from "lucide-react";
 import {taskSplit,type RecordMap,type Slug} from "@/lib/contracts";
 import {LocalDataSource} from "@/lib/data";
+import {harborHref} from "@/lib/harbor";
 import {isQualityArtifactId} from "@/lib/quality-contract";
 import {gradeLabel,href,isReviewerKitIndex,labels,matchesTriplet,metricAvailability,metricText,pageNumber,qualificationLabel} from "@/lib/routing";
 import {integerParam,variants} from "@/lib/research-analysis";
@@ -130,6 +131,7 @@ export function TaskDetail({project,id}:{project?:Slug;id:string|null}){
  const validatedDataset=dataset&&dataset.project===row.project&&(datasetId===null||dataset.id===datasetId)&&
   (source instanceof LocalDataSource?source.datasetTaskIds(dataset):dataset.taskIds??[]).includes(row.id)?dataset:undefined;
  const qaReports=validatedDataset?.artifactIds?.filter(isQualityArtifactId)??[];
+ const harbor=harborHref(row.project,row.environment);
  return <><Heading title={row.title} description={row.id} eyebrow={labels[row.project]} aside={<div className="actions">
   <button type="button" className="button" aria-expanded={anatomy} onClick={()=>change(anatomy?{anatomy:null,anatomyRun:null,anatomyPage:null}:{anatomy:"specification"})}>
    {anatomy?"Show task overview":"Explore task anatomy"}
@@ -139,6 +141,7 @@ export function TaskDetail({project,id}:{project?:Slug;id:string|null}){
  <div className="related">
   <Link className="button" href={href("/quality/",{project:row.project,env:row.environment,dataset:validatedDataset?.id,task:row.id,qa:qaReports.length===1?qaReports[0]:undefined})}>Task quality evidence</Link>
   <Link className="button" href={href("/reproduce/",{project:row.project,env:row.environment})}>Reproduction guide</Link>
+  {harbor&&<Link className="button" href={harbor}>Run this environment with Harbor</Link>}
   {validatedDataset?.lineage&&validatedDataset.artifactIds?.some(isReviewerKitIndex)&&<Link className="button" href={href("/reviewer-kits/",{project:row.project,dataset:validatedDataset.id})}>Open reviewer kit</Link>}
  </div>
  {anatomy?<TaskAnatomy key={row.project+"/"+row.id} task={row}/>:<>
