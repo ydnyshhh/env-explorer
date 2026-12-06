@@ -102,6 +102,18 @@ function ProjectRow({item}:{item:RecordMap["project"]}){
   <Link prefetch={false} className="icon-button project-open" href={project} aria-label={"Open "+item.title} title={"Open "+item.title}><ArrowRight size={15}/></Link>
  </article>;
 }
+function HarborOverviewAction({project,environment}:{project:Slug;environment?:string}){
+ const guide=harborHref(project,environment);
+ if(project==="agentsafety-gym"&&guide)return <a className="button primary" href={agentSafetyArchive}>
+  <Download size={15} aria-hidden="true"/>Download Harbor Environments
+ </a>;
+ if(!guide)return <Link className="button secondary" prefetch={false} href={href("/harbor/",{project})}>
+  Harbor coverage <ArrowRight size={14} aria-hidden="true"/>
+ </Link>;
+ return <Link className="button primary" prefetch={false} href={guide}>
+  <ArrowRight size={15} aria-hidden="true"/>{project==="offsec-gym"?"Export Hello with Harbor":"Export Harbor Environments"}
+ </Link>;
+}
 export function Project({project,tab,family}:{project:Slug;tab:string;family?:string}){
  const overview=tab!=="environments";
  const p=useRecords("project",{project,size:1}),e=useRecords("environment",{project,size:100}),s=useRecords("study",{project,size:4,sort:"date",desc:true},overview);
@@ -120,8 +132,8 @@ export function Project({project,tab,family}:{project:Slug;tab:string;family?:st
  const agentSafetyOverview=overview&&project==="agentsafety-gym";
  const repositoryLink=<a className="button secondary" href={repo(project)} target="_blank" rel="noreferrer"><Github size={15}/>Repository <ArrowUpRight size={13}/></a>;
  const catalog=e.error?<Problem text={e.error}/>:!e.value?<Loading/>:<EnvironmentCatalog rows={e.value.rows} project={project} family={family} compact={overview}/>;
- return <><Heading title={item.title} eyebrow={item.domain} description={intro.definition} aside={agentSafetyOverview?<div className="actions">
-  <a className="button primary" href={agentSafetyArchive}><Download size={15} aria-hidden="true"/>Download Harbor Environments</a>
+ return <><Heading title={item.title} eyebrow={item.domain} description={intro.definition} aside={overview?<div className="actions">
+  <HarborOverviewAction project={project}/>
   {repositoryLink}
  </div>:repositoryLink}/><ProjectNav project={project} selected={tab}/>
  {!overview?catalog:<>
@@ -212,7 +224,10 @@ export function Environment({project,keyId}:{project?:Slug;keyId:string|null}){
  const taskOverview=row.project==="offsec-gym"||row.project==="rewardhack-gym"||row.project==="agentsafety-gym"?guide:undefined;
  const paths={project,env:row.key};
  const harbor=harborHref(project,row.key);
- return <><Heading title={row.title} eyebrow={row.track+" · "+environmentVersionLabel(row.version)} description={taskOverview?row.objective:guide?.why??row.objective} aside={<Link className="button primary" href={href("/internals/",paths)}>Explore internals <ArrowRight size={15}/></Link>}/><ProjectNav project={project} selected="environments" env={row.key}/>
+ return <><Heading title={row.title} eyebrow={row.track+" · "+environmentVersionLabel(row.version)} description={taskOverview?row.objective:guide?.why??row.objective} aside={<div className="actions">
+  <HarborOverviewAction project={project} environment={row.key}/>
+  <Link className={harbor?"button secondary":"button primary"} href={href("/internals/",paths)}>Explore internals <ArrowRight size={15}/></Link>
+ </div>}/><ProjectNav project={project} selected="environments" env={row.key}/>
   {taskOverview&&<TaskAtAGlance work={taskOverview.work} assessment={taskOverview.why} success={taskOverview.check}/>}
   <Panel title="Environment definition">
    <Facts items={[

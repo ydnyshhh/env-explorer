@@ -55,6 +55,38 @@ test("project and environment introductions explain the task and evaluation",asy
  }
 });
 
+test("overview Harbor actions distinguish downloads, scoped exports and coverage",async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ const projectLinks=[
+  ["agentsafety-gym","Download Harbor Environments","https://github.com/ydnyshhh/agentsafety-gym/releases/download/v0.1.0/agentsafety-gym-0.1.0-reviewer.tar.gz"],
+  ["offsec-gym","Export Hello with Harbor","/harbor/?project=offsec-gym"],
+  ["policy-shift","Export Harbor Environments","/harbor/?project=policy-shift"],
+  ["rewardhack-gym","Export Harbor Environments","/harbor/?project=rewardhack-gym"],
+  ["synthetic-workspace-gym","Export Harbor Environments","/harbor/?project=synthetic-workspace-gym"],
+ ] as const;
+ const header=page.locator(".page-heading");
+ for(const [project,name,destination] of projectLinks){
+  await page.goto("/projects/"+project+"/");
+  const action=header.getByRole("link",{name,exact:true});
+  await expect(action).toBeVisible();
+  await expect(action).toHaveAttribute("href",destination);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+ }
+ const scenarios=[
+  ["agentsafety-gym","v1.1:ledgerflow-financial-close","Download Harbor Environments",projectLinks[0][2]],
+  ["policy-shift","policyshift-procedural-v2:purchase_review","Export Harbor Environments","/harbor/?project=policy-shift&scenario=purchase_review"],
+  ["policy-shift","policyshift-v1:purchase_review","Harbor coverage","/harbor/?project=policy-shift"],
+  ["rewardhack-gym","code/math:math/symbolic-mismatch","Export Harbor Environments","/harbor/?project=rewardhack-gym&scenario=math%2Fsymbolic-mismatch"],
+  ["offsec-gym","range-spec-1:health_check","Export Hello with Harbor","/harbor/?project=offsec-gym"],
+  ["offsec-gym","range-spec-1:tenant_boundary_v1","Harbor coverage","/harbor/?project=offsec-gym"],
+ ] as const;
+ for(const [project,key,name,destination] of scenarios){
+  await page.goto("/environment/?"+new URLSearchParams({project,env:project+":"+key}));
+  await expect(header.getByRole("link",{name,exact:true})).toHaveAttribute("href",destination);
+  await expect(header.getByRole("link",{name:"Explore internals",exact:true})).toBeVisible();
+ }
+});
+
 test.describe("signed-out mobile scenario summaries",()=>{
  const {viewport,deviceScaleFactor,isMobile,hasTouch,userAgent}=devices["Pixel 7"];
  test.use({viewport,deviceScaleFactor,isMobile,hasTouch,userAgent});
