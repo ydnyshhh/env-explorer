@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {Archive,ArrowRight,Download} from "lucide-react";
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
-import type {RecordMap} from "@/lib/contracts";
+import {slugs,type RecordMap} from "@/lib/contracts";
 import type {ResearchDataSource} from "@/lib/data";
 import {kitKey,kitRecordKey,openReviewerKit,refreshReviewerKit,usableKitIndex,type KitEntry,type OpenReviewerKit} from "@/lib/reviewer-kit";
 import {asSlug,href,isReviewerKitIndex,labels,pageNumber,reviewerKitPrefix} from "@/lib/routing";
@@ -44,7 +44,7 @@ export function ReviewerKits(){
  const page=pageNumber(params.get("page"));
  const invalid=(params.has("project")&&!project)||(requestedDataset!==null&&(!project||!kitRecordKey.test(requestedDataset)))||
   (requestedKit!==null&&(!requestedDataset||!kitKey.test(requestedKit)));
- const projects=useRecords("project",{size:4});
+ const projects=useRecords("project",{size:slugs.length});
  const visible=!project||projects.value?.rows.some(row=>row.slug===project);
  const availableSource=access==="authorized"||offline;
  const data=useRecords("dataset",{project,id:requestedDataset??undefined,size:requestedDataset?2:pageSize,page:requestedDataset?1:page},

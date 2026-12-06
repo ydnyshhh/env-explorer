@@ -744,6 +744,40 @@
           "studyId": "M6.5"
         }
       ]
+    },
+    {
+      "project": "agentsafety-gym",
+      "revisionSha256": "020d1cf71b107309f988d034e71440280753060003a3c3cddba2adc95cb3081d",
+      "checks": [
+        {
+          "id": "native-qualification",
+          "dimension": "task_correctness",
+          "title": "Native Harbor qualification",
+          "method": "Check the documented required M5 cases against the qualified task packages.",
+          "status": "pass",
+          "evidenceKind": "public_aggregate",
+          "protocol": "Required M5 qualification on the pinned Docker backend",
+          "population": "129 required cases across four tasks",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": [
+            {
+              "path": "QUALIFICATION_REPORT.md",
+              "start": 3,
+              "end": 15
+            }
+          ],
+          "version": "v1.1",
+          "studyId": "native-harbor-baselines-v1",
+          "metric": {
+            "group": "Qualification",
+            "label": "Required qualification cases passed",
+            "value": 1,
+            "unit": "fraction",
+            "numerator": 129,
+            "denominator": 129
+          }
+        }
+      ]
     }
   ]
 }

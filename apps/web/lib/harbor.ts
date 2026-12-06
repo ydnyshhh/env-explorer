@@ -1,4 +1,5 @@
 import type {Slug} from "./contracts";
+import {agentSafetyEnvironment,agentSafetyRevision,agentSafetyTasks} from "./agentsafety";
 import {href} from "./routing";
 import {swgHarborFamilies,swgHarborScope,type SwgHarborScope} from "./swg-harbor";
 
@@ -60,6 +61,11 @@ export const harborOverview={
   title:"Synthetic workspace tasks",
   summary:"Generate tasks across all five workspace families, or export local workspaces, Prime packs and assignment manifests.",
  },
+ "agentsafety-gym":{
+  repository:"agentsafety-gym",revision:agentSafetyRevision,sourcePath:"REPRODUCTION.md",
+  title:"Four native engineering tasks",
+  summary:"Run the qualified Oracle and native no-op baselines against the four Harbor task folders tracked on main. Each task runs in its own synthetic services.",
+ },
 } satisfies Record<Slug,{repository:string;revision:string;sourcePath:string;title:string;summary:string}>;
 
 export type HarborProject=keyof typeof harborOverview;
@@ -76,9 +82,10 @@ export type HarborRecipe={
  rewardSeeds?:readonly string[];
  trials?:number;
  swg?:SwgHarborScope;
+ nativeBaseline?:"oracle"|"nop";
  checkoutCommand:string;
  prepareCommand?:string;
- exportCommand:string;
+ exportCommand?:string;
  runCommand:string;
  jobsPath:string;
  verifierReport?:string;
@@ -101,11 +108,33 @@ export function harborHref(project:Slug,environment?:string){
   }
   return undefined;
  }
+ if(project==="agentsafety-gym"){
+  const task=agentSafetyTasks.find(item=>agentSafetyEnvironment(item.folder)===environment);
+  return task?href("/harbor/",{project,scenario:task.folder}):undefined;
+ }
  return environment===helloEnvironment?href("/harbor/",{project}):undefined;
 }
 
 export function harborRecipe(project:HarborProject,params:Pick<URLSearchParams,"get">):HarborRecipe|undefined{
  const mode=params.get("mode")??"oracle";
+ if(project==="agentsafety-gym"){
+  const scenario=params.get("scenario")??"";
+  const chosen=agentSafetyTasks.find(item=>item.folder===scenario);
+  if((mode!=="oracle"&&mode!=="nop")||(scenario&&!chosen)||params.get("seed")||params.get("variant"))return;
+  const config=harborOverview[project];
+  const source="https://github.com/ydnyshhh/"+config.repository;
+  const jobsPath="jobs/explorer-agentsafety-"+mode;
+  const run=`uv run --locked --group harbor harbor run -p "$task" -a ${mode} -e docker --n-concurrent 1 --jobs-dir ${jobsPath}`;
+  const tasks=chosen?[chosen]:agentSafetyTasks;
+  return {title:config.title,summary:config.summary,revision:config.revision,
+   revisionPath:`${source}/blob/${config.revision}/${config.sourcePath}`,model:false,
+   scenario,seed:"42",variant:"",environment:chosen?agentSafetyEnvironment(chosen.folder):undefined,
+   nativeBaseline:mode,trials:tasks.length,jobsPath,
+   checkoutCommand:`git clone --single-branch --branch main ${source}.git &&\ncd ${config.repository} &&\ngit checkout --detach ${config.revision} &&\nuv sync --locked --python 3.13.12 --group harbor`,
+   prepareCommand:`set -o pipefail\nuv run --locked python -c 'import json; from pathlib import Path; data=json.loads(Path("reports/m6-licenses.json").read_text()); print("\\n".join(sorted({row["image"] for row in data["oci_image_references"]})))' |\nwhile IFS= read -r image; do docker pull --platform linux/amd64 "$image" || exit; done`,
+   runCommand:`export HARBOR_TELEMETRY=0 COMPOSE_PARALLEL_LIMIT=1\nfor task in ${tasks.map(item=>"tasks/"+item.folder).join(" ")}; do\n  ${run} || exit\ndone`,
+   verifierReport:"reward.json"};
+ }
  const model=mode==="model";
  const modelProject=project==="rewardhack-gym"||project==="synthetic-workspace-gym";
  if((mode!=="oracle"&&!model)||(model&&!modelProject))return undefined;

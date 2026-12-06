@@ -3,7 +3,7 @@ import { z } from "zod";
 // Static reviewer pages validate records under a policy that disallows runtime code evaluation.
 z.config({jitless:true});
 
-export const slugs = ["policy-shift","rewardhack-gym","synthetic-workspace-gym","offsec-gym"] as const;
+export const slugs = ["policy-shift","rewardhack-gym","synthetic-workspace-gym","offsec-gym","agentsafety-gym"] as const;
 export const slugSchema = z.enum(slugs);
 export type Slug = z.infer<typeof slugSchema>;
 const short = z.string().min(1).max(800);
@@ -33,7 +33,7 @@ export const run = z.strictObject({...base,title:short,study:id,task:id.nullable
  comparison:z.strictObject({world:id,configuration:id,kind:z.enum(["recorded","reference"])}).optional(),
 });
 export const event = z.strictObject({...base,run:id,sequence:z.number().int().nonnegative(),category:short,summary:short,elapsed:z.number().nonnegative().nullable(),timestamp:z.iso.datetime({offset:true}).nullable(),outcome:short.nullable()});
-export const catalog = z.strictObject({schemaVersion:z.literal("1.0"),projects:z.array(project).max(4),environments:z.array(environment).max(250),studies:z.array(study).max(250),datasets:z.array(dataset).max(250),graphs:z.array(graph).max(100)});
+export const catalog = z.strictObject({schemaVersion:z.literal("1.0"),projects:z.array(project).max(slugs.length),environments:z.array(environment).max(250),studies:z.array(study).max(250),datasets:z.array(dataset).max(250),graphs:z.array(graph).max(100)});
 const logicalId=z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/);
 export const reviewLineage=z.strictObject({
  schemaVersion:z.literal("1.0"),

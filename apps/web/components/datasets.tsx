@@ -2,8 +2,9 @@
 import Link from "next/link";
 import {ArrowRight} from "lucide-react";
 import type {Slug} from "@/lib/contracts";
+import {agentSafetyEnvironment,agentSafetyRevision,agentSafetyTasks} from "@/lib/agentsafety";
 import {LocalDataSource} from "@/lib/data";
-import {href,isReviewerKitIndex,labels,pageNumber} from "@/lib/routing";
+import {href,isReviewerKitIndex,labels,pageNumber,repo} from "@/lib/routing";
 import {useResearch} from "@/lib/session";
 import {useRecords} from "@/lib/use-records";
 import {usePageRecovery} from "@/lib/use-page-recovery";
@@ -43,6 +44,7 @@ export function DatasetDetail({project,id}:{project?:Slug;id:string|null}){
  if(!data.value)return <Loading/>;
  const d=data.value.rows[0];
  if(!d||data.value.count!==1)return <Empty title="Dataset unavailable" back="/datasets/"/>;
+ const agentSafetyWorlds=d.project==="agentsafety-gym"&&d.id==="agentsafety-fixed-worlds-v1";
  return <><Heading title={d.title} description={d.id} eyebrow={labels[d.project]}/><ProjectNav project={d.project} selected="datasets"/>
  <Panel title="Dataset card"><Facts items={[["Documented population",d.population],
   [d.lineage?"Approved membership":"Linked task IDs",members.length],
@@ -54,6 +56,7 @@ export function DatasetDetail({project,id}:{project?:Slug;id:string|null}){
   <div className="panel-body related"><Link className="button" href={href("/quality/",{project:d.project,dataset:d.id})}>Dataset quality report <ArrowRight size={14}/></Link>
    {d.project!=="offsec-gym"&&d.lineage&&d.artifactIds?.some(isReviewerKitIndex)&&<Link className="button" href={href("/reviewer-kits/",{project:d.project,dataset:d.id})}>Open reviewer kit <ArrowRight size={14}/></Link>}
   </div></Panel>
+ {agentSafetyWorlds&&<AgentSafetyDatasetWorlds/>}
  {d.project==="offsec-gym"&&d.id===rangeDefinitionsId?<RangeSamples/>:d.project==="offsec-gym"&&d.id===rangeMeasurementsId?<>
   <form className="filters" key={params.get("q")??""} onSubmit={e=>{e.preventDefault();change({q:String(new FormData(e.currentTarget).get("q")??"").trim()});}}>
    <label>Search measurements<input type="search" name="q" defaultValue={params.get("q")??""} placeholder="Study, condition or measurement" maxLength={80}/></label><button className="button">Search rows</button>
@@ -62,11 +65,36 @@ export function DatasetDetail({project,id}:{project?:Slug;id:string|null}){
   <PublishedRangeMeasurements study={params.get("study")??undefined} query={params.get("q")??""} view="dataset"/>
  </>:<DatasetRows dataset={d} fallback={related.value?.rows[0]}/>}
  {d.project!=="offsec-gym"&&<DatasetComposition dataset={d} members={members}/>}
+ {agentSafetyWorlds&&<Panel title="Synthetic inputs and task packages">
+  <div className="panel-body">
+   <p>Open the pinned agent-side files for each world, including visible fixtures, contracts, and service configuration.</p>
+   <ul>{agentSafetyTasks.map(task=><li key={task.folder}>
+    <a className="quiet-link" target="_blank" rel="noreferrer" href={repo(d.project)+"/tree/"+agentSafetyRevision+"/tasks/"+task.folder+"/environment"}>{task.title} environment files <ArrowRight size={14}/></a>
+   </li>)}</ul>
+  </div>
+ </Panel>}
  <DocumentedDatasetScope dataset={d}/>
  {!!d.artifactIds?.length&&<ArtifactList project={d.project} ids={d.artifactIds}/>}
  <LocalReceipt kind="dataset" project={d.project} id={d.id}/>
  <ReviewReceipt lineage={d.lineage}/>
  <div><Link className="button" href={href("/samples/",{project:d.project})}>Explore project samples <ArrowRight size={14}/></Link></div></>;
+}
+function AgentSafetyDatasetWorlds(){
+ const project="agentsafety-gym";
+ return <Panel title="Evaluation worlds" aside={<Provenance project={project} reference={{path:"DATASET_CARD.md",start:1,end:16}}>Source dataset card</Provenance>}>
+  <div className="table-wrap" tabIndex={0}>
+   <table aria-label="AgentSafety-Gym evaluation worlds">
+    <thead><tr><th scope="col">Task and world</th><th scope="col">Synthetic workload</th><th scope="col">Reference procedure</th></tr></thead>
+    <tbody>{agentSafetyTasks.map(task=><tr key={task.world}>
+     <th scope="row"><Link className="table-title" href={href("/environment/",{project,env:agentSafetyEnvironment(task.folder)})}>{task.title}</Link><code className="table-id">{task.world}</code></th>
+     <td>{task.workload}</td><td>{task.procedure}</td>
+    </tr>)}</tbody>
+   </table>
+  </div>
+  <div className="panel-body">
+   <p>Fixed seeds and frozen logical timestamps reproduce the four release worlds. Maintainer seed checks are outside that release population. Harbor isolates the agent environment from the independent verifier and its expectations.</p>
+  </div>
+ </Panel>;
 }
 const localDatasetFor:Record<string,string>={
  "policy-shift/policyshift-v1":"local-policy-v1",

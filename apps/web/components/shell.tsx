@@ -15,7 +15,7 @@ import {CommandPalette} from "./command-palette";
 import {ThemeSwitch} from "./theme-switch";
 
 export const title=process.env.NEXT_PUBLIC_EXPLORER_TITLE||"Environment Explorer";
-export const icons={ "policy-shift":ShieldCheck,"rewardhack-gym":Scale,"synthetic-workspace-gym":FolderCode,"offsec-gym":Network };
+export const icons={ "policy-shift":ShieldCheck,"rewardhack-gym":Scale,"synthetic-workspace-gym":FolderCode,"offsec-gym":Network,"agentsafety-gym":ShieldCheck };
 const pages=[["/case-studies/","Case studies",BookOpen],["/capabilities/","Capabilities",Scale],["/samples/","Samples",Archive],["/runs/","Runs",Activity],["/internals/","Internals",Network],["/experiments/","Experiments",FlaskConical],["/datasets/","Datasets",Database],["/quality/","Quality reports",ShieldCheck],["/reviewer-kits/","Sample kits",Archive],["/reproduce/","Reproduce locally",BookOpen],["/harbor/","Run with Harbor",Terminal],["/methodology/","Methodology",BookOpen]] as const;
 type Groups=Partial<Record<Slug,boolean>>;
 const storeKey="explorer.navigation";

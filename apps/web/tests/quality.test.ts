@@ -46,7 +46,7 @@ test("pinned evidence preserves versioned results and suppresses all claims on r
 
 test("public inventory validates known scopes, duplicate identities and evidence distinctions",()=>{
  const manifest=parseQualityEvidence(rawEvidence,sourceCatalog);
- assert.deepEqual(manifest.projects.map(project=>project.checks.length),[9,8,7,5]);
+ assert.deepEqual(manifest.projects.map(project=>project.checks.length),[9,8,7,5,1]);
  const offsec=manifest.projects.find(project=>project.project==="offsec-gym")!;
  assert.equal(offsec.checks.find(check=>check.id==="ranges-control")?.metric?.value,0);
  assert.equal(offsec.checks.find(check=>check.id==="ranges-infeasible")?.metric?.value,null);

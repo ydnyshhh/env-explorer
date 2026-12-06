@@ -25,7 +25,7 @@ SOURCE_KEY_PATTERN = re.compile(SOURCE_KEY)
 LogicalId = Annotated[str, Field(pattern=LOGICAL_ID)]
 Digest = Annotated[str, Field(pattern=HEX)]
 PriorId = Annotated[str, Field(pattern=UUID_PATTERN)]
-Project = Literal["policy-shift", "rewardhack-gym", "synthetic-workspace-gym", "offsec-gym"]
+Project = Literal["policy-shift", "rewardhack-gym", "synthetic-workspace-gym", "offsec-gym", "agentsafety-gym"]
 
 # Source links come from the committed catalog. Inline previews, trace contents,
 # and dataset membership have their own explicit selections.

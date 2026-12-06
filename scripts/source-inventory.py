@@ -13,6 +13,8 @@ bases={
  "rewardhack-gym":["docs/enterprise/m10-8-aggregate.json","docs/enterprise/enterprise-preview-v2-guide.md","src/rewardhack_gym/core/registry.py","src/rewardhack_gym/enterprise/review_pack/registry.py"],
  "synthetic-workspace-gym":["src/synthetic_workspace_gym/generators/registry.py","environments/tool_use/synthetic_workspace_gym/pyproject.toml","docs/counterfactual-branching.md"],
  "offsec-gym":["docs/evaluation.md","docs/implementation-status.md","docs/runtime.md","docs/safety.md"],
+ "agentsafety-gym":["DATASET_CARD.md","EVALUATION.md","REPRODUCTION.md","QUALIFICATION_REPORT.md","NOTICE",
+                    "contracts/v1.1/freeze.json","reports/v0.1.0-native-proof.json"],
 }
 source_root=Path(sys.argv[1]) if len(sys.argv)>1 else root/".local/sources"
 with (root/"docs/source-files.tsv").open("w",encoding="utf-8",newline="") as file:

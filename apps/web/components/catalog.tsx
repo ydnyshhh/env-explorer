@@ -23,7 +23,7 @@ const curatedPaths=[
 export function Home(){
  const {access,offline,localResearch,localError}=useResearch();
  const publicOnly=access==="local"&&!offline&&!localResearch;
- const p=useRecords("project",{size:4}),e=useRecords("environment",{size:1}),s=useRecords("study",{size:4,sort:"date",desc:true}),d=useRecords("dataset",{size:1});
+ const p=useRecords("project",{size:slugs.length}),e=useRecords("environment",{size:1}),s=useRecords("study",{size:4,sort:"date",desc:true}),d=useRecords("dataset",{size:1});
  const t=useRecords("task",{size:1},!publicOnly),r=useRecords("run",{size:1},!publicOnly),a=useRecords("artifact",{size:1},!publicOnly);
  const error=[p,e,s,d].find(x=>x.error)?.error;
  if(error)return <Problem text={error}/>;
@@ -101,7 +101,7 @@ export function Project({project,tab,family}:{project:Slug;tab:string;family?:st
  const overview=tab!=="environments";
  const p=useRecords("project",{project,size:1}),e=useRecords("environment",{project,size:100}),s=useRecords("study",{project,size:4,sort:"date",desc:true},overview);
  const {access,offline,localResearch}=useResearch();
- const hasRecordSource=access==="authorized"||offline||localResearch;
+ const hasRecordSource=access==="authorized"||offline||localResearch||project==="agentsafety-gym";
  const tasks=useRecords("task",{project,size:1},overview&&hasRecordSource&&project!=="offsec-gym");
  const runs=useRecords("run",{project,size:1},overview&&hasRecordSource&&project!=="offsec-gym");
  const datasets=useRecords("dataset",{project,size:1},overview);
@@ -189,7 +189,7 @@ export function Environment({project,keyId}:{project?:Slug;keyId:string|null}){
  const row=data.value.rows[0];
  if(!row)return <Empty title="Environment unavailable" back={"/projects/"+project+"/"}/>;
  const guide=environmentGuide(row)?.scenario;
- const taskOverview=row.project==="offsec-gym"||row.project==="rewardhack-gym"?guide:undefined;
+ const taskOverview=row.project==="offsec-gym"||row.project==="rewardhack-gym"||row.project==="agentsafety-gym"?guide:undefined;
  const paths={project,env:row.key};
  const harbor=harborHref(project,row.key);
  return <><Heading title={row.title} eyebrow={row.track+" · "+environmentVersionLabel(row.version)} description={taskOverview?row.objective:guide?.why??row.objective} aside={<Link className="button primary" href={href("/internals/",paths)}>Explore internals <ArrowRight size={15}/></Link>}/><ProjectNav project={project} selected="environments" env={row.key}/>
@@ -220,7 +220,7 @@ function ScenarioEvidence({row}:{row:RecordMap["environment"]}){
  const {access,offline,localResearch}=useResearch();
  const paths={project:row.project,env:row.key};
  const offsec=row.project==="offsec-gym";
- const hasRecordSource=!offsec&&(access==="authorized"||offline||localResearch);
+ const hasRecordSource=!offsec&&(access==="authorized"||offline||localResearch||row.project==="agentsafety-gym");
  const samples=useRecords("task",{project:row.project,environment:row.key,size:4},hasRecordSource);
  const runs=useRecords("run",{project:row.project,environment:row.key,size:1},hasRecordSource);
  return <Panel title="Evidence for this environment">

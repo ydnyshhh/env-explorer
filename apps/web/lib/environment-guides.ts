@@ -1,4 +1,5 @@
 import type {RecordMap,Source} from "./contracts";
+import {agentSafetyGuide} from "./agentsafety";
 import {offsecTopologies,policyTopology,type ScenarioStage,type ScenarioTopology} from "./scenario-topologies";
 
 type Environment=RecordMap["environment"];
@@ -104,6 +105,7 @@ const workspacePreparation:Record<string,[string,string,string]>={
 };
 
 export function environmentGuide(row:Environment):Guide|undefined{
+ if(row.project==="agentsafety-gym")return agentSafetyGuide(row);
  const scenarioByProject={ "synthetic-workspace-gym":workspace, "policy-shift":policy, "rewardhack-gym":reward, "offsec-gym":offsec };
  const s=scenarioByProject[row.project][row.id];
  if(!s)return;

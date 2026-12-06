@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
-import type {RecordMap,Slug} from "@/lib/contracts";
+import {slugs,type RecordMap,type Slug} from "@/lib/contracts";
 import {LocalDataSource,type ResearchDataSource} from "@/lib/data";
 import {asSlug,href,labels,metricText,pageNumber,qualificationLabel,sourceHref} from "@/lib/routing";
 import {useResearch} from "@/lib/session";
@@ -122,7 +122,7 @@ export function QualityExplorer(){
  const versionParam=params.get("version")??"",familyParam=params.get("family")??"";
  const kind=params.get("kind")??"",status=params.get("status")??"",dimension=params.get("dimension")??"";
  const page=pageNumber(params.get("datasetPage"));
- const projects=useRecords("project",{size:4});
+ const projects=useRecords("project",{size:slugs.length});
  const chosen=projects.value?.rows.find(row=>row.slug===project);
  const scopes=useRecords("environment",{project,size:100},!!chosen);
  const datasets=useRecords("dataset",{project,size:25,page},!!chosen);

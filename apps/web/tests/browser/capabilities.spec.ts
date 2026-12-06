@@ -4,9 +4,9 @@ import {expect,test} from "@playwright/test";
 const route="/capabilities/";
 const policyPin="18fb25bde57e41f65f8f36ac9ed5525d0e192de5";
 const legacyKey="policy-shift:policyshift-v1:department_report";
-const columns=["Capability","PolicyShift","RewardHack-Gym","Synthetic Workspace Gym","OffSecGym"];
+const columns=["Capability","PolicyShift","RewardHack-Gym","Synthetic Workspace Gym","OffSecGym","AgentSafety-Gym"];
 
-test("compares the four accessible definitions and restores pinned evidence through navigation",async({page},testInfo)=>{
+test("compares all accessible projects and restores pinned evidence through navigation",async({page},testInfo)=>{
  await page.setViewportSize({width:1440,height:900});
  await page.emulateMedia({colorScheme:"light"});
  await page.goto(route);

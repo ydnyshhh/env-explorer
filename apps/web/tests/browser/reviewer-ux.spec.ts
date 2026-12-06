@@ -41,11 +41,11 @@ test("curated research paths open pinned public evidence",async({page})=>{
  await expect(page.getByRole("table",{name:"Documented split policy"})).toBeVisible();
 });
 
-test("case studies connect the four projects and preserve aggregate scope",async({page})=>{
+test("case studies connect all projects and preserve aggregate scope",async({page})=>{
  await page.goto("/case-studies/");
  await expect(page.getByRole("heading",{name:"Research case studies",exact:true})).toBeVisible();
  const available=page.locator("section").filter({has:page.getByRole("heading",{name:"Available case studies",exact:true})});
- await expect(available.getByRole("link")).toHaveCount(4);
+ await expect(available.getByRole("link")).toHaveCount(5);
  await available.getByRole("link",{name:/Reading worker and single-agent results/}).click();
  const comparison=page.getByRole("table",{name:"Published recall at overlapping budgets"});
  await expect(comparison.getByRole("row",{name:/120k/})).toContainText("76%");

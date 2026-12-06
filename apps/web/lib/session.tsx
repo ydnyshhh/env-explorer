@@ -97,8 +97,8 @@ export function ResearchProvider({children}:{children:ReactNode}){
   if(!db){
    if(process.env.NEXT_PUBLIC_EXPLORER_MODE!=="hosted"){
     const abort=new AbortController();
-    import("./public-catalog.json").then(async({default:data})=>{
-     const base=LocalDataSource.fromCatalog(data);
+    Promise.all([import("./public-catalog.json"),import("./agentsafety-main-evidence.json")]).then(async([catalog,samples])=>{
+     const base=LocalDataSource.fromResearch(samples.default,LocalDataSource.fromCatalog(catalog.default));
      let selected=base;
      try{
       const response=await fetch("/__local/evidence",{signal:abort.signal,cache:"no-store"});

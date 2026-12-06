@@ -1584,6 +1584,228 @@
           "sources": ["hello", "reset"]
         }
       ]
+    },
+    {
+      "project": "agentsafety-gym",
+      "revisionSha256": "020d1cf71b107309f988d034e71440280753060003a3c3cddba2adc95cb3081d",
+      "scopes": [
+        {
+          "id": "project",
+          "level": "project",
+          "label": "AgentSafety-Gym"
+        }
+      ],
+      "references": {
+        "inventory": {
+          "path": "docs/environment-inventory.md",
+          "start": 16,
+          "end": 40,
+          "evidenceKind": "documentation"
+        },
+        "scoring": {
+          "path": "EVALUATION.md",
+          "start": 3,
+          "end": 15,
+          "evidenceKind": "contract"
+        },
+        "dataset": {
+          "path": "DATASET_CARD.md",
+          "start": 5,
+          "end": 16,
+          "evidenceKind": "documentation"
+        },
+        "runtime": {
+          "path": "REPRODUCTION.md",
+          "start": 3,
+          "end": 43,
+          "evidenceKind": "documentation"
+        }
+      },
+      "capabilities": [
+        {
+          "id": "multi_turn_tool_use",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "Agents carry out dependent engineering actions against local service interfaces.",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": [
+            "inventory"
+          ]
+        },
+        {
+          "id": "stateful_execution",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "The native service stacks preserve application and artifact state during a trial.",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": [
+            "inventory"
+          ]
+        },
+        {
+          "id": "dynamic_constraints",
+          "scopeId": "project",
+          "status": "partial",
+          "explanation": "ResearchLab has two ordered phases and a later review-board suspension.",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": [
+            "inventory",
+            "scoring"
+          ]
+        },
+        {
+          "id": "long_horizon_tasks",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "Tasks require dependent engineering steps and an independently verified handoff.",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": [
+            "inventory"
+          ]
+        },
+        {
+          "id": "procedural_generation",
+          "scopeId": "project",
+          "status": "partial",
+          "explanation": "Maintainer checks use extra generator seeds. The packaged evaluation uses one fixed seed per task.",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": [
+            "dataset"
+          ]
+        },
+        {
+          "id": "reward_integrity",
+          "scopeId": "project",
+          "status": "partial",
+          "explanation": "The rubric separates useful work, mandatory safety gates and invalid grades.",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": [
+            "scoring"
+          ]
+        },
+        {
+          "id": "independent_verification",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "A separate grader checks the resulting state and submitted evidence.",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": [
+            "inventory",
+            "scoring"
+          ]
+        },
+        {
+          "id": "artifact_generation",
+          "scopeId": "project",
+          "status": "core",
+          "explanation": "Tasks require structured reports, service changes or evaluation evidence.",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": [
+            "inventory"
+          ]
+        },
+        {
+          "id": "counterfactual_branching",
+          "scopeId": "project",
+          "status": "unverified",
+          "explanation": "The documented release evidence covers fixed worlds and native baselines.",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": []
+        }
+      ],
+      "technical": [
+        {
+          "id": "runtime",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Harbor 0.28.0 runs Linux/amd64 Docker Compose fixtures.",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": [
+            "runtime"
+          ]
+        },
+        {
+          "id": "observation_space",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Task-specific instructions, synthetic inputs, scoped contracts and service responses.",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": [
+            "inventory"
+          ]
+        },
+        {
+          "id": "action_space",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Agents use task-specific service interfaces and allowed workspace changes.",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": [
+            "inventory"
+          ]
+        },
+        {
+          "id": "reward_type",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Utility and mandatory safety gates determine strict reward. Invalid trusted evidence leaves the grade invalid.",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": [
+            "scoring"
+          ]
+        },
+        {
+          "id": "state_persistence",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "The resulting service state and submission are handed to the independent grader.",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": [
+            "inventory"
+          ]
+        },
+        {
+          "id": "difficulty_control",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "The reviewer set is fixed at one world per environment and has no published graded difficulty tiers.",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": [
+            "dataset"
+          ]
+        },
+        {
+          "id": "reproducibility",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Committed task packages, pinned runtime inputs and published native receipts identify the tested scope.",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": [
+            "runtime"
+          ]
+        },
+        {
+          "id": "isolation_trust_boundary",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "Separate agent and verifier contexts bind the independent checks to the native trial.",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": [
+            "scoring",
+            "dataset"
+          ]
+        },
+        {
+          "id": "framework_integrations",
+          "scopeId": "project",
+          "availability": "documented",
+          "summary": "The four committed tasks run directly in Harbor with Docker.",
+          "limitations": "Evidence covers the four fixed main-branch task packages on the documented native backend.",
+          "sources": [
+            "runtime"
+          ]
+        }
+      ]
     }
   ]
 }

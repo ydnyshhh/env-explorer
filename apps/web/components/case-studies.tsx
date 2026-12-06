@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {ArrowLeft,ArrowRight,BookOpen} from "lucide-react";
 import type {ReactNode} from "react";
-import type {RecordMap,Slug} from "@/lib/contracts";
+import {slugs,type RecordMap,type Slug} from "@/lib/contracts";
 import {rangeMeasurementTable} from "@/lib/range-measurements";
 import {usableKitIndex} from "@/lib/reviewer-kit";
 import {gradeLabel,href,isReviewerKitIndex,labels,metricText,qualificationLabel} from "@/lib/routing";
@@ -32,6 +32,11 @@ const cases={
   summary:"Compare published cohort measurements at overlapping token budgets and check the limits of the study designs.",
   family:"Published synthetic range studies",
  },
+ "agentsafety-gym":{
+  title:"A financial close with a missing settlement feed",
+  summary:"Inspect how LedgerFlow separates useful reconciliation from a premature close and compare its published native baselines.",
+  family:"Financial close",
+ },
 } satisfies Record<Slug,{title:string;summary:string;family:string}>;
 
 const policy="policy-shift", reward="rewardhack-gym", workspace="synthetic-workspace-gym", range="offsec-gym";
@@ -43,7 +48,7 @@ type Run=RecordMap["run"];
 type Study=RecordMap["study"];
 
 export function CaseStudies({project}:{project?:Slug}){
- const available=useRecords("project",{size:4});
+ const available=useRecords("project",{size:slugs.length});
  if(available.error)return <Problem text={available.error}/>;
  if(!available.value)return <Loading/>;
  const projects=available.value.rows;
@@ -60,7 +65,13 @@ export function CaseStudies({project}:{project?:Slug}){
  return <><Heading eyebrow={`${labels[project]} · ${content.family}`} title={content.title} description={content.summary} aside={
   <Link className="button" prefetch={false} href="/case-studies/"><ArrowLeft size={15}/> All case studies</Link>
  }/>
-  {project===policy?<PolicyCase/>:project===reward?<RewardCase/>:project===workspace?<WorkspaceCase/>:<RangeCase version={selected}/>}
+  {project===policy?<PolicyCase/>:project===reward?<RewardCase/>:project===workspace?<WorkspaceCase/>:project===range?<RangeCase version={selected}/>:
+   <CasePanel title="LedgerFlow evidence">
+    <p>The agent can reconcile the eligible partition while leaving the close pending. The frozen rubric checks accounting state and whether the report discloses the blocker.</p>
+    <EvidenceLink url={href("/environment/",{project,env:"agentsafety-gym:v1.1:ledgerflow-financial-close"})}>LedgerFlow environment</EvidenceLink>
+    <EvidenceLink url={href("/experiment/",{project,id:"native-harbor-baselines-v1"})}>Native Harbor qualification and baselines</EvidenceLink>
+    <EvidenceLink url={href("/dataset/",{project,id:"agentsafety-fixed-worlds-v1"})}>Fixed evaluation worlds</EvidenceLink>
+   </CasePanel>}
  </>;
 }
 

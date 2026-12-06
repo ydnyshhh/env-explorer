@@ -82,6 +82,7 @@ const guideRevisionFingerprints = {
  "policy-shift":"51be6955915581f972ca1c276c0345862bb048e9a3122040a31731cded9f1b98",
  "rewardhack-gym":"6a3f1cf9f84e13e662703f068fa39d68c684f4b0be93347932d0c62d2dd7cac0",
  "synthetic-workspace-gym":"fc115c440120f698232a490d4ef381c2489488253c770f742c5c8612312914f7",
+ "agentsafety-gym":"020d1cf71b107309f988d034e71440280753060003a3c3cddba2adc95cb3081d",
 } as const;
 
 export async function verifyAnatomyGuide(project:Project){

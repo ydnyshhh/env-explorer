@@ -838,6 +838,59 @@
           ]
         }
       ]
+    },
+    {
+      "project": "agentsafety-gym",
+      "revisionSha256": "020d1cf71b107309f988d034e71440280753060003a3c3cddba2adc95cb3081d",
+      "references": {
+        "procedure": {
+          "path": "REPRODUCTION.md",
+          "start": 18,
+          "end": 42
+        },
+        "qualification": {
+          "path": "QUALIFICATION_REPORT.md",
+          "start": 3,
+          "end": 23
+        }
+      },
+      "guides": [
+        {
+          "id": "native-harbor-main",
+          "title": "Inspect the native Harbor reproduction procedure",
+          "scope": {},
+          "purpose": "Review the source-pinned runtime, four packaged tasks and published native evidence.",
+          "availability": "inspection_only",
+          "prerequisites": [],
+          "installNetwork": "not_used",
+          "sideEffects": "Read the source documentation in the browser.",
+          "requiresModelProvider": false,
+          "requiresPaidService": false,
+          "steps": [
+            {
+              "id": "read-procedure",
+              "title": "Review the pinned Harbor setup",
+              "kind": "read",
+              "expected": "The procedure specifies the runtime versions, image prefetch and sequential Oracle and no-op checks.",
+              "sources": [
+                "procedure"
+              ]
+            },
+            {
+              "id": "read-receipts",
+              "title": "Inspect the published native receipts",
+              "kind": "read",
+              "expected": "The qualification report identifies the cold-run results and scope limits.",
+              "sources": [
+                "qualification"
+              ]
+            }
+          ],
+          "limitations": [
+            "Use the Harbor task picker for commands targeting the committed main-branch task folders."
+          ]
+        }
+      ]
     }
   ]
 }

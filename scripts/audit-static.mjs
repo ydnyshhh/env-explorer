@@ -4,7 +4,7 @@ import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 
 const routes=["","auth/callback","capabilities","case-studies","compare","dataset","datasets","environment","experiment","experiments","internals",
  "harbor","login","methodology","quality","reproduce","reviewer-kits","projects/offsec-gym","projects/policy-shift","projects/rewardhack-gym",
- "projects/synthetic-workspace-gym","run","runs","samples","share/review","task"];
+ "projects/synthetic-workspace-gym","projects/agentsafety-gym","run","runs","samples","share/review","task"];
 const required=new Set(["404.html","404/index.html","_headers",...routes.flatMap(route=>
  ["html","txt"].map(ext=>(route?route+"/":"")+"index."+ext))]);
 const nextAsset=/^_next\/static\/(?:chunks\/(?:[\w\[\]-]+\/)*[\w.-]+[-.][a-f0-9]{16}\.js|css\/[a-f0-9]{16}\.css|media\/[a-f0-9]{16}[\w.-]*\.woff2|[\w-]+\/(?:_buildManifest|_ssgManifest)\.js)$/;
@@ -17,7 +17,7 @@ const privateMarkers=[
  /review-kit-v1-format-demo|review-qa-v1-format-check|synthetic formatting kit/i,
  /tabular-d2-s5-77c6c9cb|swg\.validation\.retrieval_workspace\.migration_plan_bundle\.d3\.s84|research-evidence\.json|prime-exports[\\/]|research-traces[\\/]|prime-hosted-116/i,
 ];
-const localOnly=/\/__local\/(?:evidence|trace)\b|18fb25bde57e41f65f8f36ac9ed5525d0e192de5|118 attempts, 62 valid submissions|base_in_distribution|workspace split policy/i;
+const localOnly=/\/__local\/(?:evidence|trace)\b|18fb25bde57e41f65f8f36ac9ed5525d0e192de5|118 attempts, 62 valid submissions|base_in_distribution|workspace split policy|TC-ANALYTICS-042/i;
 const hostedOrigin=/^https:\/\/[a-z0-9-]+\.supabase\.co$/;
 const loopbackOrigin=/^http:\/\/(?:127\.0\.0\.1|localhost):[0-9]+$/;
 const browserKey=/sb_publishable_[A-Za-z0-9_-]{16,}/g;

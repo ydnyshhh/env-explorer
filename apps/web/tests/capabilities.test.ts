@@ -52,9 +52,9 @@ test("invalid identity, path, status, line range, missing support, and catalog s
  status.projects[0].capabilities[0].sources=[];
  assert.throws(()=>parseCapabilityEvidence(status,sourceCatalog),/source references/);
  const scope=structuredClone(rawEvidence);
- scope.projects[0].scopes[1].environmentKeys=["policy-shift:absent"];
+ Object.assign(scope.projects[0].scopes[1],{environmentKeys:["policy-shift:absent"]});
  assert.throws(()=>parseCapabilityEvidence(scope,sourceCatalog),/unknown environment/);
- scope.projects[0].scopes[1].environmentKeys=["offsec-gym:range-spec-1:health_check"];
+ Object.assign(scope.projects[0].scopes[1],{environmentKeys:["offsec-gym:range-spec-1:health_check"]});
  assert.throws(()=>parseCapabilityEvidence(scope,sourceCatalog),/Invalid versioned capability scope/);
 });
 

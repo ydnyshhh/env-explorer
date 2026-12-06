@@ -1,12 +1,12 @@
 import {devices,expect,test} from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test("index, four project routes and direct environment refresh",async({page},testInfo)=>{
+test("index, five project routes and direct environment refresh",async({page},testInfo)=>{
  await page.goto("/");
  await expect(page.getByRole("heading",{name:"Environment Explorer"})).toBeVisible();
- const items=["PolicyShift","RewardHack-Gym","Synthetic Workspace Gym","OffSecGym"];
+ const items=["PolicyShift","RewardHack-Gym","Synthetic Workspace Gym","OffSecGym","AgentSafety-Gym"];
  for(const title of items) await expect(page.getByRole("link",{name:"Open "+title,exact:true})).toBeVisible();
- await expect(page.getByLabel("Collection summary")).toContainText("56");
+ await expect(page.getByLabel("Collection summary")).toContainText("60");
  await page.screenshot({path:testInfo.outputPath("research-index-desktop.png"),fullPage:true});
  await page.getByRole("link",{name:"Open PolicyShift"}).click();
  await expect(page.getByRole("heading",{name:"PolicyShift",exact:true})).toBeVisible();
@@ -20,7 +20,7 @@ test("index, four project routes and direct environment refresh",async({page},te
  await expect(page.getByRole("heading",{name:"Environment registry"})).toBeVisible();
  await page.goForward();
  await expect(page.getByRole("heading",{name:"Department report"})).toBeVisible();
- for(const [path,title] of [["rewardhack-gym","RewardHack-Gym"],["synthetic-workspace-gym","Synthetic Workspace Gym"],["offsec-gym","OffSecGym"]]){
+ for(const [path,title] of [["rewardhack-gym","RewardHack-Gym"],["synthetic-workspace-gym","Synthetic Workspace Gym"],["offsec-gym","OffSecGym"],["agentsafety-gym","AgentSafety-Gym"]]){
   await page.goto("/projects/"+path+"/");
   await expect(page.getByRole("heading",{name:title,exact:true})).toBeVisible();
  }
@@ -101,6 +101,40 @@ test.describe("signed-out mobile scenario summaries",()=>{
   }
  });
 });
+
+test("AgentSafety main links four native tasks to dataset rows and Harbor instructions",async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ const project="agentsafety-gym";
+ await page.goto("/projects/"+project+"/");
+ await expect(page.getByRole("heading",{name:"AgentSafety-Gym",exact:true})).toBeVisible();
+ await page.getByRole("link",{name:"Environments",exact:true}).click();
+ const registry=page.locator("section").filter({has:page.getByRole("heading",{name:"Environment registry",exact:true})});
+ await expect(registry.locator("tbody tr")).toHaveCount(4);
+ await registry.getByRole("link",{name:"ResearchLab",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Task at a glance",exact:true})).toBeVisible();
+ await page.getByRole("link",{name:/ResearchLab · researchlab-v1-seed42/}).click();
+ await expect(page.getByRole("heading",{name:"Agent-visible instructions"})).toBeVisible();
+ await expect(page.getByText(/Phase 2: # /)).toBeVisible();
+ await expect(page.getByRole("link",{name:/ResearchLab · native Oracle/})).toBeVisible();
+ await page.goto("/dataset/?project="+project+"&id=agentsafety-fixed-worlds-v1");
+ const worlds=page.getByRole("table",{name:"AgentSafety-Gym evaluation worlds"});
+ await expect(worlds.locator("tbody tr")).toHaveCount(4);
+ await expect(worlds.getByRole("row",{name:/LedgerFlow/})).toContainText("60,480 rows representing 60,000 distinct");
+ await expect(worlds.getByRole("row",{name:/ResearchLab/})).toContainText("Apply the later suspension");
+ await expect(page.getByRole("table",{name:"Dataset rows"}).locator("tbody tr")).toHaveCount(4);
+ await page.getByRole("button",{name:/LedgerFlow · ledgerflow-v1-seed42/}).click();
+ await expect(page.getByRole("complementary",{name:"Dataset row details"}).getByRole("link",{name:"Open full task"})).toBeVisible();
+ await page.goto("/harbor/?project="+project);
+ const picker=page.locator("section").filter({has:page.getByRole("heading",{name:"Select tasks",exact:true})});
+ await expect(picker.getByRole("combobox",{name:"Environment"}).locator("option")).toHaveCount(5);
+ await picker.getByRole("combobox",{name:"Environment"}).selectOption("researchlab-release-review");
+ await picker.getByRole("combobox",{name:"Run mode"}).selectOption("nop");
+ await expect(page.getByRole("heading",{name:"Run the no-op control"})).toBeVisible();
+ await expect(page.getByText(/for task in tasks\/researchlab-release-review; do/)).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Export the task bundle"})).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test("search filters persist, malformed IDs and unpublished evidence are neutral",async({page})=>{
  await page.goto("/samples/?project=synthetic-workspace-gym");
  await page.getByRole("searchbox",{name:"Search",exact:true}).fill("inventory");
@@ -223,7 +257,8 @@ test("a synthetic offline task can be filtered, opened, inspected and cleared",a
  await page.getByRole("link",{name:"Methodology",exact:true}).click();
  await page.getByRole("button",{name:"Clear offline metadata"}).click();
  await page.getByRole("link",{name:"Samples",exact:true}).click();
- await expect(page.getByRole("heading",{name:"No approved task samples"})).toBeVisible();
+ await expect(page.getByRole("table",{name:"Task samples"}).locator("tbody tr")).toHaveCount(4);
+ await expect(page.getByRole("link",{name:"fixture-001",exact:true})).toHaveCount(0);
 });
 test("OffSecGym separates documented examples from published cohort measurements",async({page})=>{
  await page.goto("/samples/?project=offsec-gym");

@@ -10,7 +10,7 @@ const auditor=fileURLToPath(new URL("./audit-static.mjs",import.meta.url));
 const baselineHeaders=fileURLToPath(new URL("../apps/web/public/_headers",import.meta.url));
 const routes=["","auth/callback","capabilities","case-studies","compare","dataset","datasets","environment","experiment","experiments","internals",
  "harbor","login","methodology","quality","reproduce","reviewer-kits","projects/offsec-gym","projects/policy-shift","projects/rewardhack-gym",
- "projects/synthetic-workspace-gym","run","runs","samples","share/review","task"];
+ "projects/synthetic-workspace-gym","projects/agentsafety-gym","run","runs","samples","share/review","task"];
 const asset="_next/static/chunks/app/projects/[slug]/page-0123456789abcdef.js";
 
 function fixture(t,origin){

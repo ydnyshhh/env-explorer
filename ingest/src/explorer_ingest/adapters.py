@@ -59,6 +59,8 @@ ADAPTERS = {a.slug:a for a in (
             ("generated","benchmarks","runs","artifacts")),
     Adapter("offsec-gym",("README.md","LICENSE","docs/architecture.md","docs/safety.md","docs/evaluation.md","docs/runtime.md","docs/implementation-status.md","docs/diagnostics/m64-confirmatory-results.md","docs/diagnostics/m65-common-bootstrap-control-results.md"),
             ("docs/diagrams/offsec-gym-architecture.excalidraw","docs/diagrams/offsec-gym-range-internals.excalidraw","artifacts","runs")),
+    Adapter("agentsafety-gym",("README.md","DATASET_CARD.md","EVALUATION.md","QUALIFICATION_REPORT.md","REPRODUCTION.md",
+            "docs/environment-inventory.md","contracts/v1.1/freeze.json","reports/v0.1.0-native-proof.json"),("LICENSE","NOTICE")),
 )}
 
 

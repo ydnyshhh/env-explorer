@@ -18,7 +18,7 @@ const reviewPath=[
 
 export function ReviewerLanding(){
  const {publicAccess}=useResearch();
- const projects=useRecords("project",{size:4});
+ const projects=useRecords("project",{size:slugs.length});
  const definitions=useRecords("environment",{size:1});
  const studies=useRecords("study",{size:1});
  const datasets=useRecords("dataset",{size:1});

@@ -9,7 +9,8 @@
             "policy-shift",
             "rewardhack-gym",
             "synthetic-workspace-gym",
-            "offsec-gym"
+            "offsec-gym",
+            "agentsafety-gym"
           ],
           "title": "Project",
           "type": "string"
@@ -202,7 +203,8 @@
             "policy-shift",
             "rewardhack-gym",
             "synthetic-workspace-gym",
-            "offsec-gym"
+            "offsec-gym",
+            "agentsafety-gym"
           ],
           "title": "Project",
           "type": "string"

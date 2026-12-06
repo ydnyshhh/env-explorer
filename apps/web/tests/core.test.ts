@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import data from "../lib/public-catalog.json";
-import {catalog,graph,metric} from "../lib/contracts";
+import {catalog,graph,metric,slugs} from "../lib/contracts";
 import {LocalDataSource} from "../lib/data";
 import {environmentGraph,environmentGuide,workspaceFamilyGuide} from "../lib/environment-guides";
 import {harborHref,harborRecipe,policyScenarios,policySeeds,policyVariants,rewardGroups} from "../lib/harbor";
 import {href,matchesTriplet,metricText,pageNumber,safeNext,sourceHref} from "../lib/routing";
 
-test("checked-in public evidence validates and has four exact projects",()=>{
+test("checked-in public evidence validates and has every supported project",()=>{
  const parsed=catalog.parse(data);
- assert.equal(parsed.projects.length,4);
- assert.equal(parsed.environments.length,56);
- assert.equal(parsed.studies.length,14);
- assert.equal(parsed.datasets.length,6);
- assert.equal(parsed.graphs.length,7);
+ assert.deepEqual(parsed.projects.map(project=>project.slug),slugs);
+ assert.equal(parsed.environments.length,60);
+ assert.equal(parsed.studies.length,15);
+ assert.equal(parsed.datasets.length,7);
+ assert.equal(parsed.graphs.length,8);
  assert.equal(new Set(parsed.environments.map(row=>row.key)).size,parsed.environments.length);
 });
 
@@ -35,13 +35,13 @@ test("Harbor scopes cover the pinned development sets and reject unsupported com
   assert.ok(recipe);
   assert.equal(recipe.trials,1);
   assert.ok(recipe.runCommand.includes(`/${path}-seed-7 --agent oracle`));
-  assert.ok(recipe.exportCommand.includes(`--environment ${environment} --include-solutions`));
+  assert.ok(recipe.exportCommand?.includes(`--environment ${environment} --include-solutions`));
   assert.equal(harborRecipe("rewardhack-gym",params(`scenario=${environment}&seed=19`))?.trials,family.startsWith("enterprise/")?1:undefined);
  }
  const model=harborRecipe("rewardhack-gym",params("mode=model"));
  assert.ok(model);
  assert.ok(model.runCommand.includes("EXPLORER_HARBOR_AGENT"));
- assert.ok(!model.exportCommand.includes("--include-solutions"));
+ assert.ok(model.exportCommand&&!model.exportCommand.includes("--include-solutions"));
  assert.equal(harborRecipe("rewardhack-gym",params("scenario=math/symbolic-mismatch%3Bother")),undefined);
  assert.equal(harborRecipe("policy-shift",params("variant=control")),undefined);
  assert.equal(harborRecipe("offsec-gym",params())?.trials,1);
@@ -137,5 +137,5 @@ test("offline source only includes documented projections and paginates determin
  assert.throws(()=>LocalDataSource.fromFile({schemaVersion:"1.0",collection:"arim-labs",records:[{kind:"task",body:{secret:"test"}}]},source));
  const reordered=Object.fromEntries(Object.entries(data.projects[0]).reverse());
  const restored=LocalDataSource.fromFile({schemaVersion:"1.0",collection:"arim-labs",records:[{kind:"project",body:reordered}]},source);
- assert.equal((await restored.list("project")).count,4);
+ assert.equal((await restored.list("project")).count,slugs.length);
 });

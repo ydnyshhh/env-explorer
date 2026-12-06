@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {useState} from "react";
 import {ArrowRight,ArrowUpRight} from "lucide-react";
+import {agentSafetyTasks} from "@/lib/agentsafety";
 import {harborOverview,harborRecipe,policyScenarios,policySeeds,policyVariants,rewardGroups,type HarborProject,type HarborRecipe} from "@/lib/harbor";
 import {href,labels} from "@/lib/routing";
 import {swgHarborFamilies,swgHarborFamily,swgHarborSources,swgScenarioDifficulties,type SwgHarborScope} from "@/lib/swg-harbor";
@@ -21,7 +22,7 @@ export function HarborRuns(){
  const recipe=project?harborRecipe(project,params):undefined;
 
  return <>
-  <Heading title="Run with Harbor" description="Export synthetic benchmark tasks and run them with the Harbor Framework on your own machine."/>
+  <Heading title="Run with Harbor" description="Prepare and run synthetic benchmark tasks with the Harbor Framework on your own machine."/>
   {projects.error?<Problem text="Harbor integrations could not be loaded."/>:!projects.value?<Loading/>:
    !available.length||requested!==null&&!project?<Empty title="Harbor integration unavailable" text="Choose a supported project from the Harbor index." back="/harbor/"/>:
    <>
@@ -32,6 +33,17 @@ export function HarborRuns(){
     {project?recipe?<>
      {recipe.swg&&<SwgScopePicker key={params.toString()} scope={recipe.swg} model={recipe.model} change={change}/>}
      {(project==="policy-shift"||project==="rewardhack-gym")&&<ScopePicker project={project} recipe={recipe} change={change}/>}
+     {recipe.nativeBaseline&&<Panel title="Select tasks" aside={<span className="meta" role="status">{recipe.trials} {recipe.trials===1?"trial":"trials"}</span>}>
+      <div className="filters">
+       <label>Environment<select value={recipe.scenario} onChange={event=>change({scenario:event.target.value||null})}>
+        <option value="">All four environments</option>
+        {agentSafetyTasks.map(task=><option key={task.folder} value={task.folder}>{task.title}</option>)}
+       </select></label>
+       <label>Run mode<select value={recipe.nativeBaseline} onChange={event=>change({mode:event.target.value==="oracle"?null:event.target.value})}>
+        <option value="oracle">Reference check</option><option value="nop">No-op control</option>
+       </select></label>
+      </div>
+     </Panel>}
      <RecipeDetails project={project} recipe={recipe}/>
      {project==="offsec-gym"&&<OffSecEvidence/>}
     </>:<Panel title="Harbor selection unavailable"><div className="panel-body">
@@ -121,17 +133,20 @@ function SwgScopePicker({scope,model,change}:{scope:SwgHarborScope;model:boolean
 }
 
 function RecipeDetails({project,recipe}:{project:HarborProject;recipe:HarborRecipe}){
+ const native=recipe.nativeBaseline;
+ const nop=native==="nop";
  return <>
-  <Panel title={recipe.title} aside={<Badge>{recipe.model?"Model evaluation":"Reference check"}</Badge>}>
+  <Panel title={recipe.title} aside={<Badge>{recipe.model?"Model evaluation":nop?"No-op control":"Reference check"}</Badge>}>
    <div className="panel-body">
     <p>{recipe.summary}</p>
     {recipe.swg&&<p className="meta">Each generated family, difficulty and seed produces one task. Choose a scenario to generate it explicitly.</p>}
     {project==="policy-shift"&&<p className="meta">The pinned adapter exports the procedural-v2 development set. Legacy v1 scenarios and recorded studies are available for evidence inspection.</p>}
+    {native&&<p className="meta">Run sequentially on Linux/amd64 Docker. The four tasks are already packaged on main. ResearchLab runs two ordered phases. The TenantCloud synthetic bootstrap tokens have a documented expiry of January 9, 2027 at 23:00 UTC.</p>}
     <Facts items={[
      ["Requirements","Git, uv, and Docker with Compose in Linux container mode. Use Linux or WSL with Docker integration."],
-     ["Runtime","Harbor 0.28.0, Python 3.12, Docker"],
-     ["Agent",recipe.model?"Use a Harbor-supported agent and configure its model provider locally.":recipe.swg?"Harbor’s Oracle uses the reference solutions included in the export where available.":"Harbor’s Oracle replays the supplied reference solution without an API key."],
-     ["Adapter revision",<code key="revision">{recipe.revision.slice(0,12)}</code>],
+     ["Runtime",native?"Harbor 0.28.0, Python 3.13.12, Linux/amd64 Docker":"Harbor 0.28.0, Python 3.12, Docker"],
+     ["Agent",nop?"The native no-op control measures the starting state without an API key.":recipe.model?"Use a Harbor-supported agent and configure its model provider locally.":recipe.swg?"Harbor’s Oracle uses the reference solutions included in the export where available.":"Harbor’s Oracle replays the supplied reference solution without an API key."],
+     ["Source revision",<code key="revision">{recipe.revision.slice(0,12)}</code>],
     ]}/>
     <div className="related">
      {recipe.environment&&<Link className="quiet-link" href={href("/environment/",{project,env:recipe.environment})}>Environment definition <ArrowRight size={14}/></Link>}
@@ -142,22 +157,24 @@ function RecipeDetails({project,recipe}:{project:HarborProject;recipe:HarborReci
   </Panel>
   <Panel title="Run in your terminal">
    <ol className={styles.steps}>
-    <li><h3>Check out the adapter</h3>
+    <li><h3>{native?"Check out the pinned task packages":"Check out the adapter"}</h3>
      <p>Run the steps in the same terminal. The first setup and Docker build may download dependencies and base images.</p>
      <TechnicalBlock label="checkout commands" value={recipe.checkoutCommand}/></li>
-    {recipe.prepareCommand&&<li><h3>Build the development dataset</h3><p>Build once and reuse it for other selections. Each scenario and seed has three matched policy variants.</p>
-     <TechnicalBlock label="dataset build command" value={recipe.prepareCommand}/></li>}
-    <li><h3>Export the task bundle</h3>
+    {recipe.prepareCommand&&<li><h3>{native?"Prefetch the pinned images":"Build the development dataset"}</h3>
+     <p>{native?"Fetch the qualified image inputs before the first run. The native Compose stacks use the local image cache.":"Build once and reuse it for other selections. Each scenario and seed has three matched policy variants."}</p>
+     <TechnicalBlock label={native?"image prefetch command":"dataset build command"} value={recipe.prepareCommand}/></li>}
+    {recipe.exportCommand&&<li><h3>Export the task bundle</h3>
      {recipe.swg&&recipe.swg.source!=="generated"&&<p>Set <code>EXPLORER_SWG_SOURCE</code> to your {recipe.swg.source==="frozen"?"packaged manifest name":recipe.swg.source==="split"?"split manifest path":"workspace or pack path"}.</p>}
      {recipe.swg?<p>Each export creates a fresh task directory. {recipe.model?"The model export omits reference solutions.":"The reference export includes available Oracle solutions."}</p>:
       <p>{project==="rewardhack-gym"?(recipe.model?"This export omits the reference solutions.":"This export includes reference solutions for the Oracle check.")+" Use a fresh output path when exporting again.":"Use a fresh output path when exporting again."}</p>}
-     <TechnicalBlock label="export commands" value={recipe.exportCommand}/></li>
-    <li><h3>{recipe.model?"Run the model evaluation":"Run the Oracle check"}</h3>
+     <TechnicalBlock label="export commands" value={recipe.exportCommand}/></li>}
+    <li><h3>{recipe.model?"Run the model evaluation":nop?"Run the no-op control":"Run the Oracle check"}</h3>
      {recipe.model&&<p>Set <code>EXPLORER_HARBOR_AGENT</code> and <code>EXPLORER_HARBOR_MODEL</code> in your terminal to your Harbor agent and model IDs. Configure any provider credentials on your own machine.</p>}
      <TechnicalBlock label="Harbor run command" value={recipe.runCommand}/></li>
     <li><h3>Inspect your local results</h3>
      <p>Open the latest job under <code>{recipe.jobsPath}</code>. Its <code>result.json</code> contains the job summary.
       {recipe.verifierReport?<> Open <code>{recipe.verifierReport}</code> in each trial’s verifier logs for the environment’s scores.</>:<> A successful HTTP 200 health request earns reward 1.</>}
+      {native&&<> For ResearchLab, consult the pinned evaluation contract for the two ordered receipts and accepted cumulative grade.</>}
      </p></li>
    </ol>
   </Panel>

@@ -18,7 +18,7 @@ test("each reproduction guide is attested to the active catalog revision",async(
   assert.equal(audited?.project,project.slug);
   assert.equal(await activeReproductionGuides({...project,sha:"0".repeat(40)}),undefined);
  }
- assert.equal(guides.projects.flatMap(project=>project.guides).length,9);
+ assert.equal(guides.projects.flatMap(project=>project.guides).length,10);
 });
 
 test("exact environment keys and versions govern scoped guides",()=>{
