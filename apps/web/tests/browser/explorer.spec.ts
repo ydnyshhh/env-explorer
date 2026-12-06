@@ -78,12 +78,20 @@ test("overview Harbor actions distinguish downloads, scoped exports and coverage
   ["policy-shift","policyshift-v1:purchase_review","Harbor coverage","/harbor/?project=policy-shift"],
   ["rewardhack-gym","code/math:math/symbolic-mismatch","Export Harbor Environments","/harbor/?project=rewardhack-gym&scenario=math%2Fsymbolic-mismatch"],
   ["offsec-gym","range-spec-1:health_check","Export Hello with Harbor","/harbor/?project=offsec-gym"],
-  ["offsec-gym","range-spec-1:tenant_boundary_v1","Harbor coverage","/harbor/?project=offsec-gym"],
+  ["offsec-gym","range-spec-1:tenant_boundary_v1","Harbor supported via CLI","/harbor/?project=offsec-gym"],
+  ["offsec-gym","range-spec-1:enterprise_change_control_v1","Harbor supported via CLI","/harbor/?project=offsec-gym"],
  ] as const;
  for(const [project,key,name,destination] of scenarios){
   await page.goto("/environment/?"+new URLSearchParams({project,env:project+":"+key}));
-  await expect(header.getByRole("link",{name,exact:true})).toHaveAttribute("href",destination);
+  const action=header.getByRole("link",{name,exact:true});
+  await expect(action).toHaveAttribute("href",destination);
   await expect(header.getByRole("link",{name:"Explore internals",exact:true})).toBeVisible();
+  if(name==="Harbor supported via CLI"){
+   await action.click();
+   await expect(page).toHaveURL(destination);
+   await expect(page.getByRole("heading",{name:"Harbor support for OffSecGym ranges"})).toBeVisible();
+   await expect(page.getByRole("link",{name:"Published study measurements"})).toBeVisible();
+  }
  }
 });
 

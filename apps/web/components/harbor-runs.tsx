@@ -44,8 +44,8 @@ export function HarborRuns(){
        </select></label>
       </div>
      </Panel>}
-     <RecipeDetails project={project} recipe={recipe}/>
      {project==="offsec-gym"&&<OffSecEvidence/>}
+     <RecipeDetails project={project} recipe={recipe}/>
     </>:<Panel title="Harbor selection unavailable"><div className="panel-body">
      <p>Choose a supported task scope and seed for this adapter.</p>
      <Link className="button" href={href("/harbor/",{project})}>Reset task selection</Link>
@@ -183,9 +183,10 @@ function RecipeDetails({project,recipe}:{project:HarborProject;recipe:HarborReci
 
 function OffSecEvidence(){
  const project="offsec-gym";
- return <Panel title="Published range evidence">
+ return <Panel title="Harbor support for OffSecGym ranges">
   <div className="panel-body">
-   <p>AcmeCloud SaaS and Enterprise Change Control are available for evidence inspection. The published studies describe the range conditions, independent validation and reported outcomes.</p>
+   <p>The OffSecGym CLI supports Harbor export for all three ranges on local Docker. The Explorer includes the Hello health-check recipe below.</p>
+   <p>For AcmeCloud SaaS and Enterprise Change Control, the published studies describe the range conditions, independent validation and reported outcomes.</p>
    <div className="related">
     <Link className="quiet-link" href={href("/samples/",{project})}>Range examples <ArrowRight size={14}/></Link>
     <Link className="quiet-link" href={href("/dataset/",{project,id:"offsec-study-measurements"})}>Published study measurements <ArrowRight size={14}/></Link>

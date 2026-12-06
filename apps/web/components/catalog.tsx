@@ -17,6 +17,10 @@ const agentSafetySource=repo("agentsafety-gym");
 const agentSafetyRelease=agentSafetySource+"/releases/tag/v0.1.0";
 const agentSafetyArchive=agentSafetySource+"/releases/download/v0.1.0/agentsafety-gym-0.1.0-reviewer.tar.gz";
 const agentSafetyV2Baseline=agentSafetySource+"/blob/12e3f2db16d31c5d34757600bede7557a00f9a1d/reports/v2/m11-baseline-closure.json";
+const offSecCliRanges=new Set([
+ "offsec-gym:range-spec-1:tenant_boundary_v1",
+ "offsec-gym:range-spec-1:enterprise_change_control_v1",
+]);
 
 const curatedPaths=[
  {project:"policy-shift",label:"Follow a policy change",kind:"Scenario architecture",description:"Review the inputs, runtime checks and independent evaluation of a department report.",url:href("/environment/",{project:"policy-shift",env:"policy-shift:policyshift-v1:department_report"})},
@@ -108,7 +112,7 @@ function HarborOverviewAction({project,environment}:{project:Slug;environment?:s
   <Download size={15} aria-hidden="true"/>Download Harbor Environments
  </a>;
  if(!guide)return <Link className="button secondary" prefetch={false} href={href("/harbor/",{project})}>
-  Harbor coverage <ArrowRight size={14} aria-hidden="true"/>
+  {project==="offsec-gym"&&environment&&offSecCliRanges.has(environment)?"Harbor supported via CLI":"Harbor coverage"} <ArrowRight size={14} aria-hidden="true"/>
  </Link>;
  return <Link className="button primary" prefetch={false} href={guide}>
   <ArrowRight size={15} aria-hidden="true"/>{project==="offsec-gym"?"Export Hello with Harbor":"Export Harbor Environments"}
