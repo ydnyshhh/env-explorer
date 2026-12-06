@@ -133,6 +133,7 @@ test("390px navigation works by keyboard and public index has no axe violations"
  expect(audit.violations).toEqual([]);
 });
 test("a synthetic offline task can be filtered, opened, inspected and cleared",async({page})=>{
+ const viewport=page.viewportSize()!;
  await page.goto("/methodology/");
  const task={project:"synthetic-workspace-gym",id:"fixture-001",title:"Synthetic local test fixture",source:{path:"README.md",start:114},environment:"synthetic-workspace-gym:v1:monthly_segment_report",family:"tabular",version:"v1",seed:1,difficulty:"1",split:"showcase",variant:null,qa:"not_evaluated",prompt:"Read the fixture.",observation:"One visible file.",evaluation:"Check the synthetic result.",previews:[{path:"inputs/example.txt",text:"Example fixture",bytes:15}],artifactIds:[]};
  const common={project:task.project,source:task.source};
@@ -144,6 +145,21 @@ test("a synthetic offline task can be filtered, opened, inspected and cleared",a
  await page.getByRole("link",{name:"Samples",exact:true}).click();
  await page.getByRole("link",{name:"fixture-001"}).click();
  await expect(page.getByRole("heading",{name:"Synthetic local test fixture"})).toBeVisible();
+ await page.setViewportSize({width:390,height:844});
+ const intro=page.locator('nav[aria-label="Project sections"] + section.panel');
+ await expect(intro.getByRole("heading",{name:"Task at a glance"})).toBeVisible();
+ await expect(intro.getByText("What the agent is asked to do",{exact:true})).toBeVisible();
+ await expect(intro.getByText("Read the fixture.",{exact:true})).toBeVisible();
+ await expect(intro.getByText("What it tests",{exact:true})).toBeVisible();
+ await expect(intro).toContainText("grouped business report");
+ await expect(intro.getByText("What counts as success",{exact:true})).toBeVisible();
+ await expect(intro.getByText("Check the synthetic result.",{exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+ await page.getByRole("button",{name:"Explore task anatomy"}).click();
+ await expect(page.getByRole("heading",{name:"Task anatomy",exact:true})).toBeVisible();
+ await expect(intro.getByRole("heading",{name:"Task at a glance"})).toBeVisible();
+ await page.getByRole("button",{name:"Show task overview"}).click();
+ await page.setViewportSize(viewport);
  await expect(page.getByText("Example fixture",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Open searchable editor"}).click();
  await expect(page.getByRole("textbox",{name:"Read-only file preview"})).toBeVisible();

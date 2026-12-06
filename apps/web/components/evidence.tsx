@@ -6,7 +6,9 @@ import {createColumnHelper,flexRender,getCoreRowModel,useReactTable} from "@tans
 import {Activity,ArrowDown,ArrowRight,ArrowUp,ChevronLeft,ChevronRight,Filter,Pause,Play} from "lucide-react";
 import {taskSplit,type RecordMap,type Slug} from "@/lib/contracts";
 import {LocalDataSource} from "@/lib/data";
+import {environmentGuide} from "@/lib/environment-guides";
 import {harborHref} from "@/lib/harbor";
+import {projectIntroductions} from "@/lib/project-introductions";
 import {isQualityArtifactId} from "@/lib/quality-contract";
 import {gradeLabel,href,isReviewerKitIndex,labels,matchesTriplet,metricAvailability,metricText,pageNumber,qualificationLabel} from "@/lib/routing";
 import {integerParam,variants} from "@/lib/research-analysis";
@@ -112,6 +114,9 @@ export function TaskDetail({project,id}:{project?:Slug;id:string|null}){
  const scope=summary.value?.rows[0];
  const eligible=summary.value?.count===1&&summary.value.rows.length===1&&!!scope&&scope.project===project&&scope.id===id&&scope.split!=="heldout";
  const result=useRecords("task",{project,id:id??undefined,size:2},valid&&(!requireReviewSummary||eligible));
+ const [row]=result.value?.rows??[];
+ const hasExactTask=!!row&&result.value?.count===1&&result.value.rows.length===1&&row.project===project&&row.id===id;
+ const definition=useRecords("environment",{project,id:row?.environment,size:2},hasExactTask);
  const datasetId=params.get("dataset");
  const selectedDataset=useRecords("dataset",{project,id:datasetId??undefined,size:2},valid&&datasetId!==null&&/^[A-Za-z0-9_:/.-]{1,200}$/.test(datasetId));
  const kitDatasets=useRecords("dataset",{project,size:25},valid&&datasetId===null&&(access==="authorized"||offline));
@@ -123,8 +128,10 @@ export function TaskDetail({project,id}:{project?:Slug;id:string|null}){
  }
  if(result.error)return <Problem text={result.error}/>;
  if(!result.value)return <Loading/>;
- const [row]=result.value.rows;
- if(!row||result.value.count!==1||result.value.rows.length!==1||row.project!==project||row.id!==id)return <Empty title="Task unavailable" back={href("/samples/",{project})}/>;
+ if(!hasExactTask)return <Empty title="Task unavailable" back={href("/samples/",{project})}/>;
+ const candidate=definition.value?.rows[0];
+ const environment=definition.value?.count===1&&definition.value.rows.length===1&&candidate?.project===row.project&&
+  candidate.key===row.environment&&candidate.version===row.version?candidate:undefined;
  const candidates=kitDatasets.value&&kitDatasets.value.count<=25?kitDatasets.value.rows.filter(candidate=>
   candidate.lineage&&candidate.taskIds?.includes(row.id)&&candidate.artifactIds?.some(isReviewerKitIndex)):[];
  const dataset=datasetId===null?(candidates.length===1?candidates[0]:undefined):selectedDataset.value?.count===1?selectedDataset.value.rows[0]:undefined;
@@ -138,6 +145,7 @@ export function TaskDetail({project,id}:{project?:Slug;id:string|null}){
   </button><CopyButton label="task ID" value={row.id}/>
  </div>}/>
  <ProjectNav project={row.project} selected="samples" env={row.environment}/>
+ <TaskIntroduction task={row} environment={environment}/>
  <div className="related">
   <Link className="button" href={href("/quality/",{project:row.project,env:row.environment,dataset:validatedDataset?.id,task:row.id,qa:qaReports.length===1?qaReports[0]:undefined})}>Task quality evidence</Link>
   <Link className="button" href={href("/reproduce/",{project:row.project,env:row.environment})}>Reproduction guide</Link>
@@ -145,7 +153,7 @@ export function TaskDetail({project,id}:{project?:Slug;id:string|null}){
   {validatedDataset?.lineage&&validatedDataset.artifactIds?.some(isReviewerKitIndex)&&<Link className="button" href={href("/reviewer-kits/",{project:row.project,dataset:validatedDataset.id})}>Open reviewer kit</Link>}
  </div>
  {anatomy?<TaskAnatomy key={row.project+"/"+row.id} task={row}/>:<>
- <Panel title="Task record" aside={<Badge>{access==="authorized"?"Reviewer sample":offline?"Offline sample":localResearch?"Local sample":"Task sample"}</Badge>}><Facts items={[["Source task",<code key="id">{row.id}</code>],["Environment",<EnvironmentLink key="env" project={row.project} id={row.environment}/>],["Version",row.version],["Seed",row.seed],["Difficulty",row.difficulty],["Profile",row.profile],["Split",row.split==="heldout"?"Held out":row.split],["Variant",row.variant],["Evaluator",row.evaluator],["Protocol",row.protocol],["Qualification",qualificationLabel(row.qa)],["Documentation",<Provenance key="s" project={row.project} reference={row.source}/>]]}/></Panel>
+ <Panel title="Task record" aside={<Badge>{access==="authorized"?"Reviewer sample":offline?"Offline sample":localResearch?"Local sample":"Task sample"}</Badge>}><Facts items={[["Source task",<code key="id">{row.id}</code>],["Environment",<Link key="env" className="quiet-link" href={href("/environment/",{project:row.project,env:row.environment})}>{environment?.title??row.environment}</Link>],["Version",row.version],["Seed",row.seed],["Difficulty",row.difficulty],["Profile",row.profile],["Split",row.split==="heldout"?"Held out":row.split],["Variant",row.variant],["Evaluator",row.evaluator],["Protocol",row.protocol],["Qualification",qualificationLabel(row.qa)],["Documentation",<Provenance key="s" project={row.project} reference={row.source}/>]]}/></Panel>
  {row.prompt&&<Panel title="Agent-visible instructions"><div className="panel-body"><TechnicalBlock value={row.prompt} label="instructions"/></div></Panel>}
  {row.observation&&<Panel title="Initial observation"><div className="panel-body"><TechnicalBlock value={row.observation} label="initial observation"/></div></Panel>}
  <Panel title="Evaluation overview"><div className="panel-body"><p>{row.evaluation}</p></div></Panel>
@@ -158,9 +166,20 @@ export function TaskDetail({project,id}:{project?:Slug;id:string|null}){
  </>}
  <div className="related"><Link className="button" href={href("/experiments/",{project:row.project})}>Related project studies <ArrowRight size={14}/></Link><Link className="button" href={href("/datasets/",{project:row.project})}>Project datasets <ArrowRight size={14}/></Link></div></>;
 }
-function EnvironmentLink({project,id}:{project:Slug;id:string}){
- const {value}=useRecords("environment",{project,id,size:1});
- return <Link className="quiet-link" href={href("/environment/",{project,env:id})}>{value?.rows[0]?.title??id}</Link>;
+function TaskIntroduction({task,environment}:{task:Task;environment?:RecordMap["environment"]}){
+ const scenario=environment&&environmentGuide(environment)?.scenario;
+ const instructions=task.prompt.trim().replace(/\s+/g," ");
+ const briefLimit=280;
+ const taskExcerpt=instructions.length<=briefLimit?instructions:instructions.slice(0,briefLimit).replace(/\s+\S*$/,"")+"…";
+ const work=instructions&&instructions.length<=briefLimit?instructions:
+  scenario?.work??environment?.objective??(taskExcerpt||"The task record has no agent instructions.");
+ const assessment=scenario?.why??environment?.objective;
+ const success=task.evaluation===environment?.evaluation?scenario?.check??task.evaluation:task.evaluation;
+ return <Panel title="Task at a glance"><Facts items={[
+  ["What the agent is asked to do",work],
+  [assessment?"What it tests":"Project focus",assessment??projectIntroductions[task.project].assessment],
+  ["What counts as success",success],
+ ]}/></Panel>;
 }
 function TaskRuns({task}:{task:Task}){
  const {params,change}=useUrl(),page=pageNumber(params.get("runs"));
