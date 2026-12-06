@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import {ArrowRight,ArrowUpRight,Box,Database,FlaskConical,Github,Layers3,ListChecks,Network} from "lucide-react";
+import {ArrowRight,ArrowUpRight,Box,Database,Download,FlaskConical,Github,Layers3,ListChecks,Network} from "lucide-react";
 import {slugs,type RecordMap,type Slug} from "@/lib/contracts";
 import {environmentGuide} from "@/lib/environment-guides";
 import {harborHref} from "@/lib/harbor";
@@ -12,6 +12,11 @@ import {useUrl} from "@/lib/use-url";
 import {Badge,Empty,Facts,Heading,Loading,Panel,Problem,Provenance,Status,TaskAtAGlance} from "./common";
 import {environmentVersionLabel,ProjectNav} from "./project-nav";
 import {icons,title} from "./shell";
+
+const agentSafetySource=repo("agentsafety-gym");
+const agentSafetyRelease=agentSafetySource+"/releases/tag/v0.1.0";
+const agentSafetyArchive=agentSafetySource+"/releases/download/v0.1.0/agentsafety-gym-0.1.0-reviewer.tar.gz";
+const agentSafetyV2Baseline=agentSafetySource+"/blob/12e3f2db16d31c5d34757600bede7557a00f9a1d/reports/v2/m11-baseline-closure.json";
 
 const curatedPaths=[
  {project:"policy-shift",label:"Follow a policy change",kind:"Scenario architecture",description:"Review the inputs, runtime checks and independent evaluation of a department report.",url:href("/environment/",{project:"policy-shift",env:"policy-shift:policyshift-v1:department_report"})},
@@ -112,8 +117,13 @@ export function Project({project,tab,family}:{project:Slug;tab:string;family?:st
  const intro=projectIntroductions[project];
  const example=e.value?.rows.find(row=>row.key===intro.example.environment);
  const harbor=harborHref(project);
+ const agentSafetyOverview=overview&&project==="agentsafety-gym";
+ const repositoryLink=<a className="button secondary" href={repo(project)} target="_blank" rel="noreferrer"><Github size={15}/>Repository <ArrowUpRight size={13}/></a>;
  const catalog=e.error?<Problem text={e.error}/>:!e.value?<Loading/>:<EnvironmentCatalog rows={e.value.rows} project={project} family={family} compact={overview}/>;
- return <><Heading title={item.title} eyebrow={item.domain} description={intro.definition} aside={<a className="button secondary" href={repo(project)} target="_blank" rel="noreferrer"><Github size={15}/>Repository <ArrowUpRight size={13}/></a>}/><ProjectNav project={project} selected={tab}/>
+ return <><Heading title={item.title} eyebrow={item.domain} description={intro.definition} aside={agentSafetyOverview?<div className="actions">
+  <a className="button primary" href={agentSafetyArchive}><Download size={15} aria-hidden="true"/>Download Harbor Environments</a>
+  {repositoryLink}
+ </div>:repositoryLink}/><ProjectNav project={project} selected={tab}/>
  {!overview?catalog:<>
   <Panel title={"How "+item.title+" works"}>
    <Facts items={[
@@ -126,6 +136,16 @@ export function Project({project,tab,family}:{project:Slug;tab:string;family?:st
     </div>],
    ]}/>
   </Panel>
+  {agentSafetyOverview&&<Panel title="V2 research progress" aside={<Badge>In development</Badge>}>
+   <div className="panel-body">
+    <p>V2 adds richer seeded workflows and more detailed evaluator checks across all four environments. All four frozen baseline scopes passed. Full V2 release qualification is still in progress.</p>
+    <p>The download above is the qualified v0.1.0 Harbor archive for all four environments.</p>
+    <div className="actions">
+     <a className="quiet-link" href={agentSafetyRelease}>Qualified v0.1.0 release and checksums <ArrowUpRight size={13} aria-hidden="true"/></a>
+     <a className="quiet-link" href={agentSafetyV2Baseline}>V2 baseline progress report <ArrowUpRight size={13} aria-hidden="true"/></a>
+    </div>
+   </div>
+  </Panel>}
   {catalog}
   <div className="overview-grid">
    <Panel title="Technical guides"><div className="panel-body">
