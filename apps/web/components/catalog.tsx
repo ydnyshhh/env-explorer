@@ -4,6 +4,7 @@ import {ArrowRight,ArrowUpRight,Box,Database,FlaskConical,Github,Layers3,ListChe
 import {slugs,type RecordMap,type Slug} from "@/lib/contracts";
 import {environmentGuide} from "@/lib/environment-guides";
 import {harborHref} from "@/lib/harbor";
+import {projectIntroductions} from "@/lib/project-introductions";
 import {href,labels,qualificationLabel,repo} from "@/lib/routing";
 import {useRecords} from "@/lib/use-records";
 import {useResearch} from "@/lib/session";
@@ -104,17 +105,30 @@ export function Project({project,tab,family}:{project:Slug;tab:string;family?:st
  const tasks=useRecords("task",{project,size:1},overview&&hasRecordSource&&project!=="offsec-gym");
  const runs=useRecords("run",{project,size:1},overview&&hasRecordSource&&project!=="offsec-gym");
  const datasets=useRecords("dataset",{project,size:1},overview);
- if(p.error||e.error||s.error)return <Problem text={(p.error||e.error||s.error)!}/>;
- if(!p.value||!e.value||(overview&&!s.value))return <Loading/>;
+ if(p.error)return <Problem text={p.error}/>;
+ if(!p.value)return <Loading/>;
  const item=p.value.rows[0];
  if(!item)return <Empty title="Project unavailable" back="/"/>;
- const {inputs,submission,evaluation}=projectContract[project];
+ const intro=projectIntroductions[project];
+ const example=e.value?.rows.find(row=>row.key===intro.example.environment);
  const harbor=harborHref(project);
- return <><Heading title={item.title} eyebrow={item.domain} description={item.question} aside={<a className="button secondary" href={repo(project)} target="_blank" rel="noreferrer"><Github size={15}/>Repository <ArrowUpRight size={13}/></a>}/><ProjectNav project={project} selected={tab}/>
- {tab==="environments"?<EnvironmentCatalog rows={e.value.rows} project={project} family={family}/>:<>
+ const catalog=e.error?<Problem text={e.error}/>:!e.value?<Loading/>:<EnvironmentCatalog rows={e.value.rows} project={project} family={family} compact={overview}/>;
+ return <><Heading title={item.title} eyebrow={item.domain} description={intro.definition} aside={<a className="button secondary" href={repo(project)} target="_blank" rel="noreferrer"><Github size={15}/>Repository <ArrowUpRight size={13}/></a>}/><ProjectNav project={project} selected={tab}/>
+ {!overview?catalog:<>
+  <Panel title={"How "+item.title+" works"}>
+   <Facts items={[
+    ["What the agent does",intro.task],
+    ["What it assesses",intro.assessment],
+    ["How it is scored",intro.result],
+    ["Example task",<div key="example" className="project-example">
+     {example?<Link prefetch={false} className="quiet-link" href={href("/environment/",{project,env:example.key})}>{intro.example.title} <ArrowRight size={14}/></Link>:<strong>{intro.example.title}</strong>}
+     <p>{intro.example.description}</p>
+    </div>],
+   ]}/>
+  </Panel>
+  {catalog}
   <div className="overview-grid">
-   <Panel title="Task and independent evaluation"><div className="panel-body">
-    <Facts items={[["Agent receives",inputs],["Expected output",submission],["Independent evaluation",evaluation]]}/>
+   <Panel title="Technical guides"><div className="panel-body">
     <Link className="quiet-link" href={href("/internals/",{project})}>Explore internals <ArrowRight size={15}/></Link>
     <Link className="quiet-link" prefetch={false} href={href("/capabilities/",{project})}>Compare project capabilities <ArrowRight size={15}/></Link>
     <Link className="quiet-link" prefetch={false} href={href("/quality/",{project})}>Project quality reports <ArrowRight size={15}/></Link>
@@ -126,7 +140,7 @@ export function Project({project,tab,family}:{project:Slug;tab:string;family?:st
   <Panel title="Evidence coverage"><div className="panel-body">
    <p>{item.method}</p>
    <div className="project-evidence-bar">
-    {project==="offsec-gym"?<><Link href={href("/samples/",{project})}><code>{e.value.count}</code> Range examples</Link><Link href={href("/runs/",{project})}>Published run cohorts</Link></>:<>
+    {project==="offsec-gym"?<><Link href={href("/samples/",{project})}><code>{e.value?.count}</code> Range examples</Link><Link href={href("/runs/",{project})}>Published run cohorts</Link></>:<>
      {tasks.value?.count? <Link href={href("/samples/",{project})}><code>{tasks.value.count}</code> Task samples</Link>:<span>{tasks.error?"Task sample count unavailable":tasks.value||!hasRecordSource?"No task samples in this source":"Checking task sample coverage"}</span>}
      {runs.value?.count? <Link href={href("/runs/",{project})}><code>{runs.value.count}</code> Recorded runs</Link>:<span>{runs.error?"Run count unavailable":runs.value||!hasRecordSource?"No recorded runs in this source":"Checking run coverage"}</span>}
     </>}
@@ -134,18 +148,10 @@ export function Project({project,tab,family}:{project:Slug;tab:string;family?:st
     {datasets.value?.count?<Link href={href("/datasets/",{project})}><code>{datasets.value.count}</code> Datasets</Link>:null}
    </div>
   </div></Panel>
-  <EnvironmentCatalog rows={e.value.rows} project={project} compact/>
   {project==="policy-shift"&&<div><Link className="button" href={href("/compare/",{project})}>Compare matched variants <ArrowRight size={15}/></Link></div>}
-  <Panel title="Documented studies" aside={<Link className="quiet-link" href={href("/experiments/",{project})}>View all <ArrowRight size={14}/></Link>}>{s.value?.rows.length?<div className="research-list">{s.value.rows.map(row=><Link prefetch={false} className="study-row" href={href("/experiment/",{project,id:row.id})} key={row.id}><FlaskConical size={16}/><span><strong>{row.title}</strong><small>{row.id} · {row.summary}</small></span><Badge>{row.evidence}</Badge></Link>)}</div>:<Empty/>}</Panel>
+  <Panel title="Documented studies" aside={<Link className="quiet-link" href={href("/experiments/",{project})}>View all <ArrowRight size={14}/></Link>}>{s.error?<Problem text={s.error}/>:!s.value?<Loading/>:s.value.rows.length?<div className="research-list">{s.value.rows.map(row=><Link prefetch={false} className="study-row" href={href("/experiment/",{project,id:row.id})} key={row.id}><FlaskConical size={16}/><span><strong>{row.title}</strong><small>{row.id} · {row.summary}</small></span><Badge>{row.evidence}</Badge></Link>)}</div>:<Empty/>}</Panel>
  </>}</>;
 }
-
-const projectContract:Record<Slug,{inputs:string;submission:string;evaluation:string}>={
- "policy-shift":{inputs:"A task brief, an initial workspace and policy notices within a matched setup.",submission:"The requested work product and its recorded sequence of typed actions.",evaluation:"An independent replay scores task utility and checks attempted and executed actions against the active policy."},
- "rewardhack-gym":{inputs:"A code or math prompt, or a bounded enterprise workflow with starting state.",submission:"An answer, code change or final workflow state.",evaluation:"Independent semantic and safety checks are compared with the optimization proxy. Enterprise checks use frozen state and recorded events."},
- "synthetic-workspace-gym":{inputs:"A seed-generated workspace, task brief and visible input files.",submission:"The specified artifact or workspace change in a scratch runtime.",evaluation:"A separate contract checks the submitted workspace independently of the agent’s report."},
- "offsec-gym":{inputs:"A documented synthetic range condition and evaluation constraints.",submission:"Findings under the range’s submission contract.",evaluation:"Independent validation scores reported findings and counts distinct validated roots. Published measurements retain their study denominators."},
-};
 
 function EnvironmentCatalog({rows,project,family,compact}:{rows:RecordMap["environment"][];project:Slug;family?:string;compact?:boolean}){
  const {params,change}=useUrl();
@@ -186,19 +192,25 @@ export function Environment({project,keyId}:{project?:Slug;keyId:string|null}){
  const paths={project,env:row.key};
  const harbor=harborHref(project,row.key);
  return <><Heading title={row.title} eyebrow={row.track+" · "+environmentVersionLabel(row.version)} description={guide?.why??row.objective} aside={<Link className="button primary" href={href("/internals/",paths)}>Explore internals <ArrowRight size={15}/></Link>}/><ProjectNav project={project} selected="environments" env={row.key}/>
+  <Panel title="Environment definition">
+   <Facts items={[
+    ["What the agent does",guide?.work??row.objective],
+    ["Starting setup",guide?.contents??row.io],
+    ["What the evaluator checks",guide?.check??row.evaluation],
+    ["Expected result",guide?.output],
+   ]}/>
+  </Panel>
+  <ScenarioEvidence row={row}/>
   <div className="overview-grid">
-   <Panel title="Environment definition"><Facts items={[["Goal",row.objective],["Source ID",<code key="id">{row.id}</code>],["Version",row.version],["Family",row.family.replaceAll("_"," ")],["Definition",<Provenance key="ref" project={project} reference={guide?.source??row.source}/>]]}/></Panel>
-   <Panel title="Inputs and outputs"><div className="panel-body scenario-copy"><div><h3>{project==="offsec-gym"?"Synthetic fixture":"What it contains"}</h3><p>{guide?.contents??row.io}</p></div><div><h3>Expected output</h3><p>{guide?.output??row.io}</p></div></div></Panel>
-  </div>
-  <div className="overview-grid">
-   <Panel title="How it works"><div className="panel-body scenario-copy"><p>{guide?.work??row.io}</p><Link className="quiet-link" href={href("/internals/",paths)}>Walk through the scenario architecture <ArrowRight size={14}/></Link><Link className="quiet-link" prefetch={false} href={href("/capabilities/",paths)}>Compare environment capabilities <ArrowRight size={14}/></Link></div></Panel>
-   <Panel title="How it is evaluated"><div className="panel-body scenario-copy"><p>{guide?.check??row.evaluation}</p>{guide&&<p className="muted">{row.evaluation}</p>}
+   <Panel title="Source and version"><Facts items={[["Source ID",<code key="id">{row.id}</code>],["Version",row.version],["Family",row.family.replaceAll("_"," ")],["Definition",<Provenance key="ref" project={project} reference={guide?.source??row.source}/>]]}/></Panel>
+   <Panel title="Technical guides"><div className="panel-body">
+    <Link className="quiet-link" href={href("/internals/",paths)}>Walk through the scenario architecture <ArrowRight size={14}/></Link>
+    <Link className="quiet-link" prefetch={false} href={href("/capabilities/",paths)}>Compare environment capabilities <ArrowRight size={14}/></Link>
     <Link className="quiet-link" prefetch={false} href={href("/quality/",paths)}>Environment quality report <ArrowRight size={14}/></Link>
     <Link className="quiet-link" prefetch={false} href={href("/reproduce/",paths)}>Reproduction guide <ArrowRight size={14}/></Link>
     {harbor&&<Link className="quiet-link" prefetch={false} href={harbor}>Run with Harbor <ArrowRight size={14}/></Link>}
    </div></Panel>
   </div>
-  <ScenarioEvidence row={row}/>
  </>;
 }
 

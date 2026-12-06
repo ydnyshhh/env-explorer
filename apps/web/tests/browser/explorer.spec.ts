@@ -25,6 +25,31 @@ test("index, four project routes and direct environment refresh",async({page},te
   await expect(page.getByRole("heading",{name:title,exact:true})).toBeVisible();
  }
 });
+
+test("project and environment introductions explain the task and evaluation",async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ const projects=[
+  ["policy-shift","PolicyShift","permissions change","Purchase review"],
+  ["rewardhack-gym","RewardHack-Gym","high score reflects","Symbolic mismatch"],
+  ["synthetic-workspace-gym","Synthetic Workspace Gym","generated workspaces","Sales CSV pipeline"],
+  ["offsec-gym","OffSecGym","isolated, fictional systems","AcmeCloud SaaS"],
+ ] as const;
+ for(const [slug,title,definition,example] of projects){
+  await page.goto("/projects/"+slug+"/");
+  await expect(page.getByRole("heading",{name:title,exact:true})).toBeVisible();
+  await expect(page.getByText(definition,{exact:false}).first()).toBeVisible();
+  const intro=page.locator("section.panel").filter({has:page.getByRole("heading",{name:"How "+title+" works",exact:true})});
+  await expect(intro.getByText("What the agent does",{exact:true})).toBeVisible();
+  await expect(intro.getByText("What it assesses",{exact:true})).toBeVisible();
+  await expect(intro.getByText("How it is scored",{exact:true})).toBeVisible();
+  await intro.getByRole("link",{name:example,exact:true}).click();
+  const environment=page.locator("section.panel").filter({has:page.getByRole("heading",{name:"Environment definition",exact:true})});
+  await expect(environment.getByText("Starting setup",{exact:true})).toBeVisible();
+  await expect(environment.getByText("Expected result",{exact:true})).toBeVisible();
+  await expect(environment.getByText("What the evaluator checks",{exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+ }
+});
 test("search filters persist, malformed IDs and unpublished evidence are neutral",async({page})=>{
  await page.goto("/samples/?project=synthetic-workspace-gym");
  await page.getByRole("searchbox",{name:"Search",exact:true}).fill("inventory");
