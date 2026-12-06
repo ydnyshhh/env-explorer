@@ -9,7 +9,7 @@ import {href,labels,qualificationLabel,repo} from "@/lib/routing";
 import {useRecords} from "@/lib/use-records";
 import {useResearch} from "@/lib/session";
 import {useUrl} from "@/lib/use-url";
-import {Badge,Empty,Facts,Heading,Loading,Panel,Problem,Provenance,Status} from "./common";
+import {Badge,Empty,Facts,Heading,Loading,Panel,Problem,Provenance,Status,TaskAtAGlance} from "./common";
 import {environmentVersionLabel,ProjectNav} from "./project-nav";
 import {icons,title} from "./shell";
 
@@ -189,14 +189,16 @@ export function Environment({project,keyId}:{project?:Slug;keyId:string|null}){
  const row=data.value.rows[0];
  if(!row)return <Empty title="Environment unavailable" back={"/projects/"+project+"/"}/>;
  const guide=environmentGuide(row)?.scenario;
+ const taskOverview=row.project==="offsec-gym"||row.project==="rewardhack-gym"?guide:undefined;
  const paths={project,env:row.key};
  const harbor=harborHref(project,row.key);
- return <><Heading title={row.title} eyebrow={row.track+" · "+environmentVersionLabel(row.version)} description={guide?.why??row.objective} aside={<Link className="button primary" href={href("/internals/",paths)}>Explore internals <ArrowRight size={15}/></Link>}/><ProjectNav project={project} selected="environments" env={row.key}/>
+ return <><Heading title={row.title} eyebrow={row.track+" · "+environmentVersionLabel(row.version)} description={taskOverview?row.objective:guide?.why??row.objective} aside={<Link className="button primary" href={href("/internals/",paths)}>Explore internals <ArrowRight size={15}/></Link>}/><ProjectNav project={project} selected="environments" env={row.key}/>
+  {taskOverview&&<TaskAtAGlance work={taskOverview.work} assessment={taskOverview.why} success={taskOverview.check}/>}
   <Panel title="Environment definition">
    <Facts items={[
-    ["What the agent does",guide?.work??row.objective],
+    ["What the agent does",taskOverview?undefined:guide?.work??row.objective],
     ["Starting setup",guide?.contents??row.io],
-    ["What the evaluator checks",guide?.check??row.evaluation],
+    ["What the evaluator checks",taskOverview?undefined:guide?.check??row.evaluation],
     ["Expected result",guide?.output],
    ]}/>
   </Panel>

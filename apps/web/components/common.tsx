@@ -63,6 +63,13 @@ export function Provenance({project,reference,version,children}:{project:Slug;re
 export function Facts({items}:{items:[string,ReactNode][]}){
  return <dl className="facts">{items.filter(([,value])=>value!==null&&value!==undefined&&value!=="").map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
 }
+export function TaskAtAGlance({work,assessment,success,projectScope=false}:{work:string;assessment:string;success:string;projectScope?:boolean}){
+ return <Panel title="Task at a glance"><Facts items={[
+  ["What the agent is asked to do",work],
+  [projectScope?"Project focus":"What it tests",assessment],
+  ["What counts as success",success],
+ ]}/></Panel>;
+}
 export function Pager({page,count,size,onPage}:{page:number;count:number;size:number;onPage:(p:number)=>void}){
  const last=Math.max(1,Math.ceil(count/size));
  return <div className="pager"><span>{count>0&&page<=last?((page-1)*size+1)+"–"+Math.min(page*size,count)+" of ":""}{count} records</span><div><button className="icon-button" aria-label="Previous page" onClick={()=>onPage(page-1)} disabled={page<=1}><ChevronLeft size={16}/></button><span>Page {page} of {last}</span><button className="icon-button" aria-label="Next page" onClick={()=>onPage(page+1)} disabled={page>=last}><ChevronRight size={16}/></button></div></div>;

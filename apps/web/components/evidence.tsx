@@ -17,7 +17,7 @@ import {useRecords} from "@/lib/use-records";
 import {useFilterScope,usePageRecovery} from "@/lib/use-page-recovery";
 import {useTraceDetail} from "@/lib/use-trace-detail";
 import {useUrl} from "@/lib/use-url";
-import {Badge,Empty,Facts,Heading,Loading,LocalReceipt,Pager,Panel,Problem,Provenance,ReviewReceipt,Status,useLocalOrigin} from "./common";
+import {Badge,Empty,Facts,Heading,Loading,LocalReceipt,Pager,Panel,Problem,Provenance,ReviewReceipt,Status,TaskAtAGlance,useLocalOrigin} from "./common";
 import {CopyButton,InspectorSplitter,TechnicalBlock,useInspectorWidth} from "./technical";
 import {ProjectNav} from "./project-nav";
 import {ArtifactList} from "./evidence-artifacts";
@@ -175,11 +175,8 @@ function TaskIntroduction({task,environment}:{task:Task;environment?:RecordMap["
   scenario?.work??environment?.objective??(taskExcerpt||"The task record has no agent instructions.");
  const assessment=scenario?.why??environment?.objective;
  const success=task.evaluation===environment?.evaluation?scenario?.check??task.evaluation:task.evaluation;
- return <Panel title="Task at a glance"><Facts items={[
-  ["What the agent is asked to do",work],
-  [assessment?"What it tests":"Project focus",assessment??projectIntroductions[task.project].assessment],
-  ["What counts as success",success],
- ]}/></Panel>;
+ return <TaskAtAGlance work={work} assessment={assessment??projectIntroductions[task.project].assessment}
+  success={success} projectScope={!assessment}/>;
 }
 function TaskRuns({task}:{task:Task}){
  const {params,change}=useUrl(),page=pageNumber(params.get("runs"));

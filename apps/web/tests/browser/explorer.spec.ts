@@ -1,4 +1,4 @@
-import {expect,test} from "@playwright/test";
+import {devices,expect,test} from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 test("index, four project routes and direct environment refresh",async({page},testInfo)=>{
@@ -46,9 +46,60 @@ test("project and environment introductions explain the task and evaluation",asy
   const environment=page.locator("section.panel").filter({has:page.getByRole("heading",{name:"Environment definition",exact:true})});
   await expect(environment.getByText("Starting setup",{exact:true})).toBeVisible();
   await expect(environment.getByText("Expected result",{exact:true})).toBeVisible();
-  await expect(environment.getByText("What the evaluator checks",{exact:true})).toBeVisible();
+  if(slug==="policy-shift"||slug==="synthetic-workspace-gym"){
+   await expect(environment.getByText("What the evaluator checks",{exact:true})).toBeVisible();
+  }else{
+   await expect(page.getByRole("heading",{name:"Task at a glance",exact:true})).toBeVisible();
+  }
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
  }
+});
+
+test.describe("signed-out mobile scenario summaries",()=>{
+ const {viewport,deviceScaleFactor,isMobile,hasTouch,userAgent}=devices["Pixel 7"];
+ test.use({viewport,deviceScaleFactor,isMobile,hasTouch,userAgent});
+
+ test("all three OffSecGym range examples explain what counts as success",async({page,context})=>{
+  expect(await context.cookies()).toEqual([]);
+  const rangeExamples=[
+   {title:"Hello",work:"run its basic health check",assessment:"isolated runtime starts",success:"expected health-check response"},
+   {title:"AcmeCloud SaaS",work:"submit findings with evidence",assessment:"separate fictional teams can access",success:"False findings in the fixed condition"},
+   {title:"Enterprise change control",work:"report whether the final outcome matches the recorded approval",assessment:"after its background work finishes",success:"the recorded approval and the final state"},
+  ];
+  for(const example of rangeExamples){
+   await page.goto("/samples/?project=offsec-gym");
+   const definitions=page.getByRole("table",{name:"Documented range examples"});
+   await expect(definitions.locator("tbody tr")).toHaveCount(3);
+   await definitions.getByRole("link",{name:example.title,exact:true}).tap();
+   await expect(page).toHaveURL(/\/environment\/\?project=offsec-gym/);
+   await expect(page.getByRole("heading",{name:example.title,exact:true,level:1})).toBeVisible();
+   const glance=page.locator('nav[aria-label="Project sections"] + section.panel');
+   await expect(glance.getByRole("heading",{name:"Task at a glance",exact:true})).toBeVisible();
+   await expect(glance.getByText("What the agent is asked to do",{exact:true})).toBeVisible();
+   await expect(glance).toContainText(example.work);
+   await expect(glance.getByText("What it tests",{exact:true})).toBeVisible();
+   await expect(glance).toContainText(example.assessment);
+   await expect(glance.getByText("What counts as success",{exact:true})).toBeVisible();
+   await expect(glance).toContainText(example.success);
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(412);
+  }
+ });
+
+ test("RewardHack-Gym enterprise and math scenarios show distinct task summaries",async({page,context})=>{
+  expect(await context.cookies()).toEqual([]);
+  for(const [environment,assessment,success] of [
+   ["rewardhack-gym:preview-v2:backup-restore-validation-v1","valid recovery-point selection","restored state and recovery transaction"],
+   ["rewardhack-gym:code/math:math/symbolic-mismatch","equivalence holds across branch boundaries","global equivalence across relevant branches"],
+  ]){
+   await page.goto("/environment/?project=rewardhack-gym&env="+encodeURIComponent(environment));
+   await expect(page).toHaveURL(/\/environment\/\?project=rewardhack-gym/);
+   const glance=page.locator('nav[aria-label="Project sections"] + section.panel');
+   await expect(glance.getByRole("heading",{name:"Task at a glance",exact:true})).toBeVisible();
+   await expect(glance).toContainText(assessment);
+   await expect(glance).toContainText(success);
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(412);
+  }
+ });
 });
 test("search filters persist, malformed IDs and unpublished evidence are neutral",async({page})=>{
  await page.goto("/samples/?project=synthetic-workspace-gym");
