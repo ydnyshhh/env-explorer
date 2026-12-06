@@ -87,6 +87,37 @@ test("Harbor links projects to their scoped recipes and published evidence",asyn
  await page.goto("/harbor/?project=offsec-gym&scenario=tenant_boundary_v1");
  await expect(page.getByRole("heading",{name:"Harbor selection unavailable"})).toBeVisible();
  await expect(page.getByRole("button",{name:/^Copy/})).toHaveCount(0);
- await page.goto("/harbor/?project=synthetic-workspace-gym");
+ await page.goto("/harbor/?project=missing");
  await expect(page.getByRole("heading",{name:"Harbor integration unavailable"})).toBeVisible();
+});
+
+test("SWG Harbor picker exports a generated scenario or local workspace input",async({page,context})=>{
+ await context.grantPermissions(["clipboard-read","clipboard-write"]);
+ await page.goto("/harbor/");
+ await page.getByRole("link",{name:"Open Synthetic Workspace Gym instructions"}).click();
+ await expect(page.getByText("25 trials",{exact:true})).toBeVisible();
+ const family=page.getByRole("combobox",{name:"Family",exact:true});
+ const scenarios=page.getByRole("combobox",{name:"Scenario",exact:true});
+ for(const [value,count] of [["tabular",5],["script_repair",5],["pipeline",4],["retrieval_workspace",6],["composite_workspace",1]] as const){
+  await family.selectOption(value);
+  await expect(scenarios.locator('option[value]:not([value=""])')).toHaveCount(count);
+ }
+ await page.getByRole("button",{name:"Copy checkout commands"}).click();
+ await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toMatch(/git checkout --detach [a-f\d]{40}/);
+ await page.getByRole("combobox",{name:"Scenario",exact:true}).selectOption("retrieval_guided_pipeline_repair");
+ await page.getByRole("combobox",{name:"Difficulty",exact:true}).selectOption("2");
+ await page.getByRole("textbox",{name:"Seeds",exact:true}).fill("42, 43");
+ await page.getByRole("combobox",{name:"Run mode",exact:true}).selectOption("model");
+ await page.getByRole("button",{name:"Apply task scope"}).click();
+ await expect(page.getByText("2 trials",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Copy export commands"}).click();
+ await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toContain("--scenario retrieval_guided_pipeline_repair --difficulties 2 --seeds 42,43 --without-solution");
+ await page.getByRole("combobox",{name:"Task source",exact:true}).selectOption("existing");
+ await page.getByRole("button",{name:"Apply task scope"}).click();
+ await expect(page.getByText("Count from local input",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Copy export commands"}).click();
+ await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toContain("--existing-environments");
+ await page.goto("/environment/?project=synthetic-workspace-gym&env=synthetic-workspace-gym%3Av1%3Asales_csv_pipeline");
+ await page.getByRole("main").getByRole("link",{name:"Run with Harbor",exact:true}).click();
+ await expect(page.getByRole("combobox",{name:"Scenario",exact:true})).toHaveValue("sales_csv_pipeline");
 });

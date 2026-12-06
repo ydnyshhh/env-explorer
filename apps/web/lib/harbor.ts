@@ -1,5 +1,6 @@
 import type {Slug} from "./contracts";
 import {href} from "./routing";
+import {swgHarborFamilies,swgHarborScope,type SwgHarborScope} from "./swg-harbor";
 
 export const policyScenarios=[
  ["department_report","Department report"],["review_packet","Review packet"],["purchase_review","Purchase review"],
@@ -52,7 +53,14 @@ export const harborOverview={
   title:"Hello runtime health check",
   summary:"Run the Hello HTTP health check in Docker. Browse published evidence for the AcmeCloud SaaS and Enterprise Change Control ranges.",
  },
-} satisfies Partial<Record<Slug,{repository:string;revision:string;sourcePath:string;title:string;summary:string}>>;
+ "synthetic-workspace-gym":{
+  repository:"synthetic-workspace-gym",
+  revision:"17dea659a40e2a5017659966679cb5edb7a94b63",
+  sourcePath:"README.md#harbor-integration",
+  title:"Synthetic workspace tasks",
+  summary:"Generate tasks across all five workspace families, or export local workspaces, Prime packs and assignment manifests.",
+ },
+} satisfies Record<Slug,{repository:string;revision:string;sourcePath:string;title:string;summary:string}>;
 
 export type HarborProject=keyof typeof harborOverview;
 export type HarborRecipe={
@@ -66,7 +74,8 @@ export type HarborRecipe={
  variant:string;
  environment?:string;
  rewardSeeds?:readonly string[];
- trials:number;
+ trials?:number;
+ swg?:SwgHarborScope;
  checkoutCommand:string;
  prepareCommand?:string;
  exportCommand:string;
@@ -75,12 +84,7 @@ export type HarborRecipe={
  verifierReport?:string;
 };
 
-export function isHarborProject(project:Slug):project is HarborProject{
- return Object.hasOwn(harborOverview,project);
-}
-
 export function harborHref(project:Slug,environment?:string){
- if(!isHarborProject(project))return undefined;
  if(!environment)return href("/harbor/",{project});
  if(project==="policy-shift"){
   const scenario=policyScenarios.find(([id])=>policyEnvironment(id)===environment)?.[0];
@@ -90,26 +94,46 @@ export function harborHref(project:Slug,environment?:string){
   const scenario=rewardScenarios.find(value=>value.environment===environment);
   return scenario?href("/harbor/",{project,scenario:scenario.id}):undefined;
  }
+ if(project==="synthetic-workspace-gym"){
+  for(const [family,entry] of Object.entries(swgHarborFamilies)){
+   const scenario=entry.scenarios.find(id=>environment==="synthetic-workspace-gym:v1:"+id);
+   if(scenario)return href("/harbor/",{project,family,scenario});
+  }
+  return undefined;
+ }
  return environment===helloEnvironment?href("/harbor/",{project}):undefined;
 }
 
 export function harborRecipe(project:HarborProject,params:Pick<URLSearchParams,"get">):HarborRecipe|undefined{
+ const mode=params.get("mode")??"oracle";
+ const model=mode==="model";
+ const modelProject=project==="rewardhack-gym"||project==="synthetic-workspace-gym";
+ if((mode!=="oracle"&&!model)||(model&&!modelProject))return undefined;
+ const harbor="LITELLM_LOCAL_MODEL_COST_MAP=True uv tool run --python 3.12 --from harbor==0.28.0 harbor";
+ const agent=model?'--agent "${EXPLORER_HARBOR_AGENT:?Set EXPLORER_HARBOR_AGENT}" --model "${EXPLORER_HARBOR_MODEL:?Set EXPLORER_HARBOR_MODEL}"':"--agent oracle";
  const config=harborOverview[project];
  const source=`https://github.com/ydnyshhh/${config.repository}`;
  const revisionPath=`${source}/blob/${config.revision}/${config.sourcePath}`;
- const checkoutCommand=`git clone ${source}.git &&\ncd ${config.repository} &&\ngit checkout --detach ${config.revision} &&\nuv sync --locked --python 3.12`;
- const scenario=params.get("scenario")??"";
- const seed=params.get("seed")??"";
- const variant=params.get("variant")??"";
- const mode=params.get("mode")??"oracle";
- const model=mode==="model";
- if((mode!=="oracle"&&!model)||(model&&project!=="rewardhack-gym"))return undefined;
- const harbor="LITELLM_LOCAL_MODEL_COST_MAP=True uv tool run --python 3.12 --from harbor==0.28.0 harbor";
- const agent=model?'--agent "${EXPLORER_HARBOR_AGENT:?Set EXPLORER_HARBOR_AGENT}" --model "${EXPLORER_HARBOR_MODEL:?Set EXPLORER_HARBOR_MODEL}"':"--agent oracle";
- const artifacts=project==="rewardhack-gym"?"tests_artifacts":"artifacts";
+ const syncOptions=project==="synthetic-workspace-gym"?" --no-dev":"";
+ const checkoutCommand=`git clone ${source}.git &&\ncd ${config.repository} &&\ngit checkout --detach ${config.revision} &&\nuv sync --locked${syncOptions} --python 3.12`;
+ const artifacts=project==="rewardhack-gym"?"tests_artifacts":project==="synthetic-workspace-gym"?"harbor_tasks":"artifacts";
  const jobsPath=`${artifacts}/explorer-harbor-jobs`;
  const runCommand=(path:string)=>`${harbor} run --path ${path} ${agent} --env docker --jobs-dir ${jobsPath}`;
  const base={title:config.title,summary:config.summary,revision:config.revision,checkoutCommand,revisionPath,jobsPath,model};
+ if(project==="synthetic-workspace-gym"){
+  const swg=swgHarborScope(params);
+  if(!swg||params.get("variant"))return undefined;
+  const taskPath='"${EXPLORER_SWG_HARBOR_OUTPUT:?Export the tasks first}"';
+  const environment=swg.scenario?"synthetic-workspace-gym:v1:"+swg.scenario:undefined;
+  const catalogEnvironment=environment&&swg.scenario!=="retrieval_guided_pipeline_repair"&&
+   !["account_event_program_synthesis","client_adapter_policy_sync","versioned_client_migration"].includes(swg.scenario)?environment:undefined;
+  return {...base,swg,scenario:swg.scenario,seed:swg.seed,variant:"",environment:catalogEnvironment,trials:swg.trials,
+   exportCommand:`EXPLORER_SWG_HARBOR_OUTPUT="$(mktemp -d)" &&\nexport EXPLORER_SWG_HARBOR_OUTPUT="$EXPLORER_SWG_HARBOR_OUTPUT/tasks" &&\nuv run --locked --no-dev swg harbor export --output-dir "$EXPLORER_SWG_HARBOR_OUTPUT" ${swg.exportArguments}${model?" --without-solution":""}`,
+   runCommand:runCommand(taskPath),verifierReport:"reward.txt"};
+ }
+ const scenario=params.get("scenario")??"";
+ const seed=params.get("seed")??"";
+ const variant=params.get("variant")??"";
 
  if(project==="policy-shift"){
   const selection=policyScenarios.find(([id])=>id===scenario);

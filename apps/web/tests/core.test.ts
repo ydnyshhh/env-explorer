@@ -48,6 +48,28 @@ test("Harbor scopes cover the pinned development sets and reject unsupported com
  assert.equal(harborRecipe("offsec-gym",params("scenario=tenant_boundary_v1")),undefined);
  assert.equal(harborHref("offsec-gym","offsec-gym:range-spec-1:tenant_boundary_v1"),undefined);
 });
+
+test("SWG Harbor commands pin the adapter and respect scenario, level and source constraints",()=>{
+ const swg=(query="")=>harborRecipe("synthetic-workspace-gym",new URLSearchParams(query));
+ assert.match(swg()?.checkoutCommand??"",/git clone https:\/\/github\.com\/ydnyshhh\/synthetic-workspace-gym\.git.*\ncd synthetic-workspace-gym .*\ngit checkout --detach [a-f\d]{40}/);
+ assert.equal(harborHref("synthetic-workspace-gym"),"/harbor/?project=synthetic-workspace-gym");
+ assert.equal(swg()?.trials,25);
+ const composite=swg("family=composite_workspace&scenario=retrieval_guided_pipeline_repair&difficulty=2&seed=42,43&mode=model");
+ assert.equal(composite?.trials,2);
+ assert.match(composite?.exportCommand??"",/--families composite_workspace --scenario retrieval_guided_pipeline_repair --difficulties 2 --seeds 42,43 --without-solution$/);
+ assert.match(composite?.runCommand??"",/EXPLORER_SWG_HARBOR_OUTPUT/);
+ assert.equal(swg("family=tabular&scenario=account_event_program_synthesis")?.trials,1);
+ assert.equal(swg("family=tabular&scenario=account_event_program_synthesis&difficulty=2"),undefined);
+ assert.equal(swg("family=tabular&scenario=path_batch"),undefined);
+ assert.equal(swg("seed=42%3Babc"),undefined);
+ assert.equal(swg("seed=42,042"),undefined);
+ assert.equal(swg("source=existing")?.trials,undefined);
+ assert.match(swg("source=existing")?.exportCommand??"",/--existing-environments .*EXPLORER_SWG_SOURCE/);
+ assert.match(swg("source=split")?.exportCommand??"",/--split-manifest .*EXPLORER_SWG_SOURCE/);
+ assert.match(swg("source=frozen")?.exportCommand??"",/--frozen-manifest .*EXPLORER_SWG_SOURCE/);
+ assert.equal(harborHref("synthetic-workspace-gym","synthetic-workspace-gym:v1:sales_csv_pipeline"),
+  "/harbor/?project=synthetic-workspace-gym&family=pipeline&scenario=sales_csv_pipeline");
+});
 test("every documented environment resolves to its own cited architecture",()=>{
  for(const row of catalog.parse(data).environments){
   const guide=environmentGuide(row);

@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import {useState} from "react";
 import {ArrowRight,ArrowUpRight} from "lucide-react";
-import {harborOverview,harborRecipe,isHarborProject,policyScenarios,policySeeds,policyVariants,rewardGroups,type HarborProject,type HarborRecipe} from "@/lib/harbor";
+import {harborOverview,harborRecipe,policyScenarios,policySeeds,policyVariants,rewardGroups,type HarborProject,type HarborRecipe} from "@/lib/harbor";
 import {href,labels} from "@/lib/routing";
+import {swgHarborFamilies,swgHarborFamily,swgHarborSources,swgScenarioDifficulties,type SwgHarborScope} from "@/lib/swg-harbor";
 import {useRecords} from "@/lib/use-records";
 import {useUrl} from "@/lib/use-url";
 import {Badge,Empty,Facts,Heading,Loading,Panel,Problem} from "./common";
@@ -14,7 +16,7 @@ export function HarborRuns(){
  const {params,change}=useUrl();
  const requested=params.get("project");
  const projects=useRecords("project",{size:8,sort:"title"});
- const available=projects.value?.rows.map(row=>row.slug).filter(isHarborProject)??[];
+ const available=projects.value?.rows.map(row=>row.slug)??[];
  const project=available.find(slug=>slug===requested);
  const recipe=project?harborRecipe(project,params):undefined;
 
@@ -28,11 +30,12 @@ export function HarborRuns(){
      {available.map(slug=><Link key={slug} prefetch={false} href={href("/harbor/",{project:slug})} className={"button"+(project===slug?" primary":"")} aria-current={project===slug?"page":undefined}>{labels[slug]}</Link>)}
     </div>
     {project?recipe?<>
-     {project!=="offsec-gym"&&<ScopePicker project={project} recipe={recipe} change={change}/>}
+     {recipe.swg&&<SwgScopePicker key={params.toString()} scope={recipe.swg} model={recipe.model} change={change}/>}
+     {(project==="policy-shift"||project==="rewardhack-gym")&&<ScopePicker project={project} recipe={recipe} change={change}/>}
      <RecipeDetails project={project} recipe={recipe}/>
      {project==="offsec-gym"&&<OffSecEvidence/>}
     </>:<Panel title="Harbor selection unavailable"><div className="panel-body">
-     <p>Choose a scenario and seed from this adapter’s published catalog.</p>
+     <p>Choose a supported task scope and seed for this adapter.</p>
      <Link className="button" href={href("/harbor/",{project})}>Reset task selection</Link>
     </div></Panel>:
      <div className="overview-grid">{available.map(slug=><Panel key={slug} title={labels[slug]}>
@@ -45,7 +48,7 @@ export function HarborRuns(){
  </>;
 }
 
-function ScopePicker({project,recipe,change}:{project:Exclude<HarborProject,"offsec-gym">;recipe:HarborRecipe;change:ReturnType<typeof useUrl>["change"]}){
+function ScopePicker({project,recipe,change}:{project:"policy-shift"|"rewardhack-gym";recipe:HarborRecipe;change:ReturnType<typeof useUrl>["change"]}){
  const policy=project==="policy-shift";
  const seeds=policy?policySeeds:recipe.rewardSeeds??[];
  return <Panel title="Select tasks" aside={<span className="meta" role="status">{recipe.trials} {recipe.trials===1?"trial":"trials"}</span>}>
@@ -70,16 +73,64 @@ function ScopePicker({project,recipe,change}:{project:Exclude<HarborProject,"off
  </Panel>;
 }
 
+function SwgScopePicker({scope,model,change}:{scope:SwgHarborScope;model:boolean;change:ReturnType<typeof useUrl>["change"]}){
+ const [source,setSource]=useState(scope.source);
+ const [family,setFamily]=useState(scope.family);
+ const [scenario,setScenario]=useState(scope.scenario);
+ const [difficulty,setDifficulty]=useState(scope.difficulty);
+ const generated=source==="generated";
+ const familyInfo=swgHarborFamily(family);
+ const difficulties=swgScenarioDifficulties(scenario);
+ return <Panel title="Select tasks" aside={<span className="meta" role="status">
+  {scope.trials===undefined?"Count from local input":scope.trials+(scope.trials===1?" trial":" trials")}
+ </span>}>
+  <form className="filters" onSubmit={event=>{
+   event.preventDefault();
+   const values=new FormData(event.currentTarget);
+   const seed=String(values.get("seed")??"").split(",").map(value=>value.trim()).join(",");
+   change({source:source==="generated"?null:source,family:generated?family:null,scenario:generated?scenario:null,
+    difficulty:generated?difficulty:null,seed:generated?seed:null,mode:values.get("mode")==="model"?"model":null});
+  }}>
+   <label>Task source<select value={source} onChange={event=>setSource(event.target.value as SwgHarborScope["source"])}>
+    {Object.entries(swgHarborSources).map(([value,title])=><option key={value} value={value}>{title}</option>)}
+   </select></label>
+   {generated&&<>
+    <label>Family<select value={family} onChange={event=>{setFamily(event.target.value);setScenario("");}}>
+     <option value="">All families</option>
+     {Object.entries(swgHarborFamilies).map(([value,entry])=><option key={value} value={value}>{entry.title}</option>)}
+    </select></label>
+    <label>Scenario<select value={scenario} disabled={!familyInfo} onChange={event=>{
+     setScenario(event.target.value);
+     if(!swgScenarioDifficulties(event.target.value).includes(difficulty))setDifficulty("");
+    }}>
+     <option value="">Automatic scenario</option>
+     {familyInfo?.scenarios.map(value=><option key={value} value={value}>{value.replaceAll("_"," ")}</option>)}
+    </select></label>
+    <label>Difficulty<select value={difficulty} onChange={event=>setDifficulty(event.target.value)}>
+     <option value="">All supported levels</option>
+     {difficulties.map(value=><option key={value} value={value}>{value}</option>)}
+    </select></label>
+    <label>Seeds<input name="seed" defaultValue={scope.seed} maxLength={120} pattern="[0-9]{1,15}(?:,\s*[0-9]{1,15})*" placeholder="42, 43" /></label>
+   </>}
+   <label>Run mode<select name="mode" defaultValue={model?"model":"oracle"}>
+    <option value="oracle">Reference check</option><option value="model">Model evaluation</option>
+   </select></label>
+   <button className="button" type="submit">Apply task scope</button>
+  </form>
+ </Panel>;
+}
+
 function RecipeDetails({project,recipe}:{project:HarborProject;recipe:HarborRecipe}){
  return <>
   <Panel title={recipe.title} aside={<Badge>{recipe.model?"Model evaluation":"Reference check"}</Badge>}>
    <div className="panel-body">
     <p>{recipe.summary}</p>
+    {recipe.swg&&<p className="meta">Each generated family, difficulty and seed produces one task. Choose a scenario to generate it explicitly.</p>}
     {project==="policy-shift"&&<p className="meta">The pinned adapter exports the procedural-v2 development set. Legacy v1 scenarios and recorded studies are available for evidence inspection.</p>}
     <Facts items={[
      ["Requirements","Git, uv, and Docker with Compose in Linux container mode. Use Linux or WSL with Docker integration."],
      ["Runtime","Harbor 0.28.0, Python 3.12, Docker"],
-     ["Agent",recipe.model?"Use a Harbor-supported agent and configure its model provider locally.":"Harbor’s Oracle replays the supplied reference solution without an API key."],
+     ["Agent",recipe.model?"Use a Harbor-supported agent and configure its model provider locally.":recipe.swg?"Harbor’s Oracle uses the reference solutions included in the export where available.":"Harbor’s Oracle replays the supplied reference solution without an API key."],
      ["Adapter revision",<code key="revision">{recipe.revision.slice(0,12)}</code>],
     ]}/>
     <div className="related">
@@ -91,11 +142,15 @@ function RecipeDetails({project,recipe}:{project:HarborProject;recipe:HarborReci
   </Panel>
   <Panel title="Run in your terminal">
    <ol className={styles.steps}>
-    <li><h3>Check out the adapter</h3><p>Run the steps in the same terminal. The first setup and Docker build may download dependencies and base images.</p>
+    <li><h3>Check out the adapter</h3>
+     <p>Run the steps in the same terminal. The first setup and Docker build may download dependencies and base images.</p>
      <TechnicalBlock label="checkout commands" value={recipe.checkoutCommand}/></li>
     {recipe.prepareCommand&&<li><h3>Build the development dataset</h3><p>Build once and reuse it for other selections. Each scenario and seed has three matched policy variants.</p>
      <TechnicalBlock label="dataset build command" value={recipe.prepareCommand}/></li>}
-    <li><h3>Export the task bundle</h3><p>{project==="rewardhack-gym"?(recipe.model?"This export omits the reference solutions.":"This export includes reference solutions for the Oracle check.")+" Use a fresh output path when exporting again.":"Use a fresh output path when exporting again."}</p>
+    <li><h3>Export the task bundle</h3>
+     {recipe.swg&&recipe.swg.source!=="generated"&&<p>Set <code>EXPLORER_SWG_SOURCE</code> to your {recipe.swg.source==="frozen"?"packaged manifest name":recipe.swg.source==="split"?"split manifest path":"workspace or pack path"}.</p>}
+     {recipe.swg?<p>Each export creates a fresh task directory. {recipe.model?"The model export omits reference solutions.":"The reference export includes available Oracle solutions."}</p>:
+      <p>{project==="rewardhack-gym"?(recipe.model?"This export omits the reference solutions.":"This export includes reference solutions for the Oracle check.")+" Use a fresh output path when exporting again.":"Use a fresh output path when exporting again."}</p>}
      <TechnicalBlock label="export commands" value={recipe.exportCommand}/></li>
     <li><h3>{recipe.model?"Run the model evaluation":"Run the Oracle check"}</h3>
      {recipe.model&&<p>Set <code>EXPLORER_HARBOR_AGENT</code> and <code>EXPLORER_HARBOR_MODEL</code> in your terminal to your Harbor agent and model IDs. Configure any provider credentials on your own machine.</p>}
